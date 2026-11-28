@@ -548,8 +548,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var groupsFor: Pair<Any?, Any?>? = null
     private var varGroups: Map<String, List<Channel>> = emptyMap()
     private var dupKeys: Map<String, String> = emptyMap()
-    private fun uncachedDupKey(ch: Channel, match: Map<String, String>) =
-        match[ch.key]?.let { "e:$it" } ?: "n:" + normName(ch.name)
+    // varianten herkennen aan de schone naam, niet aan de gids: een verkeerde gidscode in de playlist
+    // (bv. NPO 1 Extra met de code van NPO 1) mag nooit twee verschillende zenders samenvoegen
+    @Suppress("UNUSED_PARAMETER")
+    private fun uncachedDupKey(ch: Channel, match: Map<String, String>) = "n:" + normName(ch.name)
 
     /** Bouw de variantenindex vóór het eerste optiemenu, buiten de UI-thread. */
     private suspend fun prepareVariants() {
