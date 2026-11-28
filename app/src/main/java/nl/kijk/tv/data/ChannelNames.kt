@@ -20,6 +20,12 @@ object ChannelNames {
 
     fun clean(name: String): String = if (!enabled) name.replace(Regex("""^\s*[A-Z]{2,3}\s*[:|]\s*"""), "") else cache.getOrPut(name) { compute(name) }
 
+    private val kCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val nonKey = Regex("[^a-z0-9+]")
+    /** Sleutel om varianten van dezelfde zender te herkennen: altijd volledig opgeschoond (ook als nette namen uit staan).
+     *  "NL: NPO 1 FHD", "|NL| NPO 1", "NPO1 HD" → "npo1"; "NPO 1 (Extra)" → "npo1extra". */
+    fun key(name: String): String = kCache.getOrPut(name) { nonKey.replace(compute(name).lowercase(), "") }
+
     /** Kwaliteitslabel uit de originele naam ("FHD", "HD", ...) of "" */
     fun quality(name: String): String = qCache.getOrPut(name) { qual.firstOrNull { it.second.containsMatchIn(name) }?.first ?: "" }
 
