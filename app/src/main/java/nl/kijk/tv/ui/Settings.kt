@@ -277,7 +277,7 @@ fun EpgChannelsScreen(vm: AppViewModel, nav: Nav) {
     }
     Column(Modifier.fillMaxSize().background(Kijk.Background).padding(horizontal = Kijk.SafeH + 40.dp, vertical = Kijk.SafeV)) {
         Label("Gids koppelen", size = Kijk.LargeTitle, weight = Kijk.Bold)
-        Label("Kies een zender om zelf de juiste gids te kiezen. Handmatige koppelingen blijven bewaard als je de playlist vernieuwt.", size = Kijk.Caption, color = Kijk.Secondary, maxLines = 2)
+        Label("Kies een zender om zelf de juiste gids te kiezen. Onder elke zender: de echte naam uit je playlist en met welke zenders hij is samengevoegd (▶ = speelt bij OK).", size = Kijk.Caption, color = Kijk.Secondary, maxLines = 2)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Field("", q, { q = it }, placeholder = "Zender zoeken…", modifier = Modifier.width(360.dp), last = true)
@@ -289,7 +289,12 @@ fun EpgChannelsScreen(vm: AppViewModel, nav: Nav) {
                     Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         ChannelLogo(ch.logo, ch.name, Modifier.size(52.dp, 32.dp))
                         Spacer(Modifier.width(12.dp))
-                        Label(shortName(ch.name) + vm.variantLabel(ch).let { if (it.isEmpty()) "" else " · $it" }, Modifier.weight(1f), weight = Kijk.Medium)
+                        Column(Modifier.weight(1f)) {
+                            Label(shortName(ch.name) + vm.variantLabel(ch).let { if (it.isEmpty()) "" else " · $it" }, weight = Kijk.Medium)
+                            // diagnose: echte naam uit de playlist en met welke zenders hij is samengevoegd (▶ = speelt bij OK)
+                            Label("${ch.number} · ${ch.name}", size = Kijk.Caption, color = secondary(f), maxLines = 1)
+                            Label(vm.variantInfo(ch), size = Kijk.Caption, color = secondary(f), maxLines = 2)
+                        }
                         val cid = vm.epgMatch[ch.key]
                         Label(when { links.containsKey(ch.name) -> "✎ $cid"; cid != null -> "✓ $cid"; else -> "Geen gids" }, Modifier.width(300.dp), size = Kijk.Caption,
                             color = if (cid == null) Kijk.Live else secondary(f))
