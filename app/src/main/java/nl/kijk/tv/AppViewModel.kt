@@ -501,7 +501,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val quality4k = Regex("\\b(4k|uhd)\\b")
     private val qualitySd = Regex("\\bsd\\b")
     private val nonKeyChars = Regex("[^a-z0-9+]")
-    fun normName(name: String) = nonKeyChars.replace(nameNoise.replace(name, " ").lowercase(), "")
+    fun normName(name: String) = nl.kijk.tv.data.ChannelNames.key(name)   // zelfde opschoning als de getoonde naam
     /** kwaliteitsvolgorde: FHD, HD, 4K, zonder label, SD, backup */
     private fun quality(ch: Channel): Int {
         val n = ch.name.lowercase()
