@@ -594,6 +594,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun bumpData() { dataVersion++ }
 
+    /** Diagnose (Gids koppelen-scherm): met welke zenders deze is samengevoegd, en welke variant OK afspeelt. */
+    fun variantInfo(ch: Channel): String {
+        val vs = variants(ch)
+        if (vs.isEmpty()) return "Niet samengevoegd"
+        val plays = vs.maxWith(rankCmp)
+        return "Samengevoegd (${vs.size}): " + vs.joinToString("  ·  ") { (if (it.key == plays.key) "▶ " else "") + "${it.number} ${it.name}" }
+    }
+
     private var dupCountsFor: Pair<Any?, Any?>? = null
     private var dupCounts: Map<String, Int> = emptyMap()
     /** "FHD", "HD", ... alleen als er van deze zender meer varianten zijn; anders "" */

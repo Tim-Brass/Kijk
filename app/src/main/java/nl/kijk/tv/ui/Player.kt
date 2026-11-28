@@ -205,11 +205,15 @@ fun PanelHeader(title: String) {
 }
 
 @Composable
-fun OptionRow(label: String, checked: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun OptionRow(label: String, checked: Boolean, modifier: Modifier = Modifier, sub: String? = null, onClick: () -> Unit) {
     FocusCard(onClick = onClick, modifier = modifier.fillMaxWidth(), focusedScale = 1.02f) { focused ->
         Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Label(if (checked) "✓" else "", Modifier.width(22.dp), size = Kijk.Body, weight = Kijk.Bold, color = if (focused) Color.Black else Kijk.Accent)
-            Label(label, size = Kijk.Body, weight = if (checked) Kijk.Semibold else Kijk.Medium, maxLines = 2)
+            Column {
+                Label(label, size = Kijk.Body, weight = if (checked) Kijk.Semibold else Kijk.Medium, maxLines = 2)
+                // originele naam uit de playlist, zodat je ziet welke stream het is
+                if (sub != null) Label(sub, size = Kijk.Caption, color = if (focused) Color(0xFF3A3A3C) else Kijk.Secondary, maxLines = 1)
+            }
         }
     }
 }
@@ -425,7 +429,7 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
                 if (vars.isNotEmpty()) {
                     item(key = "h-q") { PanelHeader("Kwaliteit") }
                     items(vars, key = { "q" + it.key }) { v ->
-                        OptionRow(vm.variantChip(v, vars), v.key == channel.key) {
+                        OptionRow(vm.variantChip(v, vars), v.key == channel.key, sub = "${v.number} · ${v.name}") {
                             if (v.key != channel.key) { vm.pickVariant(v); list = list.toMutableList().also { it[index] = v } }
                         }
                     }
