@@ -495,7 +495,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------------------------------------------------------------- Gids: opschonen
-    private val nameNoise = Regex("(?i)^\\s*(nl|be|vl|ned)\\s*[:|\\-\\]]\\s*|\\[(nl|be)]|\\b(uhd|fhd|hd|sd|hq|4k|8k|hevc|h265|50fps|60fps|raw|backup|vip|multi)\\b|\\(.*?\\)")
+    private val nameNoise = Regex("(?i)^\\s*(nl|be|vl|ned)\\s*[:|\\-\\]]\\s*|\\[(nl|be)]|\\b(uhd|fhd|hd|sd|hq|4k|8k|hevc|h265|50fps|60fps|raw|backup|vip|multi)\\b|(?i)[\\[(]\\s*(?:nl|be|vl|uk|uhd|fhd|hd|sd|hq|4k|8k|hevc|h265|h264|backup|back-up|raw|vip|multi|50fps|60fps|1080p?|720p|ned|nld)(?:[\\s/,|+-]+(?:nl|be|vl|uk|uhd|fhd|hd|sd|hq|4k|8k|hevc|h265|h264|backup|back-up|raw|vip|multi|50fps|60fps|1080p?|720p|ned|nld))*\\s*[\\])]")   // alleen ruis tussen haakjes; "(Extra)" blijft deel van de naam
     private val qualityFhd = Regex("\\bfhd\\b|1080")
     private val qualityHd = Regex("\\bhd\\b")
     private val quality4k = Regex("\\b(4k|uhd)\\b")
