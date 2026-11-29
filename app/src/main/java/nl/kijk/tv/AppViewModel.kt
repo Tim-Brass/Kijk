@@ -541,7 +541,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         return liveListCache.getOrPut(group) {
             val source = list(group)
-            if (group == GROUP_RECENT) source else mergeList(source)
+            // favorieten en recent: precies wat jij gekozen hebt, niets samenvoegen (anders verdwijnt een favoriet
+            // die op een andere zender lijkt, bv. NPO 1 Extra naast NPO 1)
+            if (group == GROUP_RECENT || group == GROUP_FAV) source else mergeList(source)
         }
     }
 
@@ -615,10 +617,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** De zenderlijst voor de Gids, met de instellingen voor verbergen en samenvoegen. */
-    fun guideList(list: List<Channel>): List<Channel> {
+    fun guideList(list: List<Channel>, favOnly: Boolean = false): List<Channel> {
         var l = list
         if (store.guideHideNoEpg) l = l.filter { hasEpg(it) || it.key in favorites }
-        return mergeList(l)
+        return if (favOnly) l else mergeList(l)   // alleen favorieten: elke favoriet een eigen regel
     }
     /** (verborgen zonder gids, samengevoegd) voor de uitleg in Instellingen */
     fun guideCounts(): Pair<Int, Int> {
