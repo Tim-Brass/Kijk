@@ -95,7 +95,8 @@ fun GuideGrid(
     var archOnly by remember { mutableStateOf(vm.store.guideArch) }
     var winStart by remember { mutableLongStateOf(halfHour(System.currentTimeMillis())) }
     var sel by remember { mutableStateOf<Pair<Channel, Programme?>?>(null) }
-    val base = remember(vm.dataVersion, hs.group, vm.favorites, vm.unlocked) { vm.list(hs.group) }
+    // "Alleen favorieten": al je favorieten, uit elke groep (zoals de favorietenlijst in Live), niet alleen die in de gekozen groep
+    val base = remember(vm.dataVersion, hs.group, vm.favorites, vm.unlocked, favOnly) { vm.list(if (favOnly) GROUP_FAV else hs.group) }
     val list = remember(base, favOnly, archOnly, vm.favorites, vm.epgMatch, vm.store.guideHideNoEpg, vm.store.guideMerge) {
         vm.guideList(base.filter { (!favOnly || it.key in vm.favorites) && (!archOnly || it.archiveDays > 0) })
     }
@@ -168,7 +169,7 @@ fun GuideGrid(
             LineToggle("Alleen terugkijken", archOnly) { archOnly = !archOnly; vm.store.guideArch = archOnly }
         }
         if (list.isEmpty()) {
-            EmptyState("Geen zenders", if (favOnly) "Je hebt (in deze groep) nog geen favorieten." else if (archOnly) "Geen zenders met terugkijken in deze groep." else "Kies een andere groep onder Live.")
+            EmptyState("Geen zenders", if (favOnly) "Je hebt nog geen favorieten. Houd OK ingedrukt op een zender om hem favoriet te maken." else if (archOnly) "Geen zenders met terugkijken in deze groep." else "Kies een andere groep onder Live.")
             return@Column
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
