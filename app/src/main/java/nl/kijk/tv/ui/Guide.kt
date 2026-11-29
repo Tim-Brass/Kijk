@@ -96,7 +96,7 @@ fun GuideGrid(
     var winStart by remember { mutableLongStateOf(halfHour(System.currentTimeMillis())) }
     var sel by remember { mutableStateOf<Pair<Channel, Programme?>?>(null) }
     // "Alleen favorieten": al je favorieten, uit elke groep (zoals de favorietenlijst in Live), niet alleen die in de gekozen groep
-    val base = remember(vm.dataVersion, hs.group, vm.favorites, vm.unlocked, favOnly) { vm.list(if (favOnly) GROUP_FAV else hs.group) }
+    val base = remember(vm.dataVersion, hs.group, vm.favorites, vm.unlocked, favOnly) { vm.list(if (favOnly) nl.kijk.tv.GROUP_FAV else hs.group) }
     val list = remember(base, favOnly, archOnly, vm.favorites, vm.epgMatch, vm.store.guideHideNoEpg, vm.store.guideMerge) {
         vm.guideList(base.filter { (!favOnly || it.key in vm.favorites) && (!archOnly || it.archiveDays > 0) }, favOnly)
     }
