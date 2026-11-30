@@ -325,7 +325,7 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
         if (digits.isEmpty()) return@LaunchedEffect
         delay(if (digits.length >= 4) 300 else 1500)
         val d = digits; digits = ""
-        val i = list.indexOfFirst { it.number.toString() == d }
+        val i = list.indexOfFirst { vm.shownNumber(it).toString() == d }.takeIf { it >= 0 } ?: list.indexOfFirst { it.number.toString() == d }
         if (i >= 0) { prevKey = channel.key; index = i }
         else vm.channels.indexOfFirst { it.number.toString() == d }.takeIf { it >= 0 }?.let { prevKey = channel.key; list = vm.channels; index = it }
     }
@@ -466,7 +466,7 @@ private fun InfoOverlay(vm: AppViewModel, ch: Channel, browsing: Boolean, canRes
                 Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Label("${ch.number}", size = Kijk.Title, color = Kijk.Secondary)
+                        Label("${vm.shownNumber(ch)}", size = Kijk.Title, color = Kijk.Secondary)
                         Spacer(Modifier.width(10.dp))
                         Label(shortName(ch.name), size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
                         vm.variantLabel(ch).takeIf { it.isNotEmpty() }?.let { Label("  · $it", size = Kijk.Headline, color = Kijk.Secondary) }

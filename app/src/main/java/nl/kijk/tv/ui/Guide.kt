@@ -143,7 +143,7 @@ fun GuideGrid(
                     if (p != null && p.isLive(vm.now)) { LiveBadge(); Spacer(Modifier.width(8.dp)) }
                     Label(p?.title ?: shortName(s.first.name), size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
                 }
-                val info = if (p == null) "${s.first.number} · ${s.first.name}" else listOfNotNull(
+                val info = if (p == null) "${vm.shownNumber(s.first)} · ${s.first.name}" else listOfNotNull(
                     "${Format.dayLabel(p.start, vm.now)} ${Format.range(p.start, p.stop)}", shortName(s.first.name),
                     when {
                         p.isLive(vm.now) -> Format.minutesLeft(p.stop, vm.now)
@@ -243,7 +243,7 @@ private fun GuideRow(
             Box(Modifier.fillMaxSize()) {
                 // groot logo met de naam eronder, in hetzelfde vak; donker blijven met blauw randje bij selectie (zoals op Thuis)
                 Row(Modifier.fillMaxSize().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Label(ch.number.toString(), Modifier.width(24.dp), size = 10.sp, color = Kijk.Secondary, maxLines = 1)   // 4 cijfers passen
+                    Label(vm.shownNumber(ch).toString(), Modifier.width(24.dp), size = 10.sp, color = Kijk.Secondary, maxLines = 1)   // 4 cijfers passen
                     Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center) {
                         ChannelLogo(ch.logo, ch.name, Modifier.size(width = 108.dp, height = 32.dp), plate = false)

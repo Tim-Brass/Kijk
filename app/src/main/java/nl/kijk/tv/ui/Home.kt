@@ -104,10 +104,12 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
     LaunchedEffect(digits) {
         if (digits.isEmpty()) return@LaunchedEffect
         delay(if (digits.length >= 4) 300 else 1500)
-        val idx = vm.channels.indexOfFirst { it.number.toString() == digits }
+        val merged = vm.liveList(nl.kijk.tv.GROUP_ALL)
+        val mi = merged.indexOfFirst { vm.shownNumber(it).toString() == digits }
+        val (chs, idx) = if (mi >= 0) merged to mi else vm.channels to vm.channels.indexOfFirst { it.number.toString() == digits }
         digits = ""
         if (idx < 0) return@LaunchedEffect
-        if (hs.tab == TAB_GUIDE) hs.jump = vm.channels[idx] else if (overlay != null) overlay.onPlay(vm.channels, idx) else nav.push(Screen.Live(vm.channels, idx))
+        if (hs.tab == TAB_GUIDE) hs.jump = chs[idx] else if (overlay != null) overlay.onPlay(chs, idx) else nav.push(Screen.Live(chs, idx))
     }
     // Terug: eerst naar de tabbalk, dan naar Live, dan vragen of je wilt afsluiten.
     val activity = LocalContext.current as? android.app.Activity
@@ -261,7 +263,7 @@ private fun ChannelRowCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit, o
     FocusCard(onClick = onClick, onLongClick = onLongClick, modifier = modifier, darkFocus = true) { _ ->
         Box(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!compact) Label(ch.number.toString(), Modifier.width(40.dp), color = Kijk.Secondary)
+                if (!compact) Label(vm.shownNumber(ch).toString(), Modifier.width(40.dp), color = Kijk.Secondary)
                 // groot logo zonder grijs vak (zoals in de gids)
                 ChannelLogo(ch.logo, ch.name, Modifier.size(width = 104.dp, height = 46.dp), plate = false)
                 Spacer(Modifier.width(14.dp))

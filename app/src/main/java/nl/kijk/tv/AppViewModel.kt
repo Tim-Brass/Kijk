@@ -523,8 +523,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun mergeList(list: List<Channel>): List<Channel> {
         if (!store.guideMerge) return list
         val cmp = rankCmp
-        val best = list.groupBy { dupKey(it) }.mapValues { (_, v) -> v.maxWith(cmp).key }
-        return list.filter { best[dupKey(it)] == it.key }
+        val best = list.groupBy { dupKey(it) }.mapValues { (_, v) -> v.maxWith(cmp) }
+        // de gekozen variant staat op de plek van de eerste (laagste) variant, bv. NPO 1 op 1
+        val seen = HashSet<String>()
+        return list.mapNotNull { val k = dupKey(it); if (seen.add(k)) best[k] else null }
+    }
+
+    /** Getoond nummer: een samengevoegde zender toont het laagste nummer van zijn groep (NPO 1 = 1). */
+    fun shownNumber(ch: Channel): Int {
+        val vs = variants(ch)
+        if (vs.isEmpty() || vs.maxWith(rankCmp).key != ch.key) return ch.number
+        return minOf(ch.number, vs.minOf { it.number })
     }
 
     /** Hergebruik de samengevoegde Live-zenderlijst zolang zenders en voorkeuren gelijk blijven. */
