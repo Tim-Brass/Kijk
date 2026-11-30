@@ -495,13 +495,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------------------------------------------------------------- Gids: opschonen
-    private val nameNoise = Regex("(?i)^\\s*(nl|be|vl|ned)\\s*[:|\\-\\]]\\s*|\\[(nl|be)]|\\b(uhd|fhd|hd|sd|hq|4k|8k|hevc|h265|50fps|60fps|raw|backup|vip|multi)\\b|(?i)[\\[(]\\s*(?:nl|be|vl|uk|uhd|fhd|hd|sd|hq|4k|8k|hevc|h265|h264|backup|back-up|raw|vip|multi|50fps|60fps|1080p?|720p|ned|nld)(?:[\\s/,|+-]+(?:nl|be|vl|uk|uhd|fhd|hd|sd|hq|4k|8k|hevc|h265|h264|backup|back-up|raw|vip|multi|50fps|60fps|1080p?|720p|ned|nld))*\\s*[\\])]")   // alleen ruis tussen haakjes; "(Extra)" blijft deel van de naam
+    private val nameNoise = Regex("(?i)^\\s*(nl|be|vl|ned)\\s*[:|\\-\\]]\\s*|\\[(nl|be)]|\\b(uhd|fhd|hd|sd|hq|4k|8k|hevc|h265|50fps|60fps|raw|backup|vip|multi)\\b|\\(.*?\\)")
     private val qualityFhd = Regex("\\bfhd\\b|1080")
     private val qualityHd = Regex("\\bhd\\b")
     private val quality4k = Regex("\\b(4k|uhd)\\b")
     private val qualitySd = Regex("\\bsd\\b")
     private val nonKeyChars = Regex("[^a-z0-9+]")
-    fun normName(name: String) = nl.kijk.tv.data.ChannelNames.key(name)   // zelfde opschoning als de getoonde naam
+    fun normName(name: String) = nonKeyChars.replace(nameNoise.replace(name, " ").lowercase(), "")
     /** kwaliteitsvolgorde: FHD, HD, 4K, zonder label, SD, backup */
     private fun quality(ch: Channel): Int {
         val n = ch.name.lowercase()
@@ -550,10 +550,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var groupsFor: Pair<Any?, Any?>? = null
     private var varGroups: Map<String, List<Channel>> = emptyMap()
     private var dupKeys: Map<String, String> = emptyMap()
-    // varianten herkennen aan de schone naam, niet aan de gids: een verkeerde gidscode in de playlist
-    // (bv. NPO 1 Extra met de code van NPO 1) mag nooit twee verschillende zenders samenvoegen
-    @Suppress("UNUSED_PARAMETER")
-    private fun uncachedDupKey(ch: Channel, match: Map<String, String>) = "n:" + normName(ch.name)
+    private fun uncachedDupKey(ch: Channel, match: Map<String, String>) =
+        match[ch.key]?.let { "e:$it" } ?: "n:" + normName(ch.name)
 
     /** Bouw de variantenindex vóór het eerste optiemenu, buiten de UI-thread. */
     private suspend fun prepareVariants() {
