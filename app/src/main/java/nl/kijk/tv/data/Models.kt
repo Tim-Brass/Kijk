@@ -51,6 +51,7 @@ data class MovieInfo(
     val director: String?, val backdrop: String?, val year: String?, val tmdb: String?, val imdb: String?,
     val poster: String? = null,
     val released: String? = null,   // datum van uitkomen (yyyy-MM-dd), als de server die weet
+    val trailer: String? = null,    // YouTube-code van de trailer, als de aanbieder die meestuurt
 )
 
 data class Show(
@@ -65,7 +66,7 @@ data class Episode(
     val plot: String?, val duration: String?, val still: String?,
 )
 
-data class ShowDetails(val plot: String?, val backdrop: String?, val episodes: List<Episode>, val tmdb: String?)
+data class ShowDetails(val plot: String?, val backdrop: String?, val episodes: List<Episode>, val tmdb: String?, val trailer: String? = null)
 
 /** Zoekgegevens voor OpenSubtitles. */
 data class SubsQuery(

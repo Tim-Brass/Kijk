@@ -888,6 +888,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun movieInfo(m: Movie): MovieInfo? = try { cached("mi:${m.id}") { it.movieInfo(m) } } catch (_: Exception) { null }
     suspend fun showCategories(): List<VodCategory> = cached("sc") { it.showCategories() } ?: emptyList()
     suspend fun shows(cat: String): List<Show> = cached("s:$cat") { it.shows(cat) } ?: emptyList()
+    /** Trailer (YouTube-code): van de aanbieder, anders via TMDB. */
+    suspend fun movieTrailer(m: Movie, info: MovieInfo?): String? =
+        info?.trailer ?: posters.trailer("movie", m.id, m.name, info?.year ?: m.year, info?.tmdb)
+    suspend fun showTrailer(s: Show, d: ShowDetails?): String? =
+        d?.trailer ?: posters.trailer("tv", s.id, s.name, s.year, d?.tmdb)
     suspend fun showDetails(s: Show): ShowDetails? = cached("sd:${s.id}") { it.showDetails(s) }
 
     fun continueMovies(): List<Movie> = store.recent.filter { it.kind == "movie" && store.progress("m:" + it.id)?.resumable == true }

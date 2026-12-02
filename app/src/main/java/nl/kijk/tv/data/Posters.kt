@@ -62,6 +62,27 @@ class Posters(dir: File, private val tmdbKey: () -> String) {
         tv ?: tmdbKey().takeIf { it.isNotBlank() }?.let { k -> tmdbSearch(k, "tv", name, year)?.let { "https://image.tmdb.org/t/p/w342$it" } }
     }
 
+    /** YouTube-code van de trailer via TMDB: eerst Nederlands, anders Engels; officiële trailer heeft voorrang. */
+    suspend fun trailer(kind: String, id: String, name: String, year: String?, tmdbId: String?): String? =
+        lookup("t:$kind:$id", needsKey = true) {
+            val key = tmdbKey()
+            val tid = tmdbId?.takeIf { it.isNotBlank() && it != "0" } ?: tmdbFindId(key, kind, name, year) ?: return@lookup null
+            val o = tmdb(key, "$kind/$tid/videos", "include_video_language=nl,en,null") ?: return@lookup null
+            val res = o.optJSONArray("results") ?: return@lookup null
+            val vids = (0 until res.length()).mapNotNull { res.optJSONObject(it) }
+                .filter { it.optString("site") == "YouTube" && it.optString("key").isNotBlank() && it.optString("type") in setOf("Trailer", "Teaser") }
+            vids.maxByOrNull { v ->
+                (if (v.optString("iso_639_1") == "nl") 100 else 0) + (if (v.optString("type") == "Trailer") 20 else 0) + (if (v.optBoolean("official")) 10 else 0)
+            }?.optString("key")
+        }
+
+    private fun tmdbFindId(key: String, kind: String, name: String, year: String?): String? {
+        val (q, y) = clean(name, year)
+        val yp = if (y != null) (if (kind == "movie") "&year=$y" else "&first_air_date_year=$y") else ""
+        val r = tmdb(key, "search/$kind", "query=" + enc(q) + yp)?.optJSONArray("results")?.optJSONObject(0) ?: return null
+        return r.optLong("id").takeIf { it > 0 }?.toString()
+    }
+
     private suspend fun lookup(key: String, needsKey: Boolean, find: suspend () -> String?): String? {
         cache[key]?.let { return it.ifEmpty { null } }
         if (needsKey && tmdbKey().isBlank()) return null   // zonder sleutel niet als "niet gevonden" onthouden

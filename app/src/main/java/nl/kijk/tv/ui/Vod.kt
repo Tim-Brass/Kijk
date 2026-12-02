@@ -273,7 +273,9 @@ private fun Poster(url: String?, title: String, w: Int, h: Int, known: String? =
 @Composable
 fun MovieDetailScreen(vm: AppViewModel, nav: Nav, movie: Movie) {
     var info by remember { mutableStateOf<MovieInfo?>(null) }
-    LaunchedEffect(movie.id) { info = vm.movieInfo(movie) }
+    var trailer by remember(movie.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(movie.id) { info = vm.movieInfo(movie); trailer = vm.movieTrailer(movie, info) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val prog = vm.store.progress(movieKey(movie))
     val resume = prog?.takeIf { it.resumable }?.pos ?: 0L
     val first = remember { FocusRequester() }
@@ -301,6 +303,7 @@ fun MovieDetailScreen(vm: AppViewModel, nav: Nav, movie: Movie) {
                         PillButton("▶  Verder vanaf ${Format.clock(resume)}", Modifier.focusRequester(first)) { play(resume) }
                         PillButton("Vanaf het begin") { play(0L) }
                     } else PillButton("▶  Afspelen", Modifier.focusRequester(first)) { play(0L) }
+                    trailer?.let { k -> PillButton("▶  Trailer") { openTrailer(ctx, k) } }
                     PillButton(if (vm.isFav(movie)) "★  Favoriet" else "☆  Favoriet", selected = vm.isFav(movie)) { vm.toggleFav(movie) }
                 }
             }
@@ -313,10 +316,13 @@ fun MovieDetailScreen(vm: AppViewModel, nav: Nav, movie: Movie) {
 fun ShowDetailScreen(vm: AppViewModel, nav: Nav, show: Show) {
     var details by remember { mutableStateOf<ShowDetails?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var trailer by remember(show.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(show.id) {
         vm.markSeen(show)
         details = try { vm.showDetails(show) } catch (e: Exception) { error = "Afleveringen laden mislukt: ${e.message ?: e.javaClass.simpleName}"; null }
+        trailer = vm.showTrailer(show, details)
     }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var alt by remember(show.id) { mutableStateOf(vm.knownPoster(show)) }
     val eps = details?.episodes.orEmpty()
     val seasons = remember(eps) { eps.map { it.season }.distinct() }
@@ -364,6 +370,7 @@ fun ShowDetailScreen(vm: AppViewModel, nav: Nav, show: Show) {
                                 val t = if (vm.store.progress(t0.key)?.finished == true) eps.getOrNull(eps.indexOf(t0) + 1) ?: t0 else t0
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     PillButton((if (lastEp != null) "▶  Verder: " else "▶  Afspelen: ") + "S${t.season} A${t.number}", Modifier.focusRequester(first)) { play(t) }
+                                    trailer?.let { k -> PillButton("▶  Trailer") { openTrailer(ctx, k) } }
                                     PillButton(if (vm.isFav(show)) "★  Favoriet" else "☆  Favoriet", selected = vm.isFav(show)) { vm.toggleFav(show) }
                                 }
                             }
@@ -420,4 +427,14 @@ private fun EpisodeRow(vm: AppViewModel, ep: Episode, onClick: () -> Unit) {
             }
         }
     }
+}
+
+/** Trailer openen in de YouTube-app; Terug brengt je weer in Kijk. */
+private fun openTrailer(ctx: android.content.Context, key: String) {
+    fun go(u: String) = runCatching {
+        ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.isSuccess
+    if (!go("vnd.youtube:$key") && !go("https://www.youtube.com/watch?v=$key"))
+        android.widget.Toast.makeText(ctx, "Geen app gevonden om YouTube te openen", android.widget.Toast.LENGTH_SHORT).show()
 }

@@ -20,6 +20,9 @@ interface VodSource {
 
 private fun JSONObject.str(name: String): String? = optString(name, "").takeIf { it.isNotBlank() && it != "null" }
 private fun JSONObject.firstOf(vararg names: String): String? = names.firstNotNullOfOrNull { str(it) }
+private val ytKey = Regex("(?:v=|youtu\\.be/|embed/|^)([A-Za-z0-9_-]{11})(?:[&?#/]|$)")
+/** YouTube-code uit een link of losse code ("dQw4w9WgXcQ", "https://www.youtube.com/watch?v=…"). */
+fun youtubeKey(s: String?): String? = s?.trim()?.let { ytKey.find(it)?.groupValues?.get(1) }
 
 /** Xtream Codes-API: categorieën, posters, beschrijvingen, seizoenen, terugkijken. */
 private val MOVIE_KEYS = setOf("stream_id", "container_extension", "name", "stream_icon", "category_id", "rating", "year", "added")
@@ -103,6 +106,7 @@ class Xtream(val host: String, val user: String, val pass: String) : VodSource {
             tmdb = info.firstOf("tmdb_id", "tmdb"), imdb = info.str("imdb_id"),
             poster = info.firstOf("cover_big", "movie_image"),
             released = info.firstOf("releasedate", "release_date")?.take(10),
+            trailer = youtubeKey(info.firstOf("youtube_trailer", "trailer")),
         )
     }
 
@@ -143,7 +147,8 @@ class Xtream(val host: String, val user: String, val pass: String) : VodSource {
             }
         }
         val backdrop = info?.optJSONArray("backdrop_path")?.optString(0)?.takeIf { it.isNotBlank() }
-        return ShowDetails(info?.str("plot") ?: show.plot, backdrop, episodes.sortedWith(compareBy({ it.season }, { it.number })), info?.firstOf("tmdb", "tmdb_id"))
+        return ShowDetails(info?.str("plot") ?: show.plot, backdrop, episodes.sortedWith(compareBy({ it.season }, { it.number })), info?.firstOf("tmdb", "tmdb_id"),
+            youtubeKey(info?.firstOf("youtube_trailer", "trailer")))
     }
 
     /** {zendernummer: dagen terugkijken} en het tijdsverschil van de server (ms t.o.v. UTC). */
