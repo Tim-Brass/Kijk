@@ -64,6 +64,14 @@ fun PillButton(text: String, modifier: Modifier = Modifier, selected: Boolean = 
     }
 }
 
+/** Ronde knop met alleen een symbool (bv. ☆/★ voor favoriet), zelfde hoogte als PillButton. */
+@Composable
+fun IconPill(symbol: String, modifier: Modifier = Modifier, selected: Boolean = false, onClick: () -> Unit) {
+    FocusCard(onClick = onClick, modifier = modifier, selected = selected, shape = androidx.compose.foundation.shape.CircleShape, focusedScale = 1.08f) {
+        Label(symbol, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = if (selected) Kijk.Accent else Color.Unspecified)
+    }
+}
+
 @Composable
 fun SmallPill(text: String, modifier: Modifier = Modifier, selected: Boolean = false, highlight: Color? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
     FocusCard(onClick = onClick, onFocus = onFocus, modifier = modifier, selected = selected, shape = RoundedCornerShape(50), focusedScale = 1.06f) { f ->

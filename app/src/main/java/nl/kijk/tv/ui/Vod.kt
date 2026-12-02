@@ -304,11 +304,11 @@ fun MovieDetailScreen(vm: AppViewModel, nav: Nav, movie: Movie) {
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (resume > 0) {
-                        PillButton("▶  Verder vanaf ${Format.clock(resume)}", Modifier.focusRequester(first)) { play(resume) }
-                        PillButton("Vanaf het begin") { play(0L) }
+                        PillButton("▶  Verder ${Format.clock(resume)}", Modifier.focusRequester(first)) { play(resume) }
+                        PillButton("↺  Opnieuw") { play(0L) }
                     } else PillButton("▶  Afspelen", Modifier.focusRequester(first)) { play(0L) }
                     trailer?.let { k -> PillButton("▶  Trailer") { openTrailer(ctx, k) } }
-                    PillButton(if (vm.isFav(movie)) "★  Favoriet" else "☆  Favoriet", selected = vm.isFav(movie)) { vm.toggleFav(movie) }
+                    IconPill(if (vm.isFav(movie)) "★" else "☆", selected = vm.isFav(movie)) { vm.toggleFav(movie) }
                 }
                 if (people.isNotEmpty()) PeopleRow(people, Modifier.padding(top = 20.dp))
             }
@@ -376,7 +376,7 @@ fun ShowDetailScreen(vm: AppViewModel, nav: Nav, show: Show) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     PillButton((if (lastEp != null) "▶  Verder: " else "▶  Afspelen: ") + "S${t.season} A${t.number}", Modifier.focusRequester(first)) { play(t) }
                                     (extras?.trailer ?: details?.trailer)?.let { k -> PillButton("▶  Trailer") { openTrailer(ctx, k) } }
-                                    PillButton(if (vm.isFav(show)) "★  Favoriet" else "☆  Favoriet", selected = vm.isFav(show)) { vm.toggleFav(show) }
+                                    IconPill(if (vm.isFav(show)) "★" else "☆", selected = vm.isFav(show)) { vm.toggleFav(show) }
                                 }
                             }
                         }
