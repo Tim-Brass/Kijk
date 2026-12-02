@@ -86,6 +86,7 @@ dependencies {
     // live beeld van de deurbel via Homey (WebRTC); doet alleen iets als je het live beeld opent
     implementation("io.getstream:stream-webrtc-android:1.3.9")
 
+    implementation("androidx.webkit:webkit:1.12.1")   // trailer: script vóór de pagina laden (H.264 afdwingen)
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-svg:2.7.0")
     implementation("com.google.zxing:core:3.5.3")

@@ -61,13 +61,26 @@ fun TrailerPlayer(key: String, onClose: () -> Unit) {
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             webChromeClient = WebChromeClient()
+            var done = false
             addJavascriptInterface(object {
                 @JavascriptInterface fun playing() { main.post { started = true } }
-                @JavascriptInterface fun ended() { main.post { close() } }
-                @JavascriptInterface fun error(code: Int) { main.post { if (!started) fallback() else close() } }
+                @JavascriptInterface fun ended() { main.post { if (!done) { done = true; close() } } }
+                @JavascriptInterface fun error(code: Int) { main.post { if (!done) { done = true; if (!started) fallback() else close() } } }
             }, "K")
-            // een https-herkomst is nodig, anders weigert YouTube de ingesloten speler (fout 153)
-            loadDataWithBaseURL(ORIGIN, html(key), "text/html", "utf-8", null)
+            // Het script moet vóór YouTube draaien: dan kiest de speler H.264 (hardware op elke tv).
+            // VP9/AV1 gaf op tv's wel geluid maar geen beeld.
+            val early = runCatching {
+                if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                    androidx.webkit.WebViewCompat.addDocumentStartJavaScript(this, SCRIPT, setOf(YT)); true
+                } else false
+            }.getOrDefault(false)
+            webViewClient = object : android.webkit.WebViewClient() {
+                override fun onPageStarted(v: WebView, url: String?, f: android.graphics.Bitmap?) { if (!early) v.evaluateJavascript(SCRIPT, null) }
+                override fun onPageFinished(v: WebView, url: String?) { v.evaluateJavascript("window.kHook&&kHook()", null) }
+            }
+            // de speler rechtstreeks als pagina; de Referer is nodig, anders weigert YouTube hem (fout 153)
+            loadUrl("$YT/embed/$key?autoplay=1&controls=0&rel=0&playsinline=1&fs=0&iv_load_policy=3&disablekb=1&modestbranding=1",
+                mapOf("Referer" to "$ORIGIN/"))
         }
     }
     DisposableEffect(Unit) { onDispose { runCatching { web.stopLoading(); web.loadUrl("about:blank"); web.destroy() } } }
@@ -83,10 +96,10 @@ fun TrailerPlayer(key: String, onClose: () -> Unit) {
         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (e.key.nativeKeyCode) {
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                js("toggle()"); hint = true; true
+                js("window.kToggle&&kToggle()"); hint = true; true
             }
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> { js("seek(-10)"); true }
-            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { js("seek(10)"); true }
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> { js("window.kSeek&&kSeek(-10)"); true }
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { js("window.kSeek&&kSeek(10)"); true }
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> true
             else -> false
         }
@@ -102,25 +115,28 @@ fun TrailerPlayer(key: String, onClose: () -> Unit) {
 
 private const val ORIGIN = "https://tim-brass.github.io"
 
-private fun html(key: String) = """
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>html,body,#p{margin:0;width:100%;height:100%;background:#000;overflow:hidden}iframe{width:100%;height:100%;border:0}</style></head>
-<body><div id="p"></div>
-<script src="https://www.youtube.com/iframe_api"></script>
-<script>
-var player, ready = false;
-function onYouTubeIframeAPIReady() {
-  player = new YT.Player('p', {
-    width: '100%', height: '100%', videoId: '$key', host: 'https://www.youtube-nocookie.com',
-    playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, fs: 0, iv_load_policy: 3, disablekb: 1, origin: '$ORIGIN' },
-    events: {
-      onReady: function (e) { ready = true; e.target.playVideo(); },
-      onStateChange: function (e) { if (e.data == 1) K.playing(); if (e.data == 0) K.ended(); },
-      onError: function (e) { K.error(e.data); }
-    }
-  });
-}
-function toggle() { if (!ready) return; if (player.getPlayerState() == 1) player.pauseVideo(); else player.playVideo(); }
-function seek(s) { if (!ready) return; player.seekTo(Math.max(0, player.getCurrentTime() + s), true); }
-</script></body></html>
+private const val YT = "https://www.youtube-nocookie.com"
+
+/** H.264 afdwingen (VP9/AV1 als niet ondersteund melden) en de video koppelen aan Kijk (K). */
+private val SCRIPT = """
+(function(){
+  if (window.kInit) return; window.kInit = true;
+  var bad = /vp0?9|av01|av1/i;
+  try { var ms = window.MediaSource; if (ms && ms.isTypeSupported) { var o = ms.isTypeSupported.bind(ms); ms.isTypeSupported = function(t){ return bad.test(t) ? false : o(t); }; } } catch(e) {}
+  try { var cp = HTMLMediaElement.prototype.canPlayType; HTMLMediaElement.prototype.canPlayType = function(t){ return bad.test(t) ? '' : cp.call(this, t); }; } catch(e) {}
+  try { var mc = navigator.mediaCapabilities; if (mc && mc.decodingInfo) { var d = mc.decodingInfo.bind(mc); mc.decodingInfo = function(c){ var t = (c && c.video && c.video.contentType) || ''; return bad.test(t) ? Promise.resolve({supported:false, smooth:false, powerEfficient:false}) : d(c); }; } } catch(e) {}
+  function vid(){ return document.querySelector('video'); }
+  var hooked = false;
+  window.kHook = function(){
+    var v = vid(); if (!v) { setTimeout(window.kHook, 300); return; }
+    if (hooked) return; hooked = true;
+    v.addEventListener('playing', function(){ K.playing(); });
+    v.addEventListener('ended', function(){ K.ended(); });
+    if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function(){}); }
+  };
+  window.kToggle = function(){ var v = vid(); if (v) { if (v.paused) v.play(); else v.pause(); } };
+  window.kSeek = function(s){ var v = vid(); if (v) v.currentTime = Math.max(0, v.currentTime + s); };
+  setInterval(function(){ if (document.querySelector('.ytp-error')) K.error(0); }, 1000);
+  document.addEventListener('DOMContentLoaded', window.kHook);
+})();
 """.trimIndent()
