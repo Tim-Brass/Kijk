@@ -16,6 +16,3 @@
 
 # ViewModel wordt via reflectie aangemaakt
 -keepclassmembers class * extends androidx.lifecycle.AndroidViewModel { <init>(android.app.Application); }
-
-# Trailer: de ingesloten YouTube-speler roept deze methoden vanuit JavaScript aan
--keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }

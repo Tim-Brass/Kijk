@@ -277,12 +277,10 @@ fun MovieDetailScreen(vm: AppViewModel, nav: Nav, movie: Movie) {
     LaunchedEffect(movie.id) { info = vm.movieInfo(movie); extras = vm.movieExtras(movie, info) }
     val trailer = extras?.trailer ?: info?.trailer
     val people = extras?.people.orEmpty()
-    var playTrailer by remember(movie.id) { mutableStateOf<String?>(null) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val prog = vm.store.progress(movieKey(movie))
     val resume = prog?.takeIf { it.resumable }?.pos ?: 0L
     val first = remember { FocusRequester() }
-    LaunchedEffect(playTrailer) { if (playTrailer == null) runCatching { first.requestFocus() } }
     LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
     fun play(start: Long) = nav.push(Screen.Vod(listOf(moviePlayable(movie, info)), 0, start, null))
 
@@ -309,13 +307,12 @@ fun MovieDetailScreen(vm: AppViewModel, nav: Nav, movie: Movie) {
                         PillButton("▶  Verder ${Format.clock(resume)}", Modifier.focusRequester(first)) { play(resume) }
                         PillButton("↺  Opnieuw") { play(0L) }
                     } else PillButton("▶  Afspelen", Modifier.focusRequester(first)) { play(0L) }
-                    trailer?.let { k -> PillButton("▶  Trailer") { playTrailer = k } }
+                    trailer?.let { k -> PillButton("▶  Trailer") { openTrailer(ctx, k) } }
                     IconPill(if (vm.isFav(movie)) "★" else "☆", selected = vm.isFav(movie)) { vm.toggleFav(movie) }
                 }
                 if (people.isNotEmpty()) PeopleRow(people, Modifier.padding(top = 20.dp))
             }
         }
-        playTrailer?.let { TrailerPlayer(it) { playTrailer = null } }
     }
 }
 
@@ -325,7 +322,6 @@ fun ShowDetailScreen(vm: AppViewModel, nav: Nav, show: Show) {
     var details by remember { mutableStateOf<ShowDetails?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var extras by remember(show.id) { mutableStateOf<nl.kijk.tv.data.TitleExtras?>(null) }
-    var playTrailer by remember(show.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(show.id) {
         vm.markSeen(show)
         details = try { vm.showDetails(show) } catch (e: Exception) { error = "Afleveringen laden mislukt: ${e.message ?: e.javaClass.simpleName}"; null }
@@ -379,7 +375,7 @@ fun ShowDetailScreen(vm: AppViewModel, nav: Nav, show: Show) {
                                 val t = if (vm.store.progress(t0.key)?.finished == true) eps.getOrNull(eps.indexOf(t0) + 1) ?: t0 else t0
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     PillButton((if (lastEp != null) "▶  Verder: " else "▶  Afspelen: ") + "S${t.season} A${t.number}", Modifier.focusRequester(first)) { play(t) }
-                                    (extras?.trailer ?: details?.trailer)?.let { k -> PillButton("▶  Trailer") { playTrailer = k } }
+                                    (extras?.trailer ?: details?.trailer)?.let { k -> PillButton("▶  Trailer") { openTrailer(ctx, k) } }
                                     IconPill(if (vm.isFav(show)) "★" else "☆", selected = vm.isFav(show)) { vm.toggleFav(show) }
                                 }
                             }
@@ -400,7 +396,6 @@ fun ShowDetailScreen(vm: AppViewModel, nav: Nav, show: Show) {
             items(eps.filter { it.season == season }) { ep -> EpisodeRow(vm, ep) { play(ep) } }
         }
         }
-        playTrailer?.let { TrailerPlayer(it) { playTrailer = null } }
     }
 }
 
@@ -441,11 +436,12 @@ private fun EpisodeRow(vm: AppViewModel, ep: Episode, onClick: () -> Unit) {
 }
 
 /** Trailer openen in de YouTube-app; Terug brengt je weer in Kijk. */
-internal fun openTrailer(ctx: android.content.Context, key: String) {
+private fun openTrailer(ctx: android.content.Context, key: String) {
     fun go(u: String, pkg: String? = null) = runCatching {
         ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))
             .apply { if (pkg != null) setPackage(pkg) }
             .putExtra("force_fullscreen", true)
+            .putExtra("finish_on_ended", true)   // na afloop terug naar Kijk
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }.isSuccess
     val tv = "com.google.android.youtube.tv"   // YouTube voor tv's: speelt alleen af met een gewone kijklink
