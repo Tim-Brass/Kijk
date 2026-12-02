@@ -62,19 +62,47 @@ class Posters(dir: File, private val tmdbKey: () -> String) {
         tv ?: tmdbKey().takeIf { it.isNotBlank() }?.let { k -> tmdbSearch(k, "tv", name, year)?.let { "https://image.tmdb.org/t/p/w342$it" } }
     }
 
-    /** YouTube-code van de trailer via TMDB: eerst Nederlands, anders Engels; officiële trailer heeft voorrang. */
-    suspend fun trailer(kind: String, id: String, name: String, year: String?, tmdbId: String?): String? =
-        lookup("t:$kind:$id", needsKey = true) {
+    /**
+     * Omschrijving, trailer en cast/crew via TMDB, in één verzoek. Wordt onthouden (als één JSON-regel),
+     * dus alleen de eerste keer dat je een titel opent wordt er iets opgehaald.
+     */
+    suspend fun extras(kind: String, id: String, name: String, year: String?, tmdbId: String?): TitleExtras? {
+        val raw = lookup("d:$kind:$id", needsKey = true) {
             val key = tmdbKey()
             val tid = tmdbId?.takeIf { it.isNotBlank() && it != "0" } ?: tmdbFindId(key, kind, name, year) ?: return@lookup null
-            val o = tmdb(key, "$kind/$tid/videos", "include_video_language=nl,en,null") ?: return@lookup null
-            val res = o.optJSONArray("results") ?: return@lookup null
-            val vids = (0 until res.length()).mapNotNull { res.optJSONObject(it) }
+            val o = tmdb(key, "$kind/$tid", "append_to_response=videos,credits&include_video_language=nl,en,null") ?: return@lookup null
+            var plot = o.optString("overview").takeIf { it.isNotBlank() && it != "null" }
+            if (plot == null) plot = tmdb(key, "$kind/$tid", lang = "en-US")?.optString("overview")?.takeIf { it.isNotBlank() && it != "null" }
+            val vids = o.optJSONObject("videos")?.optJSONArray("results")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }.orEmpty()
                 .filter { it.optString("site") == "YouTube" && it.optString("key").isNotBlank() && it.optString("type") in setOf("Trailer", "Teaser") }
-            vids.maxByOrNull { v ->
+            val trailer = vids.maxByOrNull { v ->
                 (if (v.optString("iso_639_1") == "nl") 100 else 0) + (if (v.optString("type") == "Trailer") 20 else 0) + (if (v.optBoolean("official")) 10 else 0)
             }?.optString("key")
-        }
+            val people = org.json.JSONArray()
+            fun add(n: String, r: String, ph: String?, d: Boolean) {
+                if (n.isBlank() || (0 until people.length()).any { people.getJSONObject(it).optString("n") == n }) return
+                people.put(JSONObject().put("n", n).put("r", r).put("p", ph ?: "").put("d", d))
+            }
+            val credits = o.optJSONObject("credits")
+            if (kind == "movie") credits?.optJSONArray("crew")?.let { c ->
+                for (i in 0 until c.length()) c.optJSONObject(i)?.takeIf { it.optString("job") == "Director" }?.let { add(it.optString("name"), "Regie", it.photo(), true) }
+            } else o.optJSONArray("created_by")?.let { c ->
+                for (i in 0 until minOf(c.length(), 2)) c.optJSONObject(i)?.let { add(it.optString("name"), "Bedenker", it.photo(), true) }
+            }
+            credits?.optJSONArray("cast")?.let { c ->
+                for (i in 0 until minOf(c.length(), 12)) c.optJSONObject(i)?.let { add(it.optString("name"), it.optString("character").takeIf { r -> r != "null" }.orEmpty(), it.photo(), false) }
+            }
+            JSONObject().put("plot", plot ?: "").put("trailer", trailer ?: "").put("people", people).toString()
+        } ?: return null
+        return runCatching {
+            val o = JSONObject(raw)
+            val a = o.optJSONArray("people")
+            TitleExtras(o.optString("plot").ifBlank { null }, o.optString("trailer").ifBlank { null },
+                (0 until (a?.length() ?: 0)).map { a!!.getJSONObject(it) }.map { Person(it.optString("n"), it.optString("r"), it.optString("p").ifBlank { null }, it.optBoolean("d")) })
+        }.getOrNull()
+    }
+
+    private fun JSONObject.photo() = optString("profile_path").takeIf { it.isNotBlank() && it != "null" }?.let { "https://image.tmdb.org/t/p/w185$it" }
 
     private fun tmdbFindId(key: String, kind: String, name: String, year: String?): String? {
         val (q, y) = clean(name, year)
@@ -108,9 +136,9 @@ class Posters(dir: File, private val tmdbKey: () -> String) {
         return null
     }
 
-    private fun tmdb(key: String, path: String, query: String = ""): JSONObject? {
+    private fun tmdb(key: String, path: String, query: String = "", lang: String = "nl-NL"): JSONObject? {
         val bearer = key.startsWith("eyJ")   // Read Access Token; anders de korte API Key
-        val q = listOf(query, "language=nl-NL", if (!bearer) "api_key=" + enc(key) else "").filter { it.isNotEmpty() }.joinToString("&")
+        val q = listOf(query, "language=$lang", if (!bearer) "api_key=" + enc(key) else "").filter { it.isNotEmpty() }.joinToString("&")
         val text = get("https://api.themoviedb.org/3/$path?$q", if (bearer) key else null) ?: return null
         return runCatching { JSONObject(text) }.getOrNull()
     }

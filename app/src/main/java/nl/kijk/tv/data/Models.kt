@@ -109,3 +109,8 @@ data class Progress(val pos: Long, val dur: Long) {
     val resumable get() = pos > 30_000 && dur > 0 && pos < dur * 0.95
     val finished get() = dur > 0 && pos >= dur * 0.95
 }
+
+/** Iemand uit cast of crew (TMDB). [director] = regisseur of bedenker, staat vooraan en blauw. */
+data class Person(val name: String, val role: String, val photo: String?, val director: Boolean = false)
+/** Extra gegevens van TMDB voor het detailscherm. */
+data class TitleExtras(val plot: String?, val trailer: String?, val people: List<Person>)

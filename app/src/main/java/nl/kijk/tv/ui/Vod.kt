@@ -273,8 +273,10 @@ private fun Poster(url: String?, title: String, w: Int, h: Int, known: String? =
 @Composable
 fun MovieDetailScreen(vm: AppViewModel, nav: Nav, movie: Movie) {
     var info by remember { mutableStateOf<MovieInfo?>(null) }
-    var trailer by remember(movie.id) { mutableStateOf<String?>(null) }
-    LaunchedEffect(movie.id) { info = vm.movieInfo(movie); trailer = vm.movieTrailer(movie, info) }
+    var extras by remember(movie.id) { mutableStateOf<nl.kijk.tv.data.TitleExtras?>(null) }
+    LaunchedEffect(movie.id) { info = vm.movieInfo(movie); extras = vm.movieExtras(movie, info) }
+    val trailer = extras?.trailer ?: info?.trailer
+    val people = extras?.people.orEmpty()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val prog = vm.store.progress(movieKey(movie))
     val resume = prog?.takeIf { it.resumable }?.pos ?: 0L
@@ -294,9 +296,11 @@ fun MovieDetailScreen(vm: AppViewModel, nav: Nav, movie: Movie) {
                 val meta = listOfNotNull(info?.year ?: movie.year, Format.runtime(info?.duration), movie.rating?.let { "★ $it" }, info?.genre).joinToString("  ·  ")
                 if (meta.isNotEmpty()) Label(meta, size = Kijk.Body, color = Kijk.Secondary)
                 Spacer(Modifier.height(14.dp))
-                info?.plot?.let { Label(it, size = Kijk.Body, color = Color(0xFFE5E5EA), maxLines = 7) }
-                info?.cast?.let { Label("Met: $it", Modifier.padding(top = 10.dp), size = Kijk.Caption, color = Kijk.Secondary, maxLines = 2) }
-                info?.director?.let { Label("Regie: $it", Modifier.padding(top = 4.dp), size = Kijk.Caption, color = Kijk.Secondary) }
+                (info?.plot ?: extras?.plot)?.let { Label(it, size = Kijk.Body, color = Color(0xFFE5E5EA), maxLines = if (people.isEmpty()) 7 else 4) }
+                if (people.isEmpty()) {
+                    info?.cast?.let { Label("Met: $it", Modifier.padding(top = 10.dp), size = Kijk.Caption, color = Kijk.Secondary, maxLines = 2) }
+                    info?.director?.let { Label("Regie: $it", Modifier.padding(top = 4.dp), size = Kijk.Caption, color = Kijk.Secondary) }
+                }
                 Spacer(Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (resume > 0) {
@@ -306,6 +310,7 @@ fun MovieDetailScreen(vm: AppViewModel, nav: Nav, movie: Movie) {
                     trailer?.let { k -> PillButton("▶  Trailer") { openTrailer(ctx, k) } }
                     PillButton(if (vm.isFav(movie)) "★  Favoriet" else "☆  Favoriet", selected = vm.isFav(movie)) { vm.toggleFav(movie) }
                 }
+                if (people.isNotEmpty()) PeopleRow(people, Modifier.padding(top = 20.dp))
             }
         }
     }
@@ -316,11 +321,11 @@ fun MovieDetailScreen(vm: AppViewModel, nav: Nav, movie: Movie) {
 fun ShowDetailScreen(vm: AppViewModel, nav: Nav, show: Show) {
     var details by remember { mutableStateOf<ShowDetails?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var trailer by remember(show.id) { mutableStateOf<String?>(null) }
+    var extras by remember(show.id) { mutableStateOf<nl.kijk.tv.data.TitleExtras?>(null) }
     LaunchedEffect(show.id) {
         vm.markSeen(show)
         details = try { vm.showDetails(show) } catch (e: Exception) { error = "Afleveringen laden mislukt: ${e.message ?: e.javaClass.simpleName}"; null }
-        trailer = vm.showTrailer(show, details)
+        extras = vm.showExtras(show, details)
     }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var alt by remember(show.id) { mutableStateOf(vm.knownPoster(show)) }
@@ -358,7 +363,7 @@ fun ShowDetailScreen(vm: AppViewModel, nav: Nav, show: Show) {
                             seasons.size.takeIf { it > 0 }?.let { if (it == 1) "1 seizoen" else "$it seizoenen" }).joinToString("  ·  ")
                         if (meta.isNotEmpty()) Label(meta, size = Kijk.Body, color = Kijk.Secondary)
                         Spacer(Modifier.height(10.dp))
-                        (details?.plot ?: show.plot)?.let { Label(it, size = Kijk.Body, color = Color(0xFFE5E5EA), maxLines = 4) }
+                        (details?.plot ?: show.plot ?: extras?.plot)?.let { Label(it, size = Kijk.Body, color = Color(0xFFE5E5EA), maxLines = 4) }
                         Spacer(Modifier.height(16.dp))
                         when {
                             error != null -> Label(error!!, size = Kijk.Body, color = Kijk.Live, maxLines = 2)
@@ -370,7 +375,7 @@ fun ShowDetailScreen(vm: AppViewModel, nav: Nav, show: Show) {
                                 val t = if (vm.store.progress(t0.key)?.finished == true) eps.getOrNull(eps.indexOf(t0) + 1) ?: t0 else t0
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     PillButton((if (lastEp != null) "▶  Verder: " else "▶  Afspelen: ") + "S${t.season} A${t.number}", Modifier.focusRequester(first)) { play(t) }
-                                    trailer?.let { k -> PillButton("▶  Trailer") { openTrailer(ctx, k) } }
+                                    (extras?.trailer ?: details?.trailer)?.let { k -> PillButton("▶  Trailer") { openTrailer(ctx, k) } }
                                     PillButton(if (vm.isFav(show)) "★  Favoriet" else "☆  Favoriet", selected = vm.isFav(show)) { vm.toggleFav(show) }
                                 }
                             }
@@ -378,6 +383,7 @@ fun ShowDetailScreen(vm: AppViewModel, nav: Nav, show: Show) {
                     }
                 }
             }
+            extras?.people?.takeIf { it.isNotEmpty() }?.let { ps -> item(key = "people") { PeopleRow(ps, Modifier.padding(bottom = 8.dp)) } }
             if (seasons.size > 1) item(key = "seasons") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)) {
                     items(seasons) { s ->
@@ -441,4 +447,26 @@ private fun openTrailer(ctx: android.content.Context, key: String) {
     val watch = "https://www.youtube.com/watch?v=$key"
     if (!go(watch, tv) && !go("vnd.youtube:$key", tv) && !go(watch) && !go("vnd.youtube:$key"))
         android.widget.Toast.makeText(ctx, "Geen app gevonden om YouTube te openen", android.widget.Toast.LENGTH_SHORT).show()
+}
+
+/** Cast en crew: regisseur/bedenker eerst (blauw), dan de acteurs met hun rol. Foto's laden pas als ze in beeld komen. */
+@Composable
+private fun PeopleRow(people: List<nl.kijk.tv.data.Person>, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Label("Cast en crew", Modifier.padding(bottom = 8.dp), size = Kijk.Headline, weight = Kijk.Semibold)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)) {
+            items(people, key = { it.name }) { p ->
+                FocusCard(onClick = {}, modifier = Modifier.width(112.dp), focusedScale = 1.05f, focusRing = true) { _ ->
+                    Column(Modifier.padding(vertical = 10.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF2A3142)), contentAlignment = Alignment.Center) {
+                            Label(p.name.split(' ').filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1) }.uppercase(), size = Kijk.Body, color = Kijk.Secondary)
+                            if (p.photo != null) AsyncImage(p.photo, p.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        }
+                        Label(p.name, Modifier.padding(top = 6.dp), size = Kijk.Caption, weight = Kijk.Semibold, maxLines = 1)
+                        if (p.role.isNotEmpty()) Label(p.role, size = Kijk.Caption, color = if (p.director) Kijk.Accent else Kijk.Secondary, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
 }
