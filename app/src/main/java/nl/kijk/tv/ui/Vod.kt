@@ -431,10 +431,14 @@ private fun EpisodeRow(vm: AppViewModel, ep: Episode, onClick: () -> Unit) {
 
 /** Trailer openen in de YouTube-app; Terug brengt je weer in Kijk. */
 private fun openTrailer(ctx: android.content.Context, key: String) {
-    fun go(u: String) = runCatching {
+    fun go(u: String, pkg: String? = null) = runCatching {
         ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))
+            .apply { if (pkg != null) setPackage(pkg) }
+            .putExtra("force_fullscreen", true)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }.isSuccess
-    if (!go("vnd.youtube:$key") && !go("https://www.youtube.com/watch?v=$key"))
+    val tv = "com.google.android.youtube.tv"   // YouTube voor tv's: speelt alleen af met een gewone kijklink
+    val watch = "https://www.youtube.com/watch?v=$key"
+    if (!go(watch, tv) && !go("vnd.youtube:$key", tv) && !go(watch) && !go("vnd.youtube:$key"))
         android.widget.Toast.makeText(ctx, "Geen app gevonden om YouTube te openen", android.widget.Toast.LENGTH_SHORT).show()
 }
