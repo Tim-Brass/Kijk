@@ -7,7 +7,6 @@ import android.view.KeyEvent
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -72,12 +71,14 @@ fun TrailerPlayer(key: String, onClose: () -> Unit) {
         }
     }
     DisposableEffect(Unit) { onDispose { runCatching { web.stopLoading(); web.loadUrl("about:blank"); web.destroy() } } }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { repeat(5) { delay(100); if (runCatching { focus.requestFocus() }.isSuccess) return@LaunchedEffect } }
     LaunchedEffect(Unit) { delay(12_000); if (!started) fallback() }   // speelt niet: dan de YouTube-app
     LaunchedEffect(started) { if (started) { delay(4_000); hint = false } }
-    BackHandler { close() }
-
     fun js(s: String) = web.evaluateJavascript(s, null)
+    // Eigen venster: de schermen in Kijk hebben een fade-in (graphicsLayer), en daarin tekent de
+    // videolaag van de WebView niet (wel geluid, geen beeld).
+    androidx.compose.ui.window.Dialog(onDismissRequest = { close() }, properties = androidx.compose.ui.window.DialogProperties(
+        usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnClickOutside = false)) {
     Box(Modifier.fillMaxSize().background(Color.Black).focusRequester(focus).focusable().onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (e.key.nativeKeyCode) {
@@ -95,6 +96,7 @@ fun TrailerPlayer(key: String, onClose: () -> Unit) {
         if (hint && started) Label("OK = pauze  ·  ◀ ▶ = 10 sec  ·  Terug = sluiten",
             Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp).background(Color(0xB3000000), RoundedCornerShape(10.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
             size = Kijk.Caption, color = Color(0xFFD1D1D6))
+    }
     }
 }
 
