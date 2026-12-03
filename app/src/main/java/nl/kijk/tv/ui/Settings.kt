@@ -131,6 +131,8 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
                     item { tick.hashCode(); SettingRow("Zender voor voetbal (PSV en Oranje)", vm.store.sportFootballChannel.let { k -> vm.allChannels.firstOrNull { it.key == k }?.name?.let { shortName(it) } ?: "Geen: alleen zoeken in de gids" }) { nav.push(Screen.SportChannel(true)) } }
                     item { tick.hashCode(); SettingRow("Sportmeldingen", if (s.sportAlerts) "Aan · melding rechtsboven bij een goal van PSV of Oranje en als een F1-sessie begint · OK = uit" else "Uit · OK = aan") {
                         s.sportAlerts = !s.sportAlerts; changed() } }
+                    item { tick.hashCode(); SettingRow("Noodmeldingen (NL-Alert en AMBER Alert)", if (s.emergencyAlerts) "Aan · NL-Alert voor de omgeving Nuenen en landelijke AMBER Alerts, ook tijdens het kijken · OK = uit" else "Uit · OK = aan") {
+                        s.emergencyAlerts = !s.emergencyAlerts; changed() } }
                     item { tick.hashCode(); SettingRow("Tijdverschuiving gids", if (vm.epgOffsetMinutes == 0) "Geen" else "%+d min".format(vm.epgOffsetMinutes)) { vm.setEpgOffset(next(OFFSETS, vm.epgOffsetMinutes)) } }
                 }
                 2 -> {

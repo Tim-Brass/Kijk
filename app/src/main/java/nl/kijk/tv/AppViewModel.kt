@@ -73,6 +73,10 @@ const val GROUP_ARCH = "\u0000arch"
 const val GROUP_RECENT = "\u0000recent"
 
 /** Het hart van de app: playlist, gids, terugkijken, films/series, keuzes. Zelfde werking als de webversie. */
+/** Thuis (Nuenen), voor NL-Alerts in de eigen omgeving. */
+private const val HOME_LAT = 51.4700
+private const val HOME_LON = 5.5500
+
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     val store = Store(app)
     private val epg = EpgRepository(app)
@@ -1024,6 +1028,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             "${m.home} ${now.home} – ${now.away} ${m.away}$min", psvTv?.channel?.name?.let { nl.kijk.tv.ui.shortName(it) },
             if (homeScored) m.homeLogo else m.awayLogo)
     }
+    // ---------------------------------------------------------------- noodmeldingen (NL-Alert, AMBER Alert)
+    /** Wordt getoond tot je op OK drukt; daarna onthouden als gelezen. */
+    var emergency by mutableStateOf<nl.kijk.tv.data.Emergency?>(null); private set
+    private var emergencyQueue: List<nl.kijk.tv.data.Emergency> = emptyList()
+    private suspend fun checkEmergencies() {
+        if (!store.emergencyAlerts) { emergency = null; return }
+        val found = withContext(Dispatchers.IO) {
+            runCatching { nl.kijk.tv.data.Alerts.amber() }.getOrDefault(emptyList()) +
+                runCatching { nl.kijk.tv.data.Alerts.nlAlert(HOME_LAT, HOME_LON) }.getOrDefault(emptyList())
+        }
+        val seen = store.emergencySeen
+        emergencyQueue = found.filter { it.id !in seen }
+        // ingetrokken of afgelopen terwijl hij nog in beeld stond: weghalen
+        if (emergency != null && found.none { it.id == emergency?.id }) emergency = null
+        if (emergency == null) emergency = emergencyQueue.firstOrNull()
+    }
+    fun dismissEmergency() {
+        val e = emergency ?: return
+        store.emergencySeen = store.emergencySeen + e.id
+        emergencyQueue = emergencyQueue.filter { it.id != e.id }
+        emergency = emergencyQueue.firstOrNull()
+    }
+
     private val f1Told = HashSet<String>()
     private fun checkF1Start() {
         val w = f1 ?: return
@@ -1590,6 +1617,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { while (true) { now = System.currentTimeMillis(); checkReminders(); delay(15_000) } }
         viewModelScope.launch { while (true) { delay(60_000); if (foreground && System.currentTimeMillis() - offset >= nowNextUntil) refreshNowNext() } }
         viewModelScope.launch { while (true) { if (foreground) { pollLiveScore(); checkF1Start() }; delay(60_000) } }
+        viewModelScope.launch { delay(8_000); while (true) { if (foreground) checkEmergencies(); delay(5 * 60_000L) } }
         viewModelScope.launch {
             while (true) {
                 delay(30 * 60_000L)

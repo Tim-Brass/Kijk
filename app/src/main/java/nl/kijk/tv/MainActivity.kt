@@ -193,6 +193,9 @@ private fun KijkApp(vm: AppViewModel) {
             if (nav.top !is Screen.Doorbell) nav.push(Screen.Doorbell)
             return@onPreviewKeyEvent true
         }
+        if (vm.emergency != null && e.type == KeyEventType.KeyDown && (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter)) {
+            vm.dismissEmergency(); return@onPreviewKeyEvent true
+        }
         val r = vm.dueReminder
         if (r != null && e.type == KeyEventType.KeyDown && (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter)) { openReminder(r); true } else false
     }) {
@@ -251,6 +254,11 @@ private fun KijkApp(vm: AppViewModel) {
     }
     // deurbel: melding rechtsboven, ook tijdens het kijken
     nl.kijk.tv.ui.BellAlert(vm, Modifier.align(Alignment.TopEnd).padding(top = 24.dp, end = 40.dp))
+    // noodmelding: brede balk bovenin, blijft tot OK (of Terug)
+    vm.emergency?.let { em ->
+        BackHandler { vm.dismissEmergency() }
+        nl.kijk.tv.ui.EmergencyBanner(em, Modifier.align(Alignment.TopCenter).padding(top = 24.dp, start = 48.dp, end = 48.dp))
+    }
     // sport: rechtsboven; staat de deurbel er al, dan eronder
     nl.kijk.tv.ui.SportAlertBox(vm, Modifier.align(Alignment.TopEnd).padding(top = if (vm.bellAlert != null) 330.dp else 24.dp, end = 40.dp))
     vm.notice?.let { n ->

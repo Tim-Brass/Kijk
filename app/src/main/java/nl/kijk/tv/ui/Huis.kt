@@ -455,6 +455,31 @@ private fun ringTime(t: Long, now: Long): String = when {
     else -> SimpleDateFormat("d MMM HH:mm", Locale("nl")).format(t)
 }
 
+/** Noodmelding (NL-Alert / AMBER Alert): opvallende rode balk, met tekst in de eigen woorden van de afzender. */
+@Composable
+fun EmergencyBanner(e: nl.kijk.tv.data.Emergency, modifier: Modifier) {
+    val red = Color(0xFFD70015)
+    Row(modifier.fillMaxWidth().background(Color(0xF71A0B0D), RoundedCornerShape(18.dp))
+        .border(2.dp, red, RoundedCornerShape(18.dp)).padding(horizontal = 22.dp, vertical = 16.dp), verticalAlignment = Alignment.Top) {
+        if (e.image != null) {
+            coil.compose.AsyncImage(e.image, null, Modifier.width(110.dp).height(140.dp).background(Color(0xFF2A1A1C), RoundedCornerShape(10.dp)),
+                contentScale = ContentScale.Crop)
+            Spacer(Modifier.width(18.dp))
+        } else {
+            Box(Modifier.padding(top = 6.dp).size(14.dp).background(red, RoundedCornerShape(50)))
+            Spacer(Modifier.width(14.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Label(e.title, Modifier.weight(1f), size = Kijk.Title, weight = Kijk.Bold, color = Color.White, maxLines = 1)
+                if (e.start > 0) Label(Format.time(e.start), size = Kijk.Caption, color = GreyH)
+            }
+            Label(e.message, Modifier.padding(top = 6.dp), size = Kijk.Body, color = Color(0xFFF2F2F7), maxLines = 6)
+            Label(listOfNotNull(e.more, "OK = gelezen").joinToString("  ·  "), Modifier.padding(top = 8.dp), size = 12.sp, color = GreyH)
+        }
+    }
+}
+
 /** Sportmelding rechtsboven (goal of F1-sessie), ook tijdens het kijken. Neemt de bediening niet over. */
 @Composable
 fun SportAlertBox(vm: AppViewModel, modifier: Modifier) {

@@ -56,6 +56,11 @@ class Store(ctx: Context) {
     var guideMerge: Boolean get() = sp.getBoolean("guideMerge", true); set(v) = putBool("guideMerge", v)
     /** Kleine melding rechtsboven bij een goal van PSV/Oranje en bij de start van een F1-sessie. */
     var sportAlerts: Boolean get() = sp.getBoolean("sportAlerts", true); set(v) = putBool("sportAlerts", v)
+    /** NL-Alert (eigen omgeving) en AMBER Alert in beeld. */
+    var emergencyAlerts: Boolean get() = sp.getBoolean("emergencyAlerts", true); set(v) = putBool("emergencyAlerts", v)
+    /** Al gelezen noodmeldingen (id's), zodat ze niet terugkomen. */
+    var emergencySeen: Set<String> get() = str("emergencySeen").split('\n').filter { it.isNotBlank() }.toSet()
+        set(v) = put("emergencySeen", v.toList().takeLast(50).joinToString("\n"))
     var lastTab: Int get() = sp.getInt("tab", 0); set(v) = putInt("tab", v)
     var searchKind: Int get() = sp.getInt("searchKind", 0); set(v) = putInt("searchKind", v)
     /** Vaste zender (sleutel) als reserve voor de sporttegels, als de gids niets vindt. */
