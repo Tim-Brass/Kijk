@@ -131,6 +131,16 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
                     item { tick.hashCode(); SettingRow("Zender voor voetbal (PSV en Oranje)", vm.store.sportFootballChannel.let { k -> vm.allChannels.firstOrNull { it.key == k }?.name?.let { shortName(it) } ?: "Geen: alleen zoeken in de gids" }) { nav.push(Screen.SportChannel(true)) } }
                     item { tick.hashCode(); SettingRow("Sportmeldingen", if (s.sportAlerts) "Aan · melding rechtsboven bij een goal van PSV of Oranje en als een F1-sessie begint · OK = uit" else "Uit · OK = aan") {
                         s.sportAlerts = !s.sportAlerts; changed() } }
+                    item { tick.hashCode(); vm.ambiStatus.hashCode(); SettingRow("Ambilight bij een goal (Philips)",
+                        vm.ambiStatus?.takeIf { it.startsWith("✕") || !vm.ambiPaired } ?: if (vm.ambiPaired) "Aan · PSV rood-wit, Oranje oranje-wit · OK = testen" else "Niet gekoppeld · OK = koppelen") {
+                        if (vm.ambiPaired) vm.ambiFlash(nl.kijk.tv.data.Ambilight.PSV, nl.kijk.tv.data.Ambilight.ORANJE)
+                        else vm.ambiPairStart {
+                            nav.push(Screen.Pin("Pincode van de tv", "Voer de 4 cijfers in die de tv nu in beeld toont.", { true }) { pin ->
+                                nav.pop(); if (pin != null) vm.ambiPairFinish(pin)
+                            })
+                        }
+                    } }
+                    if (vm.ambiPaired) item { SettingRow("Ambilight ontkoppelen", "Kijk laat het Ambilight dan met rust") { vm.ambiUnpair() } }
                     item { tick.hashCode(); SettingRow("Noodmeldingen (NL-Alert en AMBER Alert)", if (s.emergencyAlerts) "Aan · NL-Alert voor de omgeving Nuenen en landelijke AMBER Alerts, ook tijdens het kijken · OK = uit" else "Uit · OK = aan") {
                         s.emergencyAlerts = !s.emergencyAlerts; changed() } }
                     item { tick.hashCode(); SettingRow("Tijdverschuiving gids", if (vm.epgOffsetMinutes == 0) "Geen" else "%+d min".format(vm.epgOffsetMinutes)) { vm.setEpgOffset(next(OFFSETS, vm.epgOffsetMinutes)) } }

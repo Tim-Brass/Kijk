@@ -1024,6 +1024,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val team = if (homeScored) m.home else m.away
         val mine = if (m.psvHome == homeScored) m.team else null      // het eigen team (PSV of Oranje) scoorde
         val min = now.clock.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+        if (mine != null) ambiFlash(if (mine == "Oranje") nl.kijk.tv.data.Ambilight.ORANJE else nl.kijk.tv.data.Ambilight.PSV)
         sportAlert = SportAlert(if (mine != null) "⚽  Goal $team!" else "⚽  Goal $team",
             "${m.home} ${now.home} – ${now.away} ${m.away}$min", psvTv?.channel?.name?.let { nl.kijk.tv.ui.shortName(it) },
             if (homeScored) m.homeLogo else m.awayLogo)
@@ -1049,6 +1050,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.emergencySeen = store.emergencySeen + e.id
         emergencyQueue = emergencyQueue.filter { it.id != e.id }
         emergency = emergencyQueue.firstOrNull()
+    }
+
+    // ---------------------------------------------------------------- Ambilight bij een goal (alleen Philips)
+    val ambi = nl.kijk.tv.data.Ambilight { listOfNotNull("127.0.0.1", nl.kijk.tv.phone.PhoneServer.address()?.substringBefore(':')).distinct() }
+    var ambiStatus by mutableStateOf<String?>(null); private set
+    var ambiPaired by mutableStateOf(false); private set
+    private val ambiBusy = java.util.concurrent.atomic.AtomicBoolean(false)
+    private fun ambiLoad() { ambi.user = devicePrefs.getString("ambiUser", "").orEmpty(); ambi.pass = devicePrefs.getString("ambiPass", "").orEmpty(); ambiPaired = ambi.paired }
+    /** Stap 1; [onPin] wordt aangeroepen als de tv een pincode toont. */
+    fun ambiPairStart(onPin: () -> Unit) {
+        ambiStatus = "Verbinden met de tv…"
+        viewModelScope.launch {
+            val err = withContext(Dispatchers.IO) { ambi.pairRequest() }
+            if (err == null) { ambiStatus = "Voer de pincode in die de tv toont"; onPin() } else ambiStatus = "✕ $err"
+        }
+    }
+    fun ambiPairFinish(pin: String) {
+        ambiStatus = "Koppelen…"
+        viewModelScope.launch {
+            val err = withContext(Dispatchers.IO) { ambi.pairGrant(pin) }
+            if (err == null) {
+                devicePrefs.edit().putString("ambiUser", ambi.user).putString("ambiPass", ambi.pass).apply()
+                ambiPaired = true; ambiStatus = "Gekoppeld"; ambiFlash(nl.kijk.tv.data.Ambilight.PSV)
+            } else ambiStatus = "✕ $err"
+        }
+    }
+    fun ambiUnpair() { ambi.user = ""; ambi.pass = ""; devicePrefs.edit().remove("ambiUser").remove("ambiPass").apply(); ambiPaired = false; ambiStatus = null }
+    fun ambiFlash(rgb: Triple<Int, Int, Int>, then: Triple<Int, Int, Int>? = null) {
+        if (!ambi.paired || !ambiBusy.compareAndSet(false, true)) return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val ok = ambi.flash(rgb)
+                if (ok && then != null) { kotlinx.coroutines.delay(1200); ambi.flash(then) }
+                if (!ok) withContext(Dispatchers.Main) { ambiStatus = "✕ Ambilight reageert niet" }
+            } finally { ambiBusy.set(false) }
+        }
     }
 
     private val f1Told = HashSet<String>()
@@ -1617,6 +1654,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { while (true) { now = System.currentTimeMillis(); checkReminders(); delay(15_000) } }
         viewModelScope.launch { while (true) { delay(60_000); if (foreground && System.currentTimeMillis() - offset >= nowNextUntil) refreshNowNext() } }
         viewModelScope.launch { while (true) { if (foreground) { pollLiveScore(); checkF1Start() }; delay(60_000) } }
+        ambiLoad()
         viewModelScope.launch { delay(8_000); while (true) { if (foreground) checkEmergencies(); delay(5 * 60_000L) } }
         viewModelScope.launch {
             while (true) {
