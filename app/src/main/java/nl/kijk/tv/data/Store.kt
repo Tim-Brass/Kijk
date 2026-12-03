@@ -54,6 +54,8 @@ class Store(ctx: Context) {
     var guideHideNoEpg: Boolean get() = sp.getBoolean("guideHideNoEpg", true); set(v) = putBool("guideHideNoEpg", v)
     /** Gids: dubbele zenders (zelfde gids of zelfde naam) samenvoegen tot één regel */
     var guideMerge: Boolean get() = sp.getBoolean("guideMerge", true); set(v) = putBool("guideMerge", v)
+    /** Kleine melding rechtsboven bij een goal van PSV/Oranje en bij de start van een F1-sessie. */
+    var sportAlerts: Boolean get() = sp.getBoolean("sportAlerts", true); set(v) = putBool("sportAlerts", v)
     var lastTab: Int get() = sp.getInt("tab", 0); set(v) = putInt("tab", v)
     var searchKind: Int get() = sp.getInt("searchKind", 0); set(v) = putInt("searchKind", v)
     /** Vaste zender (sleutel) als reserve voor de sporttegels, als de gids niets vindt. */

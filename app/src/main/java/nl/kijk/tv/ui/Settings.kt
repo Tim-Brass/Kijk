@@ -129,6 +129,8 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
                     item { tick.hashCode(); SettingRow("Gids koppelen per zender", "${s.epgLinks.size} handmatig gekoppeld") { nav.push(Screen.EpgChannels) } }
                     item { tick.hashCode(); SettingRow("Zender voor Formule 1", vm.store.sportF1Channel.let { k -> vm.allChannels.firstOrNull { it.key == k }?.name?.let { shortName(it) } ?: "Geen: alleen zoeken in de gids" }) { nav.push(Screen.SportChannel(false)) } }
                     item { tick.hashCode(); SettingRow("Zender voor voetbal (PSV en Oranje)", vm.store.sportFootballChannel.let { k -> vm.allChannels.firstOrNull { it.key == k }?.name?.let { shortName(it) } ?: "Geen: alleen zoeken in de gids" }) { nav.push(Screen.SportChannel(true)) } }
+                    item { tick.hashCode(); SettingRow("Sportmeldingen", if (s.sportAlerts) "Aan · melding rechtsboven bij een goal van PSV of Oranje en als een F1-sessie begint · OK = uit" else "Uit · OK = aan") {
+                        s.sportAlerts = !s.sportAlerts; changed() } }
                     item { tick.hashCode(); SettingRow("Tijdverschuiving gids", if (vm.epgOffsetMinutes == 0) "Geen" else "%+d min".format(vm.epgOffsetMinutes)) { vm.setEpgOffset(next(OFFSETS, vm.epgOffsetMinutes)) } }
                 }
                 2 -> {

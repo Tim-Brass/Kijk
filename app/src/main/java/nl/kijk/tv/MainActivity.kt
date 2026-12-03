@@ -251,6 +251,8 @@ private fun KijkApp(vm: AppViewModel) {
     }
     // deurbel: melding rechtsboven, ook tijdens het kijken
     nl.kijk.tv.ui.BellAlert(vm, Modifier.align(Alignment.TopEnd).padding(top = 24.dp, end = 40.dp))
+    // sport: rechtsboven; staat de deurbel er al, dan eronder
+    nl.kijk.tv.ui.SportAlertBox(vm, Modifier.align(Alignment.TopEnd).padding(top = if (vm.bellAlert != null) 330.dp else 24.dp, end = 40.dp))
     vm.notice?.let { n ->
         Box(Modifier.align(Alignment.TopCenter).padding(top = 24.dp).background(Color(0xF21C1C22), RoundedCornerShape(14.dp)).padding(horizontal = 24.dp, vertical = 12.dp)) {
             nl.kijk.tv.ui.Label(n, size = nl.kijk.tv.ui.Kijk.Headline, weight = nl.kijk.tv.ui.Kijk.Semibold, color = if (n.startsWith("✕")) nl.kijk.tv.ui.Kijk.Live else Color.White)

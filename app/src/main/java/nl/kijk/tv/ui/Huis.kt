@@ -455,6 +455,26 @@ private fun ringTime(t: Long, now: Long): String = when {
     else -> SimpleDateFormat("d MMM HH:mm", Locale("nl")).format(t)
 }
 
+/** Sportmelding rechtsboven (goal of F1-sessie), ook tijdens het kijken. Neemt de bediening niet over. */
+@Composable
+fun SportAlertBox(vm: AppViewModel, modifier: Modifier) {
+    val a = vm.sportAlert ?: return
+    LaunchedEffect(a) { delay(10_000); if (vm.sportAlert == a) vm.sportAlert = null }
+    Row(modifier.width(380.dp).background(Color(0xF21C1C22), RoundedCornerShape(16.dp))
+        .border(1.dp, Kijk.Accent.copy(alpha = 0.55f), RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (a.logo != null) {
+            coil.compose.AsyncImage(a.logo, null, Modifier.size(40.dp))
+            Spacer(Modifier.width(12.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Label(a.title, size = Kijk.Headline, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
+            Label(a.line, size = Kijk.Body, color = Color(0xFFE5E5EA), maxLines = 1)
+            a.where?.let { Label("Te zien op $it", size = 12.sp, color = GreyH, maxLines = 1) }
+        }
+    }
+}
+
 /** Melding over alles heen als er wordt aangebeld (via de Homey-flow). */
 @Composable
 fun BellAlert(vm: AppViewModel, modifier: Modifier) {

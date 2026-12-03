@@ -1007,7 +1007,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (m.eventId != liveFor) { liveScore = null; liveFor = m.eventId }
         if (now < m.start - 5 * MINUTE || now > m.start + 150 * MINUTE) return   // alleen rond de wedstrijd
         if (liveScore?.state == "post") return                                     // afgelopen: niet meer vragen
-        withContext(Dispatchers.IO) { runCatching { sports.liveScore(m) }.getOrNull() }?.let { liveScore = it }
+        val prev = liveScore
+        withContext(Dispatchers.IO) { runCatching { sports.liveScore(m) }.getOrNull() }?.let { liveScore = it; goalAlert(m, prev, it) }
+    }
+
+    /** Sportmelding rechtsboven (goal, F1-sessie); verdwijnt vanzelf. */
+    data class SportAlert(val title: String, val line: String, val where: String?, val logo: String?, val at: Long = System.currentTimeMillis())
+    var sportAlert by mutableStateOf<SportAlert?>(null)
+    private fun goalAlert(m: nl.kijk.tv.data.Match, prev: nl.kijk.tv.data.LiveScore?, now: nl.kijk.tv.data.LiveScore) {
+        if (prev == null || !store.sportAlerts || now.home + now.away <= prev.home + prev.away) return
+        val homeScored = now.home > prev.home
+        val team = if (homeScored) m.home else m.away
+        val mine = if (m.psvHome == homeScored) m.team else null      // het eigen team (PSV of Oranje) scoorde
+        val min = now.clock.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+        sportAlert = SportAlert(if (mine != null) "⚽  Goal $team!" else "⚽  Goal $team",
+            "${m.home} ${now.home} – ${now.away} ${m.away}$min", psvTv?.channel?.name?.let { shortName(it) },
+            if (homeScored) m.homeLogo else m.awayLogo)
+    }
+    private val f1Told = HashSet<String>()
+    private fun checkF1Start() {
+        val w = f1 ?: return
+        if (!store.sportAlerts) return
+        val now = System.currentTimeMillis()
+        w.sessions.firstOrNull { now >= it.start && now < it.start + 3 * MINUTE }?.let { s ->
+            if (f1Told.add("${w.round}:${s.name}"))
+                sportAlert = SportAlert("🏁  F1: ${s.name} begint", w.name, f1Tv?.channel?.name?.let { nl.kijk.tv.ui.shortName(it) }, nl.kijk.tv.data.Sports.F1_LOGO)
+        }
     }
     var eredivisie by mutableStateOf<nl.kijk.tv.data.Table?>(null); private set
     /** Waar het te zien is: zender + programma uit de gids (of alleen de vaste reservezender). */
@@ -1564,7 +1589,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch { while (true) { now = System.currentTimeMillis(); checkReminders(); delay(15_000) } }
         viewModelScope.launch { while (true) { delay(60_000); if (foreground && System.currentTimeMillis() - offset >= nowNextUntil) refreshNowNext() } }
-        viewModelScope.launch { while (true) { if (foreground) pollLiveScore(); delay(60_000) } }
+        viewModelScope.launch { while (true) { if (foreground) { pollLiveScore(); checkF1Start() }; delay(60_000) } }
         viewModelScope.launch {
             while (true) {
                 delay(30 * 60_000L)
