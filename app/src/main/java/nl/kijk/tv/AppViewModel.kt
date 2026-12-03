@@ -1021,7 +1021,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val mine = if (m.psvHome == homeScored) m.team else null      // het eigen team (PSV of Oranje) scoorde
         val min = now.clock.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
         sportAlert = SportAlert(if (mine != null) "⚽  Goal $team!" else "⚽  Goal $team",
-            "${m.home} ${now.home} – ${now.away} ${m.away}$min", psvTv?.channel?.name?.let { shortName(it) },
+            "${m.home} ${now.home} – ${now.away} ${m.away}$min", psvTv?.channel?.name?.let { nl.kijk.tv.ui.shortName(it) },
             if (homeScored) m.homeLogo else m.awayLogo)
     }
     private val f1Told = HashSet<String>()
