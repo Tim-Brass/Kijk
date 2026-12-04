@@ -1019,13 +1019,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     data class SportAlert(val title: String, val line: String, val where: String?, val logo: String?, val at: Long = System.currentTimeMillis())
     var sportAlert by mutableStateOf<SportAlert?>(null)
     private fun goalAlert(m: nl.kijk.tv.data.Match, prev: nl.kijk.tv.data.LiveScore?, now: nl.kijk.tv.data.LiveScore) {
-        if (prev == null || !store.sportAlerts || now.home + now.away <= prev.home + prev.away) return
+        if (prev == null || now.home + now.away <= prev.home + prev.away) return
+        val oranje = m.team == "Oranje"
         val homeScored = now.home > prev.home
         val team = if (homeScored) m.home else m.away
         val mine = if (m.psvHome == homeScored) m.team else null      // het eigen team (PSV of Oranje) scoorde
         val min = now.clock.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
-        if (mine != null) { if (mine == "Oranje") ambiOranje() else ambiFlash(nl.kijk.tv.data.Ambilight.PSV) }
-        sportAlert = SportAlert(if (mine != null) "⚽  Goal $team!" else "⚽  Goal $team",
+        if (mine != null) { if (oranje) { if (store.ambiOranje) ambiOranje() } else if (store.ambiPsv) ambiFlash(nl.kijk.tv.data.Ambilight.PSV) }
+        if (if (oranje) store.alertGoalOranje else store.alertGoalPsv) sportAlert = SportAlert(if (mine != null) "⚽  Goal $team!" else "⚽  Goal $team",
             "${m.home} ${now.home} – ${now.away} ${m.away}$min", psvTv?.channel?.name?.let { nl.kijk.tv.ui.shortName(it) },
             if (homeScored) m.homeLogo else m.awayLogo)
     }
@@ -1034,10 +1035,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var emergency by mutableStateOf<nl.kijk.tv.data.Emergency?>(null); private set
     private var emergencyQueue: List<nl.kijk.tv.data.Emergency> = emptyList()
     private suspend fun checkEmergencies() {
-        if (!store.emergencyAlerts) { emergency = null; return }
+        val useAmber = store.alertAmber; val useNl = store.alertNl
+        if (!useAmber && !useNl) { emergency = null; emergencyQueue = emptyList(); return }
         val found = withContext(Dispatchers.IO) {
-            runCatching { nl.kijk.tv.data.Alerts.amber() }.getOrDefault(emptyList()) +
-                runCatching { nl.kijk.tv.data.Alerts.nlAlert(HOME_LAT, HOME_LON) }.getOrDefault(emptyList())
+            (if (useAmber) runCatching { nl.kijk.tv.data.Alerts.amber() }.getOrDefault(emptyList()) else emptyList()) +
+                (if (useNl) runCatching { nl.kijk.tv.data.Alerts.nlAlert(HOME_LAT, HOME_LON) }.getOrDefault(emptyList()) else emptyList())
         }
         val seen = store.emergencySeen
         emergencyQueue = found.filter { it.id !in seen }
@@ -1094,12 +1096,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val f1Told = HashSet<String>()
     private fun checkF1Start() {
         val w = f1 ?: return
-        if (!store.sportAlerts) return
+        if (!store.alertF1 && !(store.ambiF1 && ambi.paired)) return
         val now = System.currentTimeMillis()
         w.sessions.firstOrNull { now >= it.start && now < it.start + 3 * MINUTE }?.let { s ->
             if (f1Told.add("${w.round}:${s.name}")) {
-                ambiF1()
-                sportAlert = SportAlert("🏁  F1: ${s.name} begint", w.name, f1Tv?.channel?.name?.let { nl.kijk.tv.ui.shortName(it) }, nl.kijk.tv.data.Sports.F1_LOGO)
+                if (store.ambiF1) ambiF1()
+                if (store.alertF1) sportAlert = SportAlert("🏁  F1: ${s.name} begint", w.name, f1Tv?.channel?.name?.let { nl.kijk.tv.ui.shortName(it) }, nl.kijk.tv.data.Sports.F1_LOGO)
             }
         }
     }
@@ -1583,7 +1585,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val now = System.currentTimeMillis()
         hyRings = (listOf(now) + hyRings).take(12)
         hyPrefs.edit().putString("rings", hyRings.joinToString(",")).apply()
-        bellAlert = now
+        if (store.alertBell) bellAlert = now
         viewModelScope.launch { delay(3_500); refreshHomey(force = true); delay(6_000); refreshHomey(force = true) }
     }
 

@@ -58,6 +58,16 @@ class Store(ctx: Context) {
     var sportAlerts: Boolean get() = sp.getBoolean("sportAlerts", true); set(v) = putBool("sportAlerts", v)
     /** NL-Alert (eigen omgeving) en AMBER Alert in beeld. */
     var emergencyAlerts: Boolean get() = sp.getBoolean("emergencyAlerts", true); set(v) = putBool("emergencyAlerts", v)
+    // ---- Instellingen › Meldingen: elk onderdeel apart aan/uit
+    var alertGoalPsv: Boolean get() = sp.getBoolean("alertGoalPsv", sportAlerts); set(v) = putBool("alertGoalPsv", v)
+    var alertGoalOranje: Boolean get() = sp.getBoolean("alertGoalOranje", sportAlerts); set(v) = putBool("alertGoalOranje", v)
+    var alertF1: Boolean get() = sp.getBoolean("alertF1", sportAlerts); set(v) = putBool("alertF1", v)
+    var ambiPsv: Boolean get() = sp.getBoolean("ambiPsv", true); set(v) = putBool("ambiPsv", v)
+    var ambiOranje: Boolean get() = sp.getBoolean("ambiOranje", true); set(v) = putBool("ambiOranje", v)
+    var ambiF1: Boolean get() = sp.getBoolean("ambiF1", true); set(v) = putBool("ambiF1", v)
+    var alertNl: Boolean get() = sp.getBoolean("alertNl", emergencyAlerts); set(v) = putBool("alertNl", v)
+    var alertAmber: Boolean get() = sp.getBoolean("alertAmber", emergencyAlerts); set(v) = putBool("alertAmber", v)
+    var alertBell: Boolean get() = sp.getBoolean("alertBell", true); set(v) = putBool("alertBell", v)
     /** Al gelezen noodmeldingen (id's), zodat ze niet terugkomen. */
     var emergencySeen: Set<String> get() = str("emergencySeen").split('\n').filter { it.isNotBlank() }.toSet()
         set(v) = put("emergencySeen", v.toList().takeLast(50).joinToString("\n"))

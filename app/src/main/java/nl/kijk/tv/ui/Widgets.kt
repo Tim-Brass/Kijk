@@ -96,8 +96,8 @@ fun Section(title: String) {
 }
 
 @Composable
-fun SettingRow(title: String, value: String, onClick: () -> Unit) {
-    FocusCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), focusedScale = 1.02f) { focused ->
+fun SettingRow(title: String, value: String, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+    FocusCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), focusedScale = 1.02f, onLongClick = onLongClick) { focused ->
         // titel boven, waarde eronder: past ook in de smallere rechterkant van Instellingen
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp)) {
             Label(title, size = Kijk.Headline, weight = Kijk.Medium, maxLines = 2)

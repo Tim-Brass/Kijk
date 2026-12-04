@@ -69,7 +69,7 @@ private fun <T> next(list: List<T>, cur: T) = list[(list.indexOf(cur) + 1).mod(l
 
 private val SETTING_CATS = listOf(
     "Bron en playlist", "Zenders en gids", "Films en series", "Ondertitels en geluid",
-    "Kinderslot", "Synchroniseren", "Kijkgeschiedenis", "Huis (Homey)", "Over Kijk",
+    "Kinderslot", "Synchroniseren", "Kijkgeschiedenis", "Huis (Homey)", "Meldingen", "Over Kijk",
 )
 
 /** Instellingen: links de categorieën, rechts wat erbij hoort (zoals op een Apple TV). */
@@ -129,22 +129,6 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
                     item { tick.hashCode(); SettingRow("Gids koppelen per zender", "${s.epgLinks.size} handmatig gekoppeld") { nav.push(Screen.EpgChannels) } }
                     item { tick.hashCode(); SettingRow("Zender voor Formule 1", vm.store.sportF1Channel.let { k -> vm.allChannels.firstOrNull { it.key == k }?.name?.let { shortName(it) } ?: "Geen: alleen zoeken in de gids" }) { nav.push(Screen.SportChannel(false)) } }
                     item { tick.hashCode(); SettingRow("Zender voor voetbal (PSV en Oranje)", vm.store.sportFootballChannel.let { k -> vm.allChannels.firstOrNull { it.key == k }?.name?.let { shortName(it) } ?: "Geen: alleen zoeken in de gids" }) { nav.push(Screen.SportChannel(true)) } }
-                    item { tick.hashCode(); SettingRow("Sportmeldingen", if (s.sportAlerts) "Aan · melding rechtsboven bij een goal van PSV of Oranje en als een F1-sessie begint · OK = uit" else "Uit · OK = aan") {
-                        s.sportAlerts = !s.sportAlerts; changed() } }
-                    item { tick.hashCode(); vm.ambiStatus.hashCode(); SettingRow("Ambilight bij een goal (Philips)",
-                        vm.ambiStatus?.takeIf { it.startsWith("✕") || !vm.ambiPaired } ?: if (vm.ambiPaired) "Aan · PSV rood-wit, Oranje draaiende vlag, F1 rood lichtje · OK = test PSV" else "Niet gekoppeld · OK = koppelen") {
-                        if (vm.ambiPaired) vm.ambiFlash(nl.kijk.tv.data.Ambilight.PSV)
-                        else vm.ambiPairStart {
-                            nav.push(Screen.Pin("Pincode van de tv", "Voer de 4 cijfers in die de tv nu in beeld toont.", { true }) { pin ->
-                                nav.pop(); if (pin != null) vm.ambiPairFinish(pin)
-                            })
-                        }
-                    } }
-                    if (vm.ambiPaired) item { SettingRow("Ambilight testen: goal Oranje", "Vlag oranje-rood-wit-blauw draait rond de tv") { vm.ambiOranje() } }
-                    if (vm.ambiPaired) item { SettingRow("Ambilight testen: start F1", "Rood lichtje rijdt twee rondjes rond de tv") { vm.ambiF1() } }
-                    if (vm.ambiPaired) item { SettingRow("Ambilight ontkoppelen", "Kijk laat het Ambilight dan met rust") { vm.ambiUnpair() } }
-                    item { tick.hashCode(); SettingRow("Noodmeldingen (NL-Alert en AMBER Alert)", if (s.emergencyAlerts) "Aan · NL-Alert voor de omgeving Nuenen en landelijke AMBER Alerts, ook tijdens het kijken · OK = uit" else "Uit · OK = aan") {
-                        s.emergencyAlerts = !s.emergencyAlerts; changed() } }
                     item { tick.hashCode(); SettingRow("Tijdverschuiving gids", if (vm.epgOffsetMinutes == 0) "Geen" else "%+d min".format(vm.epgOffsetMinutes)) { vm.setEpgOffset(next(OFFSETS, vm.epgOffsetMinutes)) } }
                 }
                 2 -> {
@@ -219,6 +203,44 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
                         SettingRow("Temperatuur-offset (thermostaat)", (if (o > 0) "+" else "") + String.format(java.util.Locale("nl"), "%.1f°", o) + " · alleen wat de tv toont; OK = volgende stap") { vm.hyNextOffset(); changed() } }
                     item { SettingRow("Ruimtes verbergen", vm.hyHidden.joinToString(", ").ifEmpty { "Geen" }) { nav.push(Screen.HomeyPick("hide")) } }
                     item { SettingRow("Melding bij aanbellen", "Homey-flow: Als er wordt aangebeld → HTTP GET http://${address?.takeIf { it != "-" } ?: "<tv>:8080"}/homey/deurbel") { } }
+                }
+                8 -> {
+                    fun onOff(on: Boolean, what: String) = (if (on) "Aan" else "Uit") + " · $what"
+                    fun toggle(title: String, on: Boolean, what: String, test: (() -> Unit)? = null, set: (Boolean) -> Unit) =
+                        item { tick.hashCode(); SettingRow(title, onOff(on, what) + (if (test != null) " · lang indrukken = testen" else ""), onLongClick = test) { set(!on); changed() } }
+                    fun header(t: String) = item { Label(t, Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp), size = Kijk.Caption, weight = Kijk.Semibold, color = Kijk.Secondary) }
+
+                    header("Sport")
+                    toggle("Goal PSV", s.alertGoalPsv, "melding rechtsboven, ook bij een tegengoal") { s.alertGoalPsv = it }
+                    toggle("Goal Oranje", s.alertGoalOranje, "melding rechtsboven, ook bij een tegengoal") { s.alertGoalOranje = it }
+                    toggle("Start F1-sessie", s.alertF1, "melding rechtsboven bij training, kwalificatie, sprint en race") { s.alertF1 = it }
+
+                    val philips = vm.ambiPaired || android.os.Build.MANUFACTURER.lowercase().let { "philips" in it || "tpv" in it } ||
+                        android.os.Build.BRAND.lowercase().contains("philips")
+                    if (philips) {
+                        header("Ambilight")
+                        item { tick.hashCode(); vm.ambiStatus.hashCode(); SettingRow("Koppeling met de tv",
+                            vm.ambiStatus?.takeIf { it.startsWith("✕") || !vm.ambiPaired } ?: if (vm.ambiPaired) "Gekoppeld · OK = ontkoppelen" else "Niet gekoppeld · OK = koppelen") {
+                            if (vm.ambiPaired) vm.ambiUnpair()
+                            else vm.ambiPairStart {
+                                nav.push(Screen.Pin("Pincode van de tv", "Voer de 4 cijfers in die de tv nu in beeld toont.", { true }) { pin ->
+                                    nav.pop(); if (pin != null) vm.ambiPairFinish(pin)
+                                })
+                            }
+                        } }
+                        if (vm.ambiPaired) {
+                            toggle("Bij een goal van PSV", s.ambiPsv, "rood-wit knipperen", { vm.ambiFlash(nl.kijk.tv.data.Ambilight.PSV) }) { s.ambiPsv = it }
+                            toggle("Bij een goal van Oranje", s.ambiOranje, "draaiende vlag oranje-rood-wit-blauw", { vm.ambiOranje() }) { s.ambiOranje = it }
+                            toggle("Bij de start van F1", s.ambiF1, "rood lichtje rijdt rond de tv", { vm.ambiF1() }) { s.ambiF1 = it }
+                        }
+                    }
+
+                    header("Nood")
+                    toggle("NL-Alert", s.alertNl, "rode balk bij een NL-Alert voor de omgeving Nuenen") { s.alertNl = it }
+                    toggle("AMBER Alert", s.alertAmber, "rode balk bij een landelijke AMBER Alert") { s.alertAmber = it }
+
+                    header("Thuis")
+                    toggle("Deurbel in beeld", s.alertBell, "beeld van de deurbel als er wordt aangebeld") { s.alertBell = it }
                 }
                 else -> {
                     item {
