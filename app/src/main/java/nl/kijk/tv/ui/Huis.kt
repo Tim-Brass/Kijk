@@ -3,6 +3,7 @@ package nl.kijk.tv.ui
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,7 +91,7 @@ fun HuisRow(vm: AppViewModel, nav: Nav) {
             if (vm.hyCar != null) CarCard(vm, Modifier.weight(1f)) { panel = "auto" }
         }
     }
-    panel?.let { p -> HuisPanel(vm, p) { panel = null } }
+    panel?.let { p -> if (p == "afval") AfvalOverview(vm) { panel = null } else HuisPanel(vm, p) { panel = null } }
 }
 
 @Composable
@@ -293,7 +294,7 @@ fun afvalFromDevice(d: HDevice?, now: Long): List<AfvalItem> {
 fun afvalColor(type: String): Color = when (wasteName(type)) {
     "GFT" -> Color(0xFF30D158)
     "Restafval" -> Color(0xFF8E8E93)
-    "PMD" -> Color(0xFFFFD60A)
+    "PMD" -> Color(0xFFFF8A1F)
     "Oud papier" -> Color(0xFF0A84FF)
     "Textiel" -> Color(0xFFBF5AF2)
     "Glas" -> Color(0xFF64D2FF)
@@ -364,38 +365,125 @@ private val shortDay get() = SimpleDateFormat("EEE d", Locale("nl"))
 
 @Composable
 private fun AfvalCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
-    val items = afvalItems(vm)
+    val items = afvalUpcoming(vm)
     val today = dayStart(vm.now)
-    val next = items.firstOrNull { (it.date ?: Long.MAX_VALUE) >= today } ?: items.firstOrNull()
+    val next = items.firstOrNull { it.date != null } ?: items.firstOrNull()
+    val same = items.filter { next != null && it.date == next.date }.distinctBy { wasteName(it.type) }.take(3)
+    val days = next?.date?.let { ((it - today) / 86_400_000L).toInt() }
     HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.huis_afval, edge = AfvalC) {
         CardHead("Afval", AfvalC)
         if (next == null) {
             Label(if (vm.hyAfval == null && vm.hyAfvalSettings == null) "Geen afval-app gevonden" else "Geen ophaaldagen", Modifier.padding(top = 8.dp), size = 13.sp, color = GreyH, maxLines = 2)
+            Spacer(Modifier.weight(1f))
         } else {
-            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                WasteIcon(next.type, 34.dp)
-                Spacer(Modifier.width(7.dp))
-                Column {
-                    Label(next.date?.let { dayFmt.format(it) } ?: next.text, size = 17.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
-                    Label(next.type, size = 13.sp, color = Color(0xFFD1D1D6), maxLines = 1)
-                }
+            Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.Center) {
+                same.forEach { WasteArt(it.type, if (same.size == 1) 58.dp else 46.dp, glow = true) }
             }
-            items.filter { it.type != next.type }.distinctBy { it.type }.take(4).forEach {
-                Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    WasteIcon(it.type, 15.dp)
-                    Spacer(Modifier.width(5.dp))
-                    Label("${it.date?.let { d -> shortDay.format(d) } ?: it.text} · ${it.type}", size = 12.sp, color = GreyH, maxLines = 1)
+            Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Label(same.joinToString(" + ") { wasteLabel(it.type) }, size = 14.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
+                Spacer(Modifier.width(6.dp))
+                WasteChip(days, next, afvalColor(next.type), soon = days != null && days <= 1)
+            }
+            Spacer(Modifier.weight(1f))
+            // de andere stromen klein, met het aantal dagen
+            val others = items.filter { o -> same.none { wasteName(it.type) == wasteName(o.type) } && o.date != null }.distinctBy { wasteName(it.type) }.take(4)
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                others.forEach { o ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        WasteArt(o.type, 20.dp, glow = false)
+                        Label("${((o.date!! - today) / 86_400_000L).toInt()} d", size = 11.sp, color = GreyH)
+                    }
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        val days = next?.date?.let { ((it - today) / 86_400_000L).toInt() }
-        val sameDay = items.filter { it.date == next?.date }.map { it.type }.distinct().joinToString(" en ")
+        val names = same.joinToString(" en ") { wasteLabel(it.type) }
         when (days) {
-            1 -> CardFoot("Vanavond buiten zetten: $sameDay", TempC)
-            0 -> CardFoot("Vandaag: $sameDay", TempC)
+            1 -> CardFoot("Vanavond buiten zetten", afvalColor(next!!.type))
+            0 -> CardFoot("Vandaag vóór 10:00: $names", afvalColor(next!!.type))
             null -> CardFoot("OK voor meer")
-            else -> CardFoot("Over $days dagen")
+            else -> CardFoot(next?.date?.let { "Volgende: " + dayFmt.format(it) } ?: "OK voor meer")
+        }
+    }
+}
+
+/** Ophalen gebeurt rond 10:00: op de ophaaldag telt hij tot dan mee, daarna schuift alles door. Textiel nooit. */
+private const val PICKUP_MS = 10 * 3_600_000L
+fun afvalUpcoming(vm: AppViewModel): List<AfvalItem> =
+    afvalItems(vm).filter { wasteName(it.type) != "Textiel" && (it.date == null || it.date + PICKUP_MS > vm.now) }
+
+private fun wasteLabel(type: String) = when (val n = wasteName(type)) { "PMD" -> "Plastic"; "Oud papier" -> "Papier"; else -> n }
+
+/** Afbeelding per stroom (artwork van Tim); anders het oude icoon. Met gloed in de eigen kleur voor de eerstvolgende. */
+@Composable
+private fun WasteArt(type: String, size: androidx.compose.ui.unit.Dp, glow: Boolean) {
+    val res = when (wasteName(type)) {
+        "Restafval" -> nl.kijk.tv.R.drawable.afval_rest
+        "GFT", "Snoeiafval" -> nl.kijk.tv.R.drawable.afval_gft
+        "Oud papier" -> nl.kijk.tv.R.drawable.afval_papier
+        "PMD" -> nl.kijk.tv.R.drawable.afval_pmd
+        else -> null
+    }
+    val c = afvalColor(type)
+    Box(Modifier.size(size * 1.25f, size), contentAlignment = Alignment.Center) {
+        if (glow) androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+            drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(c.copy(alpha = 0.55f), c.copy(alpha = 0.18f), Color.Transparent),
+                center = center, radius = this.size.height * 0.62f), radius = this.size.height * 0.62f)
+        }
+        if (res != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(res), null, Modifier.size(size), contentScale = ContentScale.Fit)
+        else WasteIcon(type, size * 0.8f)
+    }
+}
+
+@Composable
+private fun WasteChip(days: Int?, item: AfvalItem, color: Color, soon: Boolean, big: Boolean = false) {
+    val t = when (days) { null -> item.text; 0 -> "vandaag"; 1 -> "morgen"; else -> "$days d" }
+    Label(t, Modifier.background(if (soon) Color(0x33000000) else Color(0xFF262A33), RoundedCornerShape(50))
+        .border(if (soon) 1.5.dp else 0.dp, if (soon) color else Color.Transparent, RoundedCornerShape(50))
+        .padding(horizontal = if (big) 14.dp else 8.dp, vertical = if (big) 3.dp else 1.dp),
+        size = if (big) Kijk.Body else 12.sp, weight = Kijk.Semibold, color = if (soon) color else Color(0xFFD1D1D6), maxLines = 1)
+}
+
+/** Afvalpaneel (OK op de kaart): alle containers naast elkaar; de eerstvolgende gloeit in zijn eigen kleur. */
+@Composable
+private fun AfvalOverview(vm: AppViewModel, onClose: () -> Unit) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val first = remember { FocusRequester() }
+        LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
+        val items = afvalUpcoming(vm)
+        val today = dayStart(vm.now)
+        val nextDate = items.firstOrNull { it.date != null }?.date
+        val byType = items.groupBy { wasteName(it.type) }.values.map { it.sortedBy { x -> x.date ?: Long.MAX_VALUE } }
+            .sortedBy { it.first().date ?: Long.MAX_VALUE }
+        Box(Modifier.fillMaxSize().background(Color(0xB3000000)).focusRequester(first).focusable(), contentAlignment = Alignment.Center) {
+            Column(Modifier.widthIn(max = 1040.dp).fillMaxWidth(0.88f).background(Color(0xF2121520), RoundedCornerShape(24.dp))
+                .border(1.dp, Color(0xFF262A33), RoundedCornerShape(24.dp)).padding(horizontal = 28.dp, vertical = 24.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).background(AfvalC, RoundedCornerShape(50)))
+                    Spacer(Modifier.width(10.dp))
+                    Label("Afval", Modifier.weight(1f), size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
+                    Label("Ophalen rond 10:00 · Terug = sluiten", size = 12.sp, color = GreyH)
+                }
+                if (byType.isEmpty()) {
+                    Label("Geen ophaaldagen gevonden. Kies de afval-app in Instellingen › Huis.", Modifier.padding(top = 20.dp), size = Kijk.Body, color = GreyH, maxLines = 3)
+                } else Row(Modifier.fillMaxWidth().padding(top = 22.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    byType.take(6).forEach { list ->
+                        val it = list.first()
+                        val d = it.date?.let { t -> ((t - today) / 86_400_000L).toInt() }
+                        val isNext = it.date != null && it.date == nextDate
+                        Column(Modifier.width(170.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.height(22.dp)) {
+                                if (isNext && d != null && d <= 1) Label("buiten zetten", Modifier.border(1.5.dp, afvalColor(it.type), RoundedCornerShape(50))
+                                    .padding(horizontal = 10.dp, vertical = 1.dp), size = 12.sp, color = afvalColor(it.type))
+                            }
+                            WasteArt(it.type, 118.dp, glow = isNext)
+                            Label(wasteLabel(it.type), Modifier.padding(top = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
+                            Box(Modifier.padding(top = 6.dp)) { WasteChip(d, it, afvalColor(it.type), soon = isNext, big = true) }
+                            Label(it.date?.let { t -> dayFmt.format(t) } ?: "", Modifier.padding(top = 6.dp), size = 12.sp, color = GreyH, maxLines = 1)
+                            list.getOrNull(1)?.date?.let { t -> Label("daarna " + shortDay.format(t), size = 11.sp, color = Color(0xFF6E6E73), maxLines = 1) }
+                        }
+                    }
+                }
+            }
         }
     }
 }
