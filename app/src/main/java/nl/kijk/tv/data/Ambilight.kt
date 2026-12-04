@@ -67,8 +67,43 @@ class Ambilight(private val hosts: () -> List<String>) {
     }
 
     // ------------------------------------------------------------------ knipperen
-    /** Knippert [rgb] en wit, en zet daarna alles terug zoals het was. Blokkeert ~4 s (aanroepen op IO). */
-    fun flash(rgb: Triple<Int, Int, Int>, times: Int = 4): Boolean {
+    /** Knippert [rgb] en wit (PSV). */
+    fun flash(rgb: Triple<Int, Int, Int>, times: Int = 4): Boolean = withManual { h ->
+        repeat(times) {
+            post(h, "ambilight/cached", rgbJson(rgb)); Thread.sleep(480)
+            post(h, "ambilight/cached", rgbJson(WHITE)); Thread.sleep(480)
+        }
+    }
+
+    /** Oranje: vlag (oranje, rood, wit, blauw) die rond de tv draait; zonder topologie kleur na kleur. */
+    fun flagLoop(rounds: Int = 3, roundMs: Long = 2200): Boolean = withManual { h ->
+        val ring = ring(h)
+        val cols = listOf(ORANJE, RED, WHITE, BLUE)
+        if (ring.isEmpty()) {
+            repeat(rounds * 2) { cols.forEach { c -> post(h, "ambilight/cached", rgbJson(c)); Thread.sleep(420) } }
+        } else animate(rounds * roundMs) { t ->
+            val n = ring.size; val off = ((t % roundMs) * n / roundMs).toInt()
+            frame(ring) { i -> cols[(((i - off) % n + n) % n) * cols.size / n] }
+        }.let { post(h, it.first, it.second) }
+    }
+
+    /** F1: een rood lichtje met staart dat rond de tv rijdt; de rest is donker. */
+    fun raceLap(laps: Int = 2, lapMs: Long = 2600): Boolean = withManual { h ->
+        val ring = ring(h)
+        if (ring.isEmpty()) {
+            repeat(3) { post(h, "ambilight/cached", rgbJson(RED)); Thread.sleep(400); post(h, "ambilight/cached", rgbJson(BLACK)); Thread.sleep(400) }
+        } else animate(laps * lapMs) { t ->
+            val n = ring.size; val head = ((t % lapMs) * n / lapMs).toInt()
+            val tail = maxOf(3, n / 12)
+            frame(ring) { i ->
+                val d = ((head - i) % n + n) % n                      // afstand achter de kop
+                if (d >= tail) BLACK else { val f = 1.0 - d.toDouble() / tail; Triple((255 * f * f).toInt().coerceAtLeast(20), 0, 0) }
+            }
+        }.let { post(h, it.first, it.second) }
+    }
+
+    /** Ambilight tijdelijk op handmatig; daarna terug naar de oude stand (en weer uit als hij uit stond). */
+    private fun withManual(block: (String) -> Unit): Boolean {
         if (!paired) return false
         val h = host ?: hosts().firstOrNull { call(it, "GET", "ambilight/power", null, user, pass)?.first == 200 }?.also { host = it } ?: return false
         val power = runCatching { JSONObject(call(h, "GET", "ambilight/power", null, user, pass)!!.second).optString("power") }.getOrNull()
@@ -76,17 +111,45 @@ class Ambilight(private val hosts: () -> List<String>) {
             ?.takeIf { it.isNotBlank() } ?: "internal"
         if (power.equals("Off", true)) post(h, "ambilight/power", """{"power":"On"}""")
         post(h, "ambilight/mode", """{"current":"manual"}""")
-        try {
-            repeat(times) {
-                post(h, "ambilight/cached", """{"r":${rgb.first},"g":${rgb.second},"b":${rgb.third}}"""); Thread.sleep(480)
-                post(h, "ambilight/cached", """{"r":255,"g":255,"b":255}"""); Thread.sleep(480)
-            }
-        } finally {
+        try { block(h) } finally {
             post(h, "ambilight/mode", """{"current":"$mode"}""")
             if (power.equals("Off", true)) post(h, "ambilight/power", """{"power":"Off"}""")
         }
         return true
     }
+
+    /** Speelt frames af zo snel als de tv toelaat; de positie volgt de klok, dus een trage tv slaat stapjes over. */
+    private fun animate(totalMs: Long, frameAt: (Long) -> String): Pair<String, String> {
+        val t0 = System.currentTimeMillis()
+        val h = host!!
+        while (true) {
+            val t = System.currentTimeMillis() - t0
+            if (t >= totalMs) break
+            post(h, "ambilight/cached", frameAt(t))
+            Thread.sleep(15)
+        }
+        return "ambilight/cached" to rgbJson(BLACK)
+    }
+
+    /** Lampjes rond de tv met de klok mee: links (onder→boven), boven, rechts, onder. */
+    private var ringCache: List<Pair<String, Int>>? = null
+    private fun ring(h: String): List<Pair<String, Int>> = ringCache ?: run {
+        val o = runCatching { JSONObject(call(h, "GET", "ambilight/topology", null, user, pass)!!.second) }.getOrNull()
+        val r = if (o == null) emptyList() else listOf("left", "top", "right", "bottom").flatMap { side -> (0 until o.optInt(side, 0)).map { side to it } }
+        r.also { if (it.isNotEmpty()) ringCache = it }
+    }
+
+    private fun frame(ring: List<Pair<String, Int>>, color: (Int) -> Triple<Int, Int, Int>): String {
+        val sides = LinkedHashMap<String, JSONObject>()
+        ring.forEachIndexed { i, (side, idx) ->
+            val c = color(i)
+            sides.getOrPut(side) { JSONObject() }.put(idx.toString(), JSONObject().put("r", c.first).put("g", c.second).put("b", c.third))
+        }
+        val layer = JSONObject(); sides.forEach { (k, v) -> layer.put(k, v) }
+        return JSONObject().put("layer1", layer).toString()
+    }
+
+    private fun rgbJson(c: Triple<Int, Int, Int>) = """{"r":${c.first},"g":${c.second},"b":${c.third}}"""
 
     private fun post(h: String, path: String, body: String) = call(h, "POST", path, body, user, pass)
 
@@ -107,11 +170,14 @@ class Ambilight(private val hosts: () -> List<String>) {
             val txt = runCatching { (if (code < 400) c.inputStream else c.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull().orEmpty()
             return code to txt
         }
-        var c = open(null)
+        // laatste digest-uitdaging hergebruiken (scheelt een rondje per opdracht, belangrijk voor animaties)
+        val known = if (u != null && p != null) lastChal?.let { digest(it, u, p, method, "/6/$path") } else null
+        var c = open(known)
         var res = read(c)
         if (res.first == 401 && u != null && p != null) {
             val chal = c.getHeaderField("WWW-Authenticate").orEmpty()
             c.disconnect()
+            lastChal = chal; nc = 0
             c = open(digest(chal, u, p, method, "/6/$path"))
             res = read(c)
         }
@@ -119,15 +185,18 @@ class Ambilight(private val hosts: () -> List<String>) {
         res
     }.getOrNull()
 
+    @Volatile private var lastChal: String? = null
+    @Volatile private var nc = 0
     private fun digest(chal: String, u: String, p: String, method: String, uri: String): String {
+        val ncs = "%08x".format(++nc)
         fun v(k: String) = Regex("""$k="?([^",]*)"?""").find(chal)?.groupValues?.get(1).orEmpty()
         val realm = v("realm"); val nonce = v("nonce"); val qop = v("qop"); val opaque = v("opaque")
         fun md5(s: String) = MessageDigest.getInstance("MD5").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
         val ha1 = md5("$u:$realm:$p"); val ha2 = md5("$method:$uri")
         val cnonce = (1..8).map { "0123456789abcdef"[SecureRandom().nextInt(16)] }.joinToString("")
         return if (qop.contains("auth")) {
-            val resp = md5("$ha1:$nonce:00000001:$cnonce:auth:$ha2")
-            """Digest username="$u", realm="$realm", nonce="$nonce", uri="$uri", qop=auth, nc=00000001, cnonce="$cnonce", response="$resp"""" +
+            val resp = md5("$ha1:$nonce:$ncs:$cnonce:auth:$ha2")
+            """Digest username="$u", realm="$realm", nonce="$nonce", uri="$uri", qop=auth, nc=$ncs, cnonce="$cnonce", response="$resp"""" +
                 (if (opaque.isNotBlank()) """, opaque="$opaque"""" else "")
         } else {
             """Digest username="$u", realm="$realm", nonce="$nonce", uri="$uri", response="${md5("$ha1:$nonce:$ha2")}"""" +
@@ -148,6 +217,10 @@ class Ambilight(private val hosts: () -> List<String>) {
         private const val SECRET = "JCqdN5AcnAHgJYseUn7ER5k3qgtemfUvMRghQpTfTZq7Cvv8EPQPqfz6dDxPQPSu4gKFPWkJGw32zyASgJkHwCjU"
         val PSV = Triple(255, 0, 0)
         val ORANJE = Triple(255, 95, 0)
+        val RED = Triple(255, 0, 0)
+        val WHITE = Triple(255, 255, 255)
+        val BLUE = Triple(0, 40, 255)
+        val BLACK = Triple(0, 0, 0)
 
         private val ANY_HOST = HostnameVerifier { _, _ -> true }
         /** Alleen gebruikt voor de eigen tv (127.0.0.1 / eigen netwerkadres): de tv heeft een zelfondertekend certificaat. */

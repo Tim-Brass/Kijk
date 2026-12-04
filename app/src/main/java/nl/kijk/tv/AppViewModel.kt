@@ -1024,7 +1024,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val team = if (homeScored) m.home else m.away
         val mine = if (m.psvHome == homeScored) m.team else null      // het eigen team (PSV of Oranje) scoorde
         val min = now.clock.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
-        if (mine != null) ambiFlash(if (mine == "Oranje") nl.kijk.tv.data.Ambilight.ORANJE else nl.kijk.tv.data.Ambilight.PSV)
+        if (mine != null) { if (mine == "Oranje") ambiOranje() else ambiFlash(nl.kijk.tv.data.Ambilight.PSV) }
         sportAlert = SportAlert(if (mine != null) "⚽  Goal $team!" else "⚽  Goal $team",
             "${m.home} ${now.home} – ${now.away} ${m.away}$min", psvTv?.channel?.name?.let { nl.kijk.tv.ui.shortName(it) },
             if (homeScored) m.homeLogo else m.awayLogo)
@@ -1077,13 +1077,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     fun ambiUnpair() { ambi.user = ""; ambi.pass = ""; devicePrefs.edit().remove("ambiUser").remove("ambiPass").apply(); ambiPaired = false; ambiStatus = null }
-    fun ambiFlash(rgb: Triple<Int, Int, Int>, then: Triple<Int, Int, Int>? = null) {
+    fun ambiFlash(rgb: Triple<Int, Int, Int>) = ambiRun { ambi.flash(rgb) }
+    /** Goal Oranje: draaiende vlag oranje-rood-wit-blauw. */
+    fun ambiOranje() = ambiRun { ambi.flagLoop() }
+    /** Start F1-sessie: rood lichtje dat rond de tv rijdt. */
+    fun ambiF1() = ambiRun { ambi.raceLap() }
+    private fun ambiRun(effect: () -> Boolean) {
         if (!ambi.paired || !ambiBusy.compareAndSet(false, true)) return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val ok = ambi.flash(rgb)
-                if (ok && then != null) { kotlinx.coroutines.delay(1200); ambi.flash(then) }
-                if (!ok) withContext(Dispatchers.Main) { ambiStatus = "✕ Ambilight reageert niet" }
+                if (!effect()) withContext(Dispatchers.Main) { ambiStatus = "✕ Ambilight reageert niet" }
             } finally { ambiBusy.set(false) }
         }
     }
@@ -1094,8 +1097,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!store.sportAlerts) return
         val now = System.currentTimeMillis()
         w.sessions.firstOrNull { now >= it.start && now < it.start + 3 * MINUTE }?.let { s ->
-            if (f1Told.add("${w.round}:${s.name}"))
+            if (f1Told.add("${w.round}:${s.name}")) {
+                ambiF1()
                 sportAlert = SportAlert("🏁  F1: ${s.name} begint", w.name, f1Tv?.channel?.name?.let { nl.kijk.tv.ui.shortName(it) }, nl.kijk.tv.data.Sports.F1_LOGO)
+            }
         }
     }
     var eredivisie by mutableStateOf<nl.kijk.tv.data.Table?>(null); private set
