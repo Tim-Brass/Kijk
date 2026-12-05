@@ -111,6 +111,32 @@ class Posters(dir: File, private val tmdbKey: () -> String) {
         return r.optLong("id").takeIf { it > 0 }?.toString()
     }
 
+    /**
+     * Sfeerbeeld (backdrop) bij een programma uit de gids: alleen bij een exacte titel-treffer op TMDB
+     * (eerst series, dan films). Geen treffer → null (en dat wordt ook onthouden).
+     */
+    fun programBackdropCached(title: String): String? = cached("pb:" + progKey(title))
+    suspend fun programBackdrop(title: String): String? {
+        val k = progKey(title)
+        if (k.length < 3) return null
+        return lookup("pb:$k", needsKey = true) {
+            val key = tmdbKey()
+            val tries = linkedSetOf(progClean(title), progClean(title.substringBefore(":")), progClean(title.substringBefore(" - "))).filter { it.length >= 3 }
+            for (q in tries) for (kind in listOf("tv", "movie")) {
+                val res = tmdb(key, "search/$kind", "query=" + enc(q))?.optJSONArray("results") ?: continue
+                for (i in 0 until minOf(res.length(), 8)) {
+                    val o = res.optJSONObject(i) ?: continue
+                    val names = if (kind == "tv") listOf(o.optString("name"), o.optString("original_name")) else listOf(o.optString("title"), o.optString("original_title"))
+                    val bp = o.optString("backdrop_path").takeIf { it.isNotBlank() && it != "null" } ?: continue
+                    if (names.any { progKey(it) == progKey(q) }) return@lookup "https://image.tmdb.org/t/p/w780$bp"
+                }
+            }
+            null
+        }
+    }
+    private fun progClean(t: String) = t.replace(Regex("""\([^)]*\)|\[[^\]]*\]"""), " ").replace(Regex("""\s+"""), " ").trim()
+    private fun progKey(t: String) = progClean(t).lowercase().filter { it.isLetterOrDigit() }
+
     private suspend fun lookup(key: String, needsKey: Boolean, find: suspend () -> String?): String? {
         cache[key]?.let { return it.ifEmpty { null } }
         if (needsKey && tmdbKey().isBlank()) return null   // zonder sleutel niet als "niet gevonden" onthouden

@@ -216,6 +216,15 @@ private fun FavChannelCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit) {
         // achtergrond: gedeeld beeld, gedimd zodat logo en titel goed leesbaar blijven
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.fav_kaart), null, Modifier.fillMaxSize(),
             contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(0f, -0.15f))
+        // sfeerbeeld van het live programma (TMDB, exacte titel); pas na een tel in beeld, daarna onthouden
+        val title = cur?.title
+        var bg by remember(title) { mutableStateOf(title?.let { vm.programBackdropCached(it) }) }
+        LaunchedEffect(title) { if (title != null && bg == null) { delay(1200); bg = vm.programBackdrop(title) } }
+        bg?.let { url ->
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            coil.compose.AsyncImage(remember(url) { coil.request.ImageRequest.Builder(ctx).data(url).size(480, 172).crossfade(400).build() }, null,
+                Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        }
         Box(Modifier.fillMaxSize().background(Color(0x990B0B0F)))
         Row(Modifier.fillMaxSize().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
             ChannelLogo(ch.logo, ch.name, Modifier.size(width = 56.dp, height = 36.dp), plate = false)

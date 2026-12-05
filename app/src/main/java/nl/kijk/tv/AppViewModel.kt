@@ -895,6 +895,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun movieInfo(m: Movie): MovieInfo? = try { cached("mi:${m.id}") { it.movieInfo(m) } } catch (_: Exception) { null }
     suspend fun showCategories(): List<VodCategory> = cached("sc") { it.showCategories() } ?: emptyList()
     suspend fun shows(cat: String): List<Show> = cached("s:$cat") { it.shows(cat) } ?: emptyList()
+    /** Sfeerbeeld voor een live programma (favorietenkaartjes); null = huidige achtergrond houden. */
+    fun programBackdropCached(title: String) = posters.programBackdropCached(title)
+    suspend fun programBackdrop(title: String) = posters.programBackdrop(title)
+
     /** Omschrijving, trailer en cast/crew van TMDB (alleen bij het openen van een titel; daarna onthouden). */
     suspend fun movieExtras(m: Movie, info: MovieInfo?): nl.kijk.tv.data.TitleExtras? =
         posters.extras("movie", m.id, m.name, info?.year ?: m.year, info?.tmdb)
