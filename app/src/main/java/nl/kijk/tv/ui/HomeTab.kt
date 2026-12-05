@@ -111,7 +111,7 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
 
     Column(Modifier.fillMaxSize()) {
         // ---- groet + tijd links, weer rechts
-        GreetingBar(vm, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp))
+        GreetingBar(vm, frame, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp))
         // ---- rijen
         // zacht verloop aan boven- en onderrand zodra er iets onder het welkomstblok of de lichtkrant verdwijnt
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -230,8 +230,11 @@ private fun FavChannelCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit) {
             ChannelLogo(ch.logo, ch.name, Modifier.size(width = 56.dp, height = 36.dp), plate = false)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Label("${ch.number} · ${shortName(ch.name)}", size = Kijk.Caption, weight = Kijk.Semibold, color = Color.White)
-                Label(cur?.title ?: "Geen gidsinformatie", Modifier.padding(top = 2.dp), size = Kijk.Caption, color = Kijk.Secondary)
+                val sh = androidx.compose.ui.graphics.Shadow(Color(0xE6000000), Offset(0f, 2f), 10f)
+                androidx.tv.material3.Text("${ch.number} · ${shortName(ch.name)}", maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = TextStyle(fontSize = Kijk.Caption, fontWeight = Kijk.Semibold, color = Color.White, shadow = sh))
+                androidx.tv.material3.Text(cur?.title ?: "Geen gidsinformatie", Modifier.padding(top = 2.dp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = TextStyle(fontSize = Kijk.Caption, color = Color(0xFFE5E5EA), shadow = sh))
                 if (cur != null) ProgressBar(cur.progress(vm.now), Modifier.fillMaxWidth().padding(top = 6.dp), focused = false, height = 3.dp)
             }
         }
@@ -256,7 +259,7 @@ private fun dayShort(date: String): String = try {
 /** Balk bovenin Thuis (variant B): panoramafoto per seizoen en dagdeel (artwork van Tim) over de volle breedte,
  *  groet, tijd en datum links; rechts het weer op een zachte vervaging naar donker. */
 @Composable
-private fun GreetingBar(vm: AppViewModel, modifier: Modifier) {
+private fun GreetingBar(vm: AppViewModel, frame: MutableLongState, modifier: Modifier) {
     val shape = RoundedCornerShape(20.dp)
     val weatherFrom = 0.45f   // deel van de breedte waar het weer begint
     Box(modifier.height(118.dp).clip(shape)
@@ -286,7 +289,7 @@ private fun GreetingBar(vm: AppViewModel, modifier: Modifier) {
         val w = vm.weather
         if (w != null) Row(Modifier.fillMaxHeight().fillMaxWidth(1f - weatherFrom).align(Alignment.CenterEnd).padding(start = 10.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(skyIcon(w.sky, night = !w.isDay)), null, Modifier.size(78.dp))
+            AnimatedSky(w.sky, !w.isDay, frame, Modifier.size(78.dp))
             Spacer(Modifier.width(8.dp))
             Column {
                 Label("${w.temp}°", size = 40.sp, weight = androidx.compose.ui.text.font.FontWeight.Medium, color = Color.White, maxLines = 1)
@@ -298,6 +301,33 @@ private fun GreetingBar(vm: AppViewModel, modifier: Modifier) {
             Spacer(Modifier.width(10.dp))
             WeekStrip(w.days, Modifier.weight(1f))
         }
+    }
+}
+
+/**
+ * Huidig weer, rustig geanimeerd (leest alleen de gedeelde frameklok tijdens het tekenen, geen extra recompositie):
+ * zon draait langzaam met ademende gloed, wolken zweven, onweer flitst af en toe, maan gloeit zacht.
+ */
+@Composable
+private fun AnimatedSky(sky: nl.kijk.tv.data.Sky, night: Boolean, frame: MutableLongState, modifier: Modifier) {
+    val sun = sky == nl.kijk.tv.data.Sky.Clear && !night
+    val moon = sky == nl.kijk.tv.data.Sky.Clear && night
+    val storm = sky == nl.kijk.tv.data.Sky.Storm
+    val glowC = when { sun -> Color(0xFFFFB627); moon -> Color(0xFFFFE08A); storm -> Color(0xFFFFE066); else -> Color(0xFF8FB8FF) }
+    Box(modifier.drawBehind {
+        val t = frame.longValue / 1e9f
+        val pulse = 0.5f + 0.5f * sin(t * 1.3f)
+        val flash = if (storm) { val ph = t % 6f; if (ph < 0.12f || ph in 0.25f..0.33f) 1f else 0f } else 0f
+        val a = (if (sun || moon) 0.18f + 0.16f * pulse else 0.08f + 0.05f * pulse) + 0.45f * flash
+        drawCircle(Brush.radialGradient(listOf(glowC.copy(alpha = a), Color.Transparent), center = center, radius = size.minDimension * 0.62f),
+            radius = size.minDimension * 0.62f)
+    }, contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(skyIcon(sky, night)), null,
+            Modifier.fillMaxSize().graphicsLayer {
+                val t = frame.longValue / 1e9f
+                if (sun) rotationZ = (t * 6f) % 360f
+                else translationY = sin(t * 1.1f) * 2.5f * density
+            })
     }
 }
 
