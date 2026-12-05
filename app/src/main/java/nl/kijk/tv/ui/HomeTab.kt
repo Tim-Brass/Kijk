@@ -3,6 +3,9 @@
 package nl.kijk.tv.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -108,19 +111,7 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
 
     Column(Modifier.fillMaxSize()) {
         // ---- groet + tijd links, weer rechts
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {   // hoogte past zich aan
-            Column {
-                Label(greeting(vm.now), size = 30.sp, weight = Kijk.Bold, color = Color.White)
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Label(Format.time(vm.now), size = 30.sp, weight = androidx.compose.ui.text.font.FontWeight.Light, color = Color.White)
-                    Spacer(Modifier.width(12.dp))
-                    Label(dateLabel(vm.now), Modifier.padding(bottom = 5.dp), size = Kijk.Body, color = Kijk.Secondary)
-                }
-            }
-            Spacer(Modifier.width(20.dp))
-            WeatherBlock(vm, frame, Modifier.weight(1f))
-        }
+        GreetingBar(vm, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp))
         // ---- rijen
         // zacht verloop aan boven- en onderrand zodra er iets onder het welkomstblok of de lichtkrant verdwijnt
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -254,61 +245,120 @@ private fun dayShort(date: String): String = try {
 // ---------------------------------------------------------------- weer
 
 /** Weer over de volle breedte naast de groet: het weer van nu (groot, bewegend) en een brede weekstrook met temperatuurlijnen. */
+/** Balk bovenin Thuis: foto per seizoen en dagdeel (artwork van Tim) met groet, tijd en datum; rechts het weer. */
 @Composable
-private fun WeatherBlock(vm: AppViewModel, frame: MutableLongState, modifier: Modifier) {
-    val w = vm.weather ?: return
-    Row(modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 6.dp).background(Color(0xFF2A2A31)))
-        Spacer(Modifier.width(14.dp))
-        // weer van nu
-        Canvas(Modifier.size(width = 64.dp, height = 56.dp)) { drawSky(w.sky, !w.isDay, frame.longValue / 1e9f, animate = true) }
-        Spacer(Modifier.width(8.dp))
-        Column {
-            Label("${w.temp}°", size = 34.sp, weight = androidx.compose.ui.text.font.FontWeight.Light, color = Color.White, maxLines = 1)
-            Label(w.text, size = Kijk.Caption, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
-            Label("Nuenen", size = 12.sp, color = Kijk.Secondary, maxLines = 1)
+private fun GreetingBar(vm: AppViewModel, modifier: Modifier) {
+    val shape = RoundedCornerShape(20.dp)
+    val photoW = 360.dp
+    Box(modifier.height(118.dp).clip(shape)
+        .background(Brush.verticalGradient(listOf(Color(0xFF0F1A33), Color(0xFF0A1224))))
+        .border(1.dp, Color(0x665A96FF), shape)) {
+        // foto met gebogen rechterrand
+        val curve = androidx.compose.foundation.shape.GenericShape { sz, _ ->
+            val w = sz.width; val h = sz.height
+            moveTo(0f, 0f); lineTo(w * 0.842f, 0f)
+            cubicTo(w * 0.947f, 0f, w * 0.895f, h, w, h); lineTo(0f, h); close()
         }
-        Spacer(Modifier.width(20.dp))
-        WeekStrip(w.days, Modifier.weight(1f))
+        Box(Modifier.width(photoW).fillMaxHeight().clip(curve)) {
+            androidx.compose.foundation.Image(backdropBitmap(greetingPhoto(vm.now)), null, Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd)
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0x99070C1C), 0.55f to Color(0x40070C1C), 1f to Color.Transparent)))
+        }
+        // blauwe boog met gloed
+        Canvas(Modifier.width(photoW).fillMaxHeight()) {
+            val w = size.width; val h = size.height
+            val p = Path().apply { moveTo(w * 0.842f, 0f); cubicTo(w * 0.947f, 0f, w * 0.895f, h, w, h) }
+            drawPath(p, Color(0x403D8BFF), style = androidx.compose.ui.graphics.drawscope.Stroke(7.dp.toPx()))
+            drawPath(p, Color(0xF278AFFF), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+        }
+        // groet, tijd en datum, met slagschaduw
+        val shadow = androidx.compose.ui.graphics.Shadow(Color(0xCC000000), Offset(0f, 2f), 10f)
+        Column(Modifier.padding(start = 22.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+            androidx.tv.material3.Text(greeting(vm.now), maxLines = 1,
+                style = TextStyle(fontSize = 30.sp, fontWeight = Kijk.Bold, color = Color.White, shadow = shadow))
+            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.tv.material3.Text(Format.time(vm.now), maxLines = 1,
+                    style = TextStyle(fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = Color.White, shadow = shadow))
+                Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(22.dp).background(Color(0x66FFFFFF)))
+                androidx.tv.material3.Text(dateLabel(vm.now), maxLines = 1,
+                    style = TextStyle(fontSize = 15.sp, color = Color(0xFFE8EEFC), shadow = shadow))
+            }
+        }
+        // weer
+        val w = vm.weather
+        if (w != null) Row(Modifier.fillMaxSize().padding(start = photoW + 10.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(skyIcon(w.sky, night = !w.isDay)), null, Modifier.size(78.dp))
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Label("${w.temp}°", size = 40.sp, weight = androidx.compose.ui.text.font.FontWeight.Medium, color = Color.White, maxLines = 1)
+                Label(w.text, size = 14.sp, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
+                Label("Nuenen", size = 12.sp, color = Color(0xFF9FB0CF), maxLines = 1)
+            }
+            Spacer(Modifier.width(16.dp))
+            Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 18.dp).background(Color(0x2EFFFFFF)))
+            Spacer(Modifier.width(10.dp))
+            WeekStrip(w.days, Modifier.weight(1f))
+        }
     }
 }
 
-private val HiOrange = Color(0xFFFF9F0A)
-private val LoBlue = Color(0xFF5B8CFF)
+/** Meteorologische seizoenen × dagdeel (zelfde grenzen als de groet). */
+private fun greetingPhoto(now: Long): Int {
+    val c = Calendar.getInstance().apply { timeInMillis = now }
+    val season = when (c.get(Calendar.MONTH)) { in 2..4 -> 0; in 5..7 -> 1; in 8..10 -> 2; else -> 3 }
+    val part = when (c.get(Calendar.HOUR_OF_DAY)) { in 6..11 -> 0; in 12..17 -> 1; in 18..23 -> 2; else -> 3 }
+    return listOf(
+        listOf(nl.kijk.tv.R.drawable.groet_lente_ochtend, nl.kijk.tv.R.drawable.groet_lente_middag, nl.kijk.tv.R.drawable.groet_lente_avond, nl.kijk.tv.R.drawable.groet_lente_nacht),
+        listOf(nl.kijk.tv.R.drawable.groet_zomer_ochtend, nl.kijk.tv.R.drawable.groet_zomer_middag, nl.kijk.tv.R.drawable.groet_zomer_avond, nl.kijk.tv.R.drawable.groet_zomer_nacht),
+        listOf(nl.kijk.tv.R.drawable.groet_herfst_ochtend, nl.kijk.tv.R.drawable.groet_herfst_middag, nl.kijk.tv.R.drawable.groet_herfst_avond, nl.kijk.tv.R.drawable.groet_herfst_nacht),
+        listOf(nl.kijk.tv.R.drawable.groet_winter_ochtend, nl.kijk.tv.R.drawable.groet_winter_middag, nl.kijk.tv.R.drawable.groet_winter_avond, nl.kijk.tv.R.drawable.groet_winter_nacht),
+    )[season][part]
+}
 
-/** Week: per dag dag + icoontje, daaronder een oranje lijn (hoog) en blauwe lijn (laag) met de getallen. Staat stil. */
+/** Weericoon (artwork van Tim); 's nachts maan in plaats van zon. */
+private fun skyIcon(sky: nl.kijk.tv.data.Sky, night: Boolean): Int = when (sky) {
+    nl.kijk.tv.data.Sky.Clear -> if (night) nl.kijk.tv.R.drawable.weer_moon else nl.kijk.tv.R.drawable.weer_sun
+    nl.kijk.tv.data.Sky.Partly -> if (night) nl.kijk.tv.R.drawable.weer_moon_cloud else nl.kijk.tv.R.drawable.weer_partly_cloudy
+    nl.kijk.tv.data.Sky.Cloudy -> nl.kijk.tv.R.drawable.weer_cloudy
+    nl.kijk.tv.data.Sky.Fog -> nl.kijk.tv.R.drawable.weer_fog
+    nl.kijk.tv.data.Sky.Rain -> nl.kijk.tv.R.drawable.weer_rain
+    nl.kijk.tv.data.Sky.Snow -> nl.kijk.tv.R.drawable.weer_snow
+    nl.kijk.tv.data.Sky.Storm -> nl.kijk.tv.R.drawable.weer_thunderstorm
+}
+
+private val HiOrange = Color(0xFFF5C14A)
+private val LoBlue = Color(0xFF3D7BFF)
+
+/** Week: per dag dag + icoon, daaronder een gele lijn (hoog) en blauwe lijn (laag) met de getallen. */
 @Composable
 private fun WeekStrip(days: List<nl.kijk.tv.data.WeatherDay>, modifier: Modifier) {
     if (days.isEmpty()) return
     val n = days.size
     val tm = rememberTextMeasurer()
-    val hiStyle = TextStyle(color = Color.White, fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-    val loStyle = TextStyle(color = Color(0xFFAEAEB2), fontSize = 12.sp)
+    val hiStyle = TextStyle(color = Color.White, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    val loStyle = TextStyle(color = Color(0xFF9FB0CF), fontSize = 12.sp)
     val hiL = remember(days) { days.map { tm.measure("${it.max}°", hiStyle) } }
     val loL = remember(days) { days.map { tm.measure("${it.min}°", loStyle) } }
-    Column(modifier.drawBehind {
-        // vandaag: licht blauw vlak achter de eerste kolom
-        drawRoundRect(Kijk.Accent.copy(alpha = 0.18f), Offset.Zero, Size(size.width / n, size.height), CornerRadius(8.dp.toPx()))
-    }) {
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth()) {
             days.forEach { d ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Label(dayShort(d.date), size = 12.sp, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
-                    Canvas(Modifier.padding(top = 2.dp).size(width = 22.dp, height = 18.dp)) { drawSky(d.sky, false, 0f, animate = false) }
+                    Label(dayShort(d.date), size = 13.sp, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(skyIcon(d.sky, false)), null, Modifier.size(28.dp))
                 }
             }
         }
-        Canvas(Modifier.fillMaxWidth().height(58.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(60.dp)) {
             val maxT = days.maxOf { it.max }; val minT = days.minOf { it.min }
             val span = (maxT - minT).coerceAtLeast(1)
-            val top = 16.dp.toPx(); val bottom = size.height - 16.dp.toPx()
+            val top = 17.dp.toPx(); val bottom = size.height - 17.dp.toPx()
             fun y(t: Int) = bottom - (t - minT).toFloat() / span * (bottom - top)
             fun x(i: Int) = (i + 0.5f) * size.width / n
             for ((vals, col) in listOf(days.map { it.max } to HiOrange, days.map { it.min } to LoBlue)) {
                 val p = Path()
                 vals.forEachIndexed { i, t -> if (i == 0) p.moveTo(x(i), y(t)) else p.lineTo(x(i), y(t)) }
                 drawPath(p, col, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-                vals.forEachIndexed { i, t -> drawCircle(col, 3.dp.toPx(), Offset(x(i), y(t))) }
+                vals.forEachIndexed { i, t -> drawCircle(col, 3.5.dp.toPx(), Offset(x(i), y(t))) }
             }
             days.forEachIndexed { i, d ->
                 val h = hiL[i]; val l = loL[i]
