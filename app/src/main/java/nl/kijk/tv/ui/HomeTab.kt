@@ -216,6 +216,16 @@ private fun FavChannelCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit) {
         // achtergrond: gedeeld beeld, gedimd zodat logo en titel goed leesbaar blijven
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.fav_kaart), null, Modifier.fillMaxSize(),
             contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(0f, -0.15f))
+        // zonder programmabeeld: het zenderlogo piepklein geladen (16×10) en opgerekt = vanzelf zacht en wazig,
+        // werkt op elke Android-versie en kost vrijwel geen geheugen of rekenkracht
+        ch.logo?.takeIf { it.isNotBlank() }?.let { logo ->
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            coil.compose.AsyncImage(remember(logo) { coil.request.ImageRequest.Builder(ctx).data(logo).size(16, 10)
+                    .precision(coil.size.Precision.EXACT).crossfade(300).build() }, null,
+                Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = 0.9f,
+                colorFilter = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.6f) }) },
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+        }
         // sfeerbeeld van het live programma (TMDB, exacte titel); pas na een tel in beeld, daarna onthouden
         val title = cur?.title
         var bg by remember(title) { mutableStateOf(title?.let { vm.programBackdropCached(it) }) }
