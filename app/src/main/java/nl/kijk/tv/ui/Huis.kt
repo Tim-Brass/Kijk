@@ -2,6 +2,8 @@ package nl.kijk.tv.ui
 
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
@@ -83,12 +85,20 @@ fun HuisRow(vm: AppViewModel, nav: Nav) {
             if (err != null) Label("  ·  Homey niet bereikbaar", size = 12.sp, color = GreyH)
             else if (vm.hyDevices.isEmpty()) Label("  ·  Homey zoeken…", size = 12.sp, color = GreyH)
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(if (vm.hyCar != null) 14.dp else 18.dp)) {
-            TempCard(vm, Modifier.weight(1f)) { panel = "temp" }
-            LightCard(vm, Modifier.weight(1f)) { panel = "light" }
-            AfvalCard(vm, Modifier.weight(1f)) { panel = "afval" }
-            BellCard(vm, Modifier.weight(1f)) { if (vm.hyBell?.video != null) nav.push(nl.kijk.tv.Screen.Doorbell) else vm.hySnapshot() }
-            if (vm.hyCar != null) CarCard(vm, Modifier.weight(1f)) { panel = "auto" }
+        // vaste tegelbreedte (5 passen in beeld); meer tegels → de rij schuift naar rechts
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val gap = 14.dp
+            val w = (maxWidth - 24.dp - gap * 4) / 5
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(gap)) {
+                val m = Modifier.width(w)
+                TempCard(vm, m) { panel = "temp" }
+                LightCard(vm, m) { panel = "light" }
+                AfvalCard(vm, m) { panel = "afval" }
+                if (vm.hyCar != null) CarCard(vm, m) { panel = "auto" }
+                if (vm.hyRituals != null) RitualsCard(vm, m) { panel = "rituals" }
+                BellCard(vm, m) { if (vm.hyBell?.video != null) nav.push(nl.kijk.tv.Screen.Doorbell) else vm.hySnapshot() }
+            }
         }
     }
     panel?.let { p -> if (p == "afval") AfvalOverview(vm) { panel = null } else HuisPanel(vm, p) { panel = null } }
@@ -615,7 +625,7 @@ private fun HuisPanel(vm: AppViewModel, kind: String, onClose: () -> Unit) {
             LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
             // achtergrond van het venster: hetzelfde beeld als de kaart, gedimd zodat de regels leesbaar blijven
             val (bg, bias) = when (kind) { "temp" -> nl.kijk.tv.R.drawable.huis_temp to 1f; "light" -> nl.kijk.tv.R.drawable.huis_licht to 1f
-                "auto" -> nl.kijk.tv.R.drawable.huis_cupra to 0.88f; else -> nl.kijk.tv.R.drawable.huis_afval to 0.95f }
+                "auto" -> nl.kijk.tv.R.drawable.huis_cupra to 0.88f; "rituals" -> nl.kijk.tv.R.drawable.huis_rituals to 0f; else -> nl.kijk.tv.R.drawable.huis_afval to 0.95f }
             Box(Modifier.align(Alignment.CenterEnd).width(480.dp).fillMaxHeight().background(PanelBg)) {
                 androidx.compose.foundation.Image(backdropBitmap(bg), null, Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(bias, 0f))
@@ -624,19 +634,20 @@ private fun HuisPanel(vm: AppViewModel, kind: String, onClose: () -> Unit) {
             }
             Column(Modifier.align(Alignment.CenterEnd).width(480.dp).fillMaxHeight()
                 .padding(start = 26.dp, end = Kijk.SafeH, top = Kijk.SafeV + 6.dp, bottom = Kijk.SafeV)) {
-                val (title, color) = when (kind) { "temp" -> "Temperatuur" to TempC; "light" -> "Verlichting" to LightC; "auto" -> "Cupra Leon" to CupraC; else -> "Afval" to AfvalC }
+                val (title, color) = when (kind) { "temp" -> "Temperatuur" to TempC; "light" -> "Verlichting" to LightC; "auto" -> "Cupra Leon" to CupraC; "rituals" -> "Rituals Perfume Genie" to RitualsC; else -> "Afval" to AfvalC }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).background(color, RoundedCornerShape(50)))
                     Spacer(Modifier.width(10.dp))
                     Label(title, size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
                 }
-                Label(when (kind) { "auto" -> "Terug = sluiten"; "temp" -> "‹ › = comfort-temperatuur · Terug = sluiten"; "light" -> "OK = aan/uit · ‹ › = dimmen · Terug = sluiten"; else -> "Terug = sluiten" },
+                Label(when (kind) { "auto" -> "Terug = sluiten"; "rituals" -> "OK = aan/uit · ‹ › = intensiteit · Terug = sluiten"; "temp" -> "‹ › = comfort-temperatuur · Terug = sluiten"; "light" -> "OK = aan/uit · ‹ › = dimmen · Terug = sluiten"; else -> "Terug = sluiten" },
                     Modifier.padding(top = 2.dp, bottom = 10.dp), size = 12.sp, color = GreyH)
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
                     when (kind) {
                         "temp" -> tempPanel(vm, first)
                         "light" -> lightPanel(vm, first)
                         "auto" -> carPanel(vm, first)
+                        "rituals" -> ritualsPanel(vm, first)
                         else -> afvalPanel(vm, first)
                     }
                 }
@@ -965,4 +976,60 @@ private fun androidx.compose.foundation.lazy.LazyListScope.carPanel(vm: AppViewM
             }
         }
     }
+}
+
+private val RitualsC = Color(0xFFD9B45A)
+
+/** Rituals Perfume Genie (artwork van Tim met logo); info links naast de Genie, status onderin. */
+@Composable
+private fun RitualsCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
+    val r = vm.hyRituals ?: return
+    val sh = androidx.compose.ui.graphics.Shadow(Color(0xE6000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)
+    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = RitualsC) { _ ->
+        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.huis_rituals_tegel), null, Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop, alignment = Alignment.Center)
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.72f to Color.Transparent, 1f to Color(0xCC000000))))
+        Column(Modifier.fillMaxSize().padding(start = 11.dp, end = 10.dp, bottom = 8.dp)) {
+            Spacer(Modifier.weight(0.56f))
+            Column(Modifier.fillMaxWidth(0.5f)) {
+                r.scent?.let { androidx.tv.material3.Text(it, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, fontWeight = Kijk.Semibold, color = Color.White, shadow = sh, lineHeight = 14.sp)) }
+                if (r.fill != null) {
+                    Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(4.dp).background(Color(0x2EFFFFFF), RoundedCornerShape(2.dp))) {
+                        Box(Modifier.fillMaxWidth(r.fill / 100f).fillMaxHeight().background(RitualsC, RoundedCornerShape(2.dp)))
+                    }
+                }
+                (r.fill?.let { "Cartridge $it%" } ?: r.fillText?.let { "Cartridge: $it" })?.let {
+                    androidx.tv.material3.Text(it, Modifier.padding(top = 3.dp), maxLines = 1,
+                        style = androidx.compose.ui.text.TextStyle(fontSize = 10.sp, color = Color(0xFFE8D9B0), shadow = sh))
+                }
+            }
+            Spacer(Modifier.weight(0.44f))
+            val low = r.fill != null && r.fill <= 15
+            val status = when {
+                low -> "Cartridge bijna leeg"
+                r.on == false -> "Uit"
+                r.level != null -> "Aan · intensiteit " + "●".repeat(r.level.coerceIn(0, 3)) + "○".repeat((3 - r.level).coerceAtLeast(0))
+                else -> "Aan"
+            }
+            androidx.tv.material3.Text(status, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontSize = 12.sp,
+                color = if (low) Color(0xFFFF9F0A) else RitualsC, shadow = sh))
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.ritualsPanel(vm: AppViewModel, first: FocusRequester) {
+    val r = vm.hyRituals ?: return
+    item(key = "aan") {
+        PanelRow("Aan / uit", if (r.on == true) "Aan" else "Uit", Modifier.focusRequester(first), if (r.on == true) RitualsC else GreyH) { vm.hyToggle(r.dev) }
+    }
+    if (r.levelCap != null) item(key = "lvl") {
+        val l = r.level ?: 1
+        PanelRow("Intensiteit", "●".repeat(l.coerceIn(0, 3)) + "○".repeat((3 - l).coerceAtLeast(0)), valueColor = RitualsC, sub = "‹ › = minder of meer",
+            onLeft = { vm.hyRitualsLevel((l - 1).coerceAtLeast(1)) }, onRight = { vm.hyRitualsLevel((l + 1).coerceAtMost(3)) }) {
+            vm.hyRitualsLevel(if (l >= 3) 1 else l + 1)
+        }
+    }
+    r.scent?.let { s -> item(key = "geur") { PanelRow("Geur", s) } }
+    (r.fill?.let { "$it%" } ?: r.fillText)?.let { f -> item(key = "fill") { PanelRow("Cartridge", f, valueColor = if ((r.fill ?: 100) <= 15) Color(0xFFFF9F0A) else Color.White) } }
 }

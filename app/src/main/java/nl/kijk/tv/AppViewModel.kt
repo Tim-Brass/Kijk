@@ -1440,6 +1440,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             (v("bijgewerkt") as? String)?.takeIf { it.isNotBlank() }).also { lastCar = it }
     }
 
+    /** Rituals Perfume Genie uit Homey: herkend aan de naam of aan geur-/parfum-mogelijkheden; Kijk toont wat er is. */
+    data class Rituals(val dev: HDevice, val on: Boolean?, val scent: String?, val level: Int?, val levelCap: String?, val fill: Int?, val fillText: String?)
+    val hyRituals: Rituals? get() {
+        val d = hyDevices.firstOrNull { d -> val n = d.name.lowercase(); "rituals" in n || "genie" in n ||
+            d.caps.keys.any { k -> "fragrance" in k.lowercase() || "perfume" in k.lowercase() } } ?: return null
+        fun cap(vararg w: String, not: String? = null) = d.caps.values.firstOrNull { c -> c.id != not && w.any { x -> x in c.id.lowercase() || x in c.title.lowercase() } }
+        fun int(v: Any?) = when (v) { is Number -> Math.round(v.toDouble()).toInt(); is String -> v.filter { it.isDigit() }.take(3).toIntOrNull(); else -> null }
+        val scent = (cap("fragrance", "scent", "geur", "parfum naam", "perfume_name")?.value as? String)?.takeIf { it.isNotBlank() }
+        val lc = cap("intensity", "perfume_amount", "amount", "intensiteit", "strength")
+        val fc = cap("fill", "cartridge", "vulling", "remaining", not = lc?.id)
+        val fillText = (fc?.value as? String)?.takeIf { it.isNotBlank() }
+        return Rituals(d, d.bool("onoff"), scent, int(lc?.value)?.coerceIn(0, 9), lc?.id, int(fc?.value)?.coerceIn(0, 100), fillText)
+    }
+    fun hyRitualsLevel(n: Int) {
+        val r = hyRituals ?: return; val c = r.levelCap ?: return
+        val v: Any = if (r.dev.caps[c]?.value is String) n.toString() else n
+        patch(r.dev.id, c, v)
+        hyDo("Intensiteit") { homey.setCapability(r.dev.id, c, v) }
+    }
+
     fun hyChoice(slot: String) = store.homey(slot)
     fun hySetChoice(slot: String, v: String) { store.setHomey(slot, v); hyVer++ }
 
