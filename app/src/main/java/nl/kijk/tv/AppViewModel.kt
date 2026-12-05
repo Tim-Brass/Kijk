@@ -877,7 +877,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val s = statsCache?.takeIf { it.first == upd0 && upd0 > 0 }?.second ?: epg.stats().also { statsCache = upd0 to it }
         if (s.programmes == 0) return "Nog geen gidsgegevens"
         val upd = epg.updated().takeIf { it > 0 }?.let { " · bijgewerkt ${Format.dayTime(it)}" } ?: ""
-        return "${s.programmes} programma's · ${channels.count { it.key in epgMatch }} van ${channels.size} zenders gekoppeld$upd"
+        val icons = epg.iconStats()?.let { (w, t, h) ->
+            if (t == 0) "" else if (w == 0) " · afbeeldingen in gids: geen" else " · afbeeldingen in gids: ${w * 100 / t}%" + (if (h.isNotBlank()) " ($h)" else "")
+        } ?: " · afbeeldingen in gids: telt bij volgende download"
+        return "${s.programmes} programma's · ${channels.count { it.key in epgMatch }} van ${channels.size} zenders gekoppeld$upd$icons"
     }
 
     // ---------------------------------------------------------------- films en series

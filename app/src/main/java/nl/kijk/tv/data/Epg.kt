@@ -47,6 +47,7 @@ class EpgRepository(ctx: Context) {
         val keepFrom = now - 8 * DAY
         val keepUntil = now + 8 * DAY
         var count = 0
+        var withIcon = 0; var hasIcon = false; var iconHost: String? = null
         db.beginTransaction()
         try {
             listOf("prog", "chan", "disp").forEach { db.delete(it, null, null) }
@@ -82,7 +83,15 @@ class EpgRepository(ctx: Context) {
                                     pCid = p.getAttributeValue(null, "channel")
                                     pStart = parseTime(p.getAttributeValue(null, "start")) ?: 0L
                                     pStop = parseTime(p.getAttributeValue(null, "stop")) ?: 0L
-                                    title = null; desc = null; cat = null
+                                    title = null; desc = null; cat = null; hasIcon = false
+                                }
+                                // alleen tellen of de gids per programma een afbeelding meestuurt (nog niet opgeslagen)
+                                "icon", "image" -> if (pCid != null && !hasIcon) {
+                                    val src = p.getAttributeValue(null, "src") ?: runCatching { p.nextText().trim() }.getOrNull()
+                                    if (!src.isNullOrBlank() && src.startsWith("http")) {
+                                        hasIcon = true
+                                        if (iconHost == null) iconHost = runCatching { java.net.URL(src).host }.getOrNull()
+                                    }
                                 }
                                 "title" -> if (pCid != null && title == null) title = p.nextText().trim()
                                 "desc" -> if (pCid != null && desc == null) desc = p.nextText().trim()
@@ -99,6 +108,7 @@ class EpgRepository(ctx: Context) {
                                         val d = desc; if (d.isNullOrBlank()) insProg.bindNull(5) else insProg.bindString(5, d)
                                         val g = genreOf(cat, t); if (g == null) insProg.bindNull(6) else insProg.bindString(6, g)
                                         insProg.executeInsert()
+                                        if (hasIcon) withIcon++
                                         if (++count % 5000 == 0) progress("Gids verwerken… $count programma's", -1, -1)
                                     }
                                     pCid = null
@@ -111,11 +121,17 @@ class EpgRepository(ctx: Context) {
             }
             db.execSQL("INSERT OR REPLACE INTO meta (k, v) VALUES ('updated', ?)", arrayOf(now.toString()))
             db.execSQL("INSERT OR REPLACE INTO meta (k, v) VALUES ('built', ?)", arrayOf(now.toString()))
+            db.execSQL("INSERT OR REPLACE INTO meta (k, v) VALUES ('icons', ?)", arrayOf("$withIcon|$count|${iconHost.orEmpty()}"))
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
         return count
+    }
+
+    /** Hoeveel programma's bij de laatste download een afbeelding hadden: (met, totaal, host) of null als nog niet geteld. */
+    fun iconStats(): Triple<Int, Int, String>? = db.rawQuery("SELECT v FROM meta WHERE k='icons'", null).use { c ->
+        if (!c.moveToFirst()) null else c.getString(0).split('|').let { p -> Triple(p[0].toIntOrNull() ?: 0, p.getOrNull(1)?.toIntOrNull() ?: 0, p.getOrNull(2).orEmpty()) }
     }
 
     fun stats(): EpgStats {
