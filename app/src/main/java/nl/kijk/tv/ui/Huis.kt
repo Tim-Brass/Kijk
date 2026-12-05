@@ -990,7 +990,7 @@ private fun RitualsCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Uni
             contentScale = ContentScale.Crop, alignment = Alignment.Center)
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.72f to Color.Transparent, 1f to Color(0xCC000000))))
         Column(Modifier.fillMaxSize().padding(start = 11.dp, end = 10.dp, bottom = 8.dp)) {
-            Spacer(Modifier.weight(0.56f))
+            Spacer(Modifier.height(HuisH * 0.52f))   // onder het logo en "Perfume Genie" uit de afbeelding
             Column(Modifier.fillMaxWidth(0.5f)) {
                 r.scent?.let { androidx.tv.material3.Text(it, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, fontWeight = Kijk.Semibold, color = Color.White, shadow = sh, lineHeight = 14.sp)) }
@@ -1004,7 +1004,7 @@ private fun RitualsCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Uni
                         style = androidx.compose.ui.text.TextStyle(fontSize = 10.sp, color = Color(0xFFE8D9B0), shadow = sh))
                 }
             }
-            Spacer(Modifier.weight(0.44f))
+            Spacer(Modifier.weight(1f))
             val low = r.fill != null && r.fill <= 15
             val status = when {
                 low -> "Cartridge bijna leeg"
