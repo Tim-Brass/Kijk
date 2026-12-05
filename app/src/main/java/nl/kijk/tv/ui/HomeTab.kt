@@ -244,32 +244,22 @@ private fun dayShort(date: String): String = try {
 
 // ---------------------------------------------------------------- weer
 
-/** Weer over de volle breedte naast de groet: het weer van nu (groot, bewegend) en een brede weekstrook met temperatuurlijnen. */
-/** Balk bovenin Thuis: foto per seizoen en dagdeel (artwork van Tim) met groet, tijd en datum; rechts het weer. */
+/** Balk bovenin Thuis (variant B): panoramafoto per seizoen en dagdeel (artwork van Tim) over de volle breedte,
+ *  groet, tijd en datum links; rechts het weer op een zachte vervaging naar donker. */
 @Composable
 private fun GreetingBar(vm: AppViewModel, modifier: Modifier) {
     val shape = RoundedCornerShape(20.dp)
-    val photoW = 360.dp
+    val weatherFrom = 0.45f   // deel van de breedte waar het weer begint
     Box(modifier.height(118.dp).clip(shape)
-        .background(Brush.verticalGradient(listOf(Color(0xFF0F1A33), Color(0xFF0A1224))))
+        .background(Color(0xFF0A1224))
         .border(1.dp, Color(0x665A96FF), shape)) {
-        // foto met gebogen rechterrand
-        val curve = androidx.compose.foundation.shape.GenericShape { sz, _ ->
-            val w = sz.width; val h = sz.height
-            moveTo(0f, 0f); lineTo(w * 0.842f, 0f)
-            cubicTo(w * 0.947f, 0f, w * 0.895f, h, w, h); lineTo(0f, h); close()
-        }
-        Box(Modifier.width(photoW).fillMaxHeight().clip(curve)) {
-            androidx.compose.foundation.Image(backdropBitmap(greetingPhoto(vm.now)), null, Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd)
-        }
-        // blauwe boog met gloed
-        Canvas(Modifier.width(photoW).fillMaxHeight()) {
-            val w = size.width; val h = size.height
-            val p = Path().apply { moveTo(w * 0.842f, 0f); cubicTo(w * 0.947f, 0f, w * 0.895f, h, w, h) }
-            drawPath(p, Color(0x403D8BFF), style = androidx.compose.ui.graphics.drawscope.Stroke(7.dp.toPx()))
-            drawPath(p, Color(0xF278AFFF), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
-        }
+        // panorama over de hele balk; het mooiste deel staat links in de foto's
+        androidx.compose.foundation.Image(backdropBitmap(greetingPhoto(vm.now)), null, Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop, alignment = Alignment.CenterStart)
+        // links een vleugje donker achter de groet, rechts een zachte vervaging zodat het weer leesbaar blijft
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
+            0f to Color(0x59050B1A), 0.30f to Color.Transparent,
+            weatherFrom - 0.13f to Color.Transparent, weatherFrom + 0.05f to Color(0x8C060E22), 1f to Color(0xC4060E22))))
         // groet, tijd en datum, met slagschaduw
         val shadow = androidx.compose.ui.graphics.Shadow(Color(0xCC000000), Offset(0f, 2f), 10f)
         Column(Modifier.padding(start = 22.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
@@ -285,7 +275,8 @@ private fun GreetingBar(vm: AppViewModel, modifier: Modifier) {
         }
         // weer
         val w = vm.weather
-        if (w != null) Row(Modifier.fillMaxSize().padding(start = photoW + 10.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (w != null) Row(Modifier.fillMaxHeight().fillMaxWidth(1f - weatherFrom).align(Alignment.CenterEnd).padding(start = 10.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically) {
             androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(skyIcon(w.sky, night = !w.isDay)), null, Modifier.size(78.dp))
             Spacer(Modifier.width(8.dp))
             Column {
