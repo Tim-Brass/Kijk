@@ -262,7 +262,6 @@ private fun GreetingBar(vm: AppViewModel, modifier: Modifier) {
         Box(Modifier.width(photoW).fillMaxHeight().clip(curve)) {
             androidx.compose.foundation.Image(backdropBitmap(greetingPhoto(vm.now)), null, Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd)
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0x99070C1C), 0.55f to Color(0x40070C1C), 1f to Color.Transparent)))
         }
         // blauwe boog met gloed
         Canvas(Modifier.width(photoW).fillMaxHeight()) {
