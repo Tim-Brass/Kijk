@@ -277,13 +277,11 @@ private fun GreetingBar(vm: AppViewModel, frame: MutableLongState, modifier: Mod
         Column(Modifier.padding(start = 22.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
             androidx.tv.material3.Text(greeting(vm.now), maxLines = 1,
                 style = TextStyle(fontSize = 30.sp, fontWeight = Kijk.Bold, color = Color.White, shadow = shadow))
-            Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                androidx.tv.material3.Text(Format.time(vm.now), maxLines = 1,
-                    style = TextStyle(fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = Color.White, shadow = shadow))
-                Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(22.dp).background(Color(0x66FFFFFF)))
-                androidx.tv.material3.Text(dateLabel(vm.now), maxLines = 1,
-                    style = TextStyle(fontSize = 15.sp, color = Color(0xFFE8EEFC), shadow = shadow))
-            }
+            androidx.tv.material3.Text(Format.time(vm.now), Modifier.padding(top = 1.dp), maxLines = 1,
+                style = TextStyle(fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, color = Color.White, shadow = shadow))
+            // datum op een eigen regel: links, op het donkere deel van de foto
+            androidx.tv.material3.Text(dateLabel(vm.now), maxLines = 1,
+                style = TextStyle(fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Color.White, shadow = shadow))
         }
         // weer
         val w = vm.weather
