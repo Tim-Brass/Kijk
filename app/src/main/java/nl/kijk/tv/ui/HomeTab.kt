@@ -31,6 +31,7 @@ import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -218,13 +219,21 @@ private fun FavChannelCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit) {
             contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(0f, -0.15f))
         // zonder programmabeeld: het zenderlogo piepklein geladen (16×10) en opgerekt = vanzelf zacht en wazig,
         // werkt op elke Android-versie en kost vrijwel geen geheugen of rekenkracht
-        ch.logo?.takeIf { it.isNotBlank() }?.let { logo ->
+        // zelfde logo als op het kaartje: eerst het verzorgde, anders dat van de aanbieder
+        val nice = remember(ch.name, nl.kijk.tv.data.TvLogos.enabled) { nl.kijk.tv.data.TvLogos.url(ch.name) }
+        val sources = remember(nice, ch.logo) { listOfNotNull(nice, ch.logo?.takeIf { it.isNotBlank() }).distinct() }
+        var src by remember(sources) { mutableIntStateOf(0) }
+        var logoOk by remember(sources) { mutableStateOf(false) }
+        sources.getOrNull(src)?.let { logo ->
             val ctx = androidx.compose.ui.platform.LocalContext.current
+            // geladen: donkere ondergrond, zodat de oude afbeelding niet door doorzichtige randen schemert
+            if (logoOk) Box(Modifier.fillMaxSize().background(Color(0xFF12151C)))
             coil.compose.AsyncImage(remember(logo) { coil.request.ImageRequest.Builder(ctx).data(logo).size(16, 10)
                     .precision(coil.size.Precision.EXACT).crossfade(300).build() }, null,
                 Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = 0.9f,
                 colorFilter = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.6f) }) },
-                filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
+                onSuccess = { logoOk = true }, onError = { src++ })
         }
         // sfeerbeeld van het live programma (TMDB, exacte titel); pas na een tel in beeld, daarna onthouden
         val title = cur?.title
