@@ -261,7 +261,7 @@ private fun GreetingBar(vm: AppViewModel, modifier: Modifier) {
             0f to Color(0x59050B1A), 0.30f to Color.Transparent,
             weatherFrom - 0.13f to Color.Transparent, weatherFrom + 0.05f to Color(0x8C060E22), 1f to Color(0xC4060E22))))
         // groet, tijd en datum, met slagschaduw
-        val shadow = androidx.compose.ui.graphics.Shadow(Color(0xCC000000), Offset(0f, 2f), 10f)
+        val shadow = androidx.compose.ui.graphics.Shadow(Color(0xF2000000), Offset(0f, 3f), 18f)   // stevig, voor leesbaarheid op lichte foto's
         Column(Modifier.padding(start = 22.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
             androidx.tv.material3.Text(greeting(vm.now), maxLines = 1,
                 style = TextStyle(fontSize = 30.sp, fontWeight = Kijk.Bold, color = Color.White, shadow = shadow))
