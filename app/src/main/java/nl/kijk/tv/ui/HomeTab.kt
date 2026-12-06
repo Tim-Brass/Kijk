@@ -4,6 +4,7 @@ package nl.kijk.tv.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.background
@@ -147,8 +148,8 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
                 }
             }
             val f1 = vm.f1; val psv = vm.psvMatch; val table = vm.eredivisie
-            if (f1 != null || psv != null || table != null) item(key = "sports") {
-                SportRow {
+            if (f1 != null || psv != null || table != null || vm.youthTeams.isNotEmpty()) item(key = "sports") {
+                SportRow { cardM ->
                     // OK: bezig → zender aan; nog niet begonnen → herinnering; niets gevonden → uitleg
                     fun act(tv: nl.kijk.tv.SportTv?, start: Long, live: Boolean, title: String) {
                         if (tv == null) { vm.notice = "Niet gevonden in de gids. Kies een vaste zender in Instellingen › Zenders en gids."; return }
@@ -160,19 +161,16 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
                     }
                     if (f1 != null) {
                         val next = f1.sessions.firstOrNull { it.start + 2 * 3600_000L > vm.now }
-                        F1Card(vm, f1, vm.f1Tv, Modifier.weight(1f)) { if (next != null) act(vm.f1Tv, next.start, sportLive(vm.f1Tv, next.start, next.name, vm.now), "F1: ${next.name}") }
+                        F1Card(vm, f1, vm.f1Tv, cardM) { if (next != null) act(vm.f1Tv, next.start, sportLive(vm.f1Tv, next.start, next.name, vm.now), "F1: ${next.name}") }
                     }
-                    if (table != null) TableCard(table, Modifier.weight(1f))
-                    if (psv != null) MatchCard(vm, psv, vm.psvTv, Modifier.weight(1f)) { act(vm.psvTv, psv.start, sportLive(vm.psvTv, psv.start, "Wedstrijd", vm.now), "${psv.home} – ${psv.away}") }
+                    if (table != null) TableCard(table, cardM)
+                    if (psv != null) MatchCard(vm, psv, vm.psvTv, cardM) { act(vm.psvTv, psv.start, sportLive(vm.psvTv, psv.start, "Wedstrijd", vm.now), "${psv.home} – ${psv.away}") }
+                    if (vm.youthTeams.isNotEmpty()) {
+                        var open by remember { mutableStateOf(false) }
+                        YouthCard(vm, vm.youthTeams, cardM) { open = true }
+                        if (open) YouthDetail(vm, vm.youthTeams) { open = false }
+                    }
                 }
-            }
-            val youthTeams = vm.youthTeams
-            if (youthTeams.isNotEmpty()) item(key = "jeugd") {
-                var open by remember { mutableStateOf(false) }
-                HomeRow("Jeugdvoetbal") {
-                    item(key = "jeugd") { YouthCard(vm, youthTeams, Modifier.width(440.dp)) { open = true } }
-                }
-                if (open) YouthDetail(vm, youthTeams) { open = false }
             }
             if (vm.homeyReady) item(key = "huis") { HuisRow(vm, nav) }
             if (newest.isNotEmpty()) item(key = "newest") {
@@ -198,10 +196,18 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
 
 /** Rij met de sportkaarten: verdelen de volle breedte gelijk, met gelijke tussenruimte. */
 @Composable
-private fun SportRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+private fun SportRow(content: @Composable androidx.compose.foundation.layout.RowScope.(Modifier) -> Unit) {
     Column {
         Label("Sport", Modifier.padding(start = 12.dp, bottom = 0.dp), size = Kijk.Body, weight = Kijk.Semibold, color = Color(0xFFD1D1D6))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), content = content)
+        // vaste kaartbreedte (3 in beeld, zoals altijd); meer kaarten → de rij schuift, met hetzelfde gedrag als de andere rijen
+        val side = LocalRowSpec.current ?: androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides side) {
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val w = (maxWidth - 24.dp - 36.dp) / 3
+                Row(Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp)) { content(Modifier.width(w)) }
+            }
+        }
     }
 }
 
