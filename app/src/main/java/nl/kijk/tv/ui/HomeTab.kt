@@ -131,7 +131,7 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
                     if (listState.canScrollForward) drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height),
                         topLeft = Offset(0f, size.height - fade), size = Size(size.width, fade), blendMode = BlendMode.DstIn)
                 },
-            state = listState, contentPadding = PaddingValues(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
+            state = listState, contentPadding = PaddingValues(bottom = 56.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (favs.isNotEmpty()) item(key = "favorites") {
                 HomeRow("Nu op je favorieten") {
