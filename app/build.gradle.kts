@@ -15,7 +15,11 @@ android {
         minSdk = 24
         targetSdk = 35
         versionCode = buildNumber
-        versionName = if (buildNumber >= 111) "0.2.${buildNumber - 111}" else "0.1.$buildNumber"   // vanaf build 111: 0.2.0
+        versionName = when {   // vanaf build 311: 3.00, 3.01, …
+            buildNumber >= 311 -> "3.%02d".format(buildNumber - 311)
+            buildNumber >= 111 -> "0.2.${buildNumber - 111}"
+            else -> "0.1.$buildNumber"
+        }
         // alleen ARM (tv's en boxen); scheelt veel MB's aan x86-bibliotheken
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
