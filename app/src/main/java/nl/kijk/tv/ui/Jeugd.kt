@@ -26,7 +26,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -66,16 +65,10 @@ private fun shortTeam(t: String) = t.trim().substringAfter(' ', t.trim())
 /** Clubnaam zonder teamaanduiding: "DOSL O9-1JM" → "DOSL", "Nijnsel O11-1" → "Nijnsel". */
 private fun clubOf(t: String) = t.trim().split(' ').takeWhile { !Regex("""^(J?M?O\d|VR|MO\d|JO\d|\d)""", RegexOption.IGNORE_CASE).containsMatchIn(it) }.joinToString(" ").ifEmpty { t.trim().substringBefore(' ') }
 
-/** EMK-logo als Tim het aanlevert (drawable emk_logo); anders een geel-zwart rondje met "EMK". */
+/** EMK-logo (aangeleverd door Tim). */
 @Composable
-private fun EmkBadge(size: androidx.compose.ui.unit.Dp) {
-    val ctx = LocalContext.current
-    val res = remember { ctx.resources.getIdentifier("emk_logo", "drawable", ctx.packageName) }
-    if (res != 0) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(res), "EMK", Modifier.size(size))
-    else Box(Modifier.size(size).background(EmkYellow, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-        Label("EMK", size = (size.value * 0.3f).sp, weight = Kijk.Bold, color = Color.Black)
-    }
-}
+private fun EmkBadge(size: androidx.compose.ui.unit.Dp) =
+    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.emk_logo), "EMK", Modifier.size(size))
 
 /** Tegenstander: geen logo's op de clubsite, dus een rondje met de beginletters van de club. */
 @Composable
