@@ -128,6 +128,26 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
                         s.cleanNames = !s.cleanNames; nl.kijk.tv.data.ChannelNames.enabled = s.cleanNames; vm.bumpData(); changed() } }
                     item { tick.hashCode(); SettingRow("Gids koppelen per zender", "${s.epgLinks.size} handmatig gekoppeld") { nav.push(Screen.EpgChannels) } }
                     item { tick.hashCode(); SettingRow("Zender voor Formule 1", vm.store.sportF1Channel.let { k -> vm.allChannels.firstOrNull { it.key == k }?.name?.let { shortName(it) } ?: "Geen: alleen zoeken in de gids" }) { nav.push(Screen.SportChannel(false)) } }
+                    item {
+                        var teams by remember { mutableStateOf(vm.store.jeugdTeams) }
+                        Field("Jeugdvoetbal: teams (komma's, zoals op de clubsite; JO9-1 en O9-1 mag allebei)", teams,
+                            { teams = it; vm.store.jeugdTeams = it }, placeholder = nl.kijk.tv.data.Jeugd.DEFAULT_TEAMS, onDone = { vm.syncYouth(force = true) })
+                    }
+                    item {
+                        var url by remember { mutableStateOf(vm.store.jeugdUrl) }
+                        Field("Jeugdvoetbal: programmapagina van de club", url, { url = it; vm.store.jeugdUrl = it },
+                            placeholder = nl.kijk.tv.data.Jeugd.DEFAULT_URL, keyboard = androidx.compose.ui.text.input.KeyboardType.Uri, onDone = { vm.syncYouth(force = true) })
+                    }
+                    item {
+                        val y = vm.youth
+                        val info = when {
+                            vm.youthBusy -> "Bezig met bijwerken…"
+                            y == null -> "Nog niet bijgewerkt · OK = nu bijwerken"
+                            else -> "${y.matches.size} wedstrijden van jouw teams" + (y.synced.takeIf { it > 0 }?.let { " · bijgewerkt " + Format.time(it) } ?: "") +
+                                (y.error?.let { " · ✕ $it" } ?: "") + " · OK = nu bijwerken"
+                        }
+                        SettingRow("Jeugdvoetbal bijwerken", info) { vm.syncYouth(force = true) }
+                    }
                     item { tick.hashCode(); SettingRow("Zender voor voetbal (PSV en Oranje)", vm.store.sportFootballChannel.let { k -> vm.allChannels.firstOrNull { it.key == k }?.name?.let { shortName(it) } ?: "Geen: alleen zoeken in de gids" }) { nav.push(Screen.SportChannel(true)) } }
                     item { tick.hashCode(); SettingRow("Tijdverschuiving gids", if (vm.epgOffsetMinutes == 0) "Geen" else "%+d min".format(vm.epgOffsetMinutes)) { vm.setEpgOffset(next(OFFSETS, vm.epgOffsetMinutes)) } }
                 }

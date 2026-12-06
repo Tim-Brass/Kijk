@@ -1196,6 +1196,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------------------------------------------------------- posters van buiten (TVmaze / TMDB)
     val posters = nl.kijk.tv.data.Posters(getApplication<Application>().filesDir) { github.tmdbKey }
 
+    // ---------------------------------------------------------------- jeugdvoetbal (programmapagina van de club)
+    private val jeugd = nl.kijk.tv.data.Jeugd(getApplication<Application>().filesDir)
+    var youth by mutableStateOf<nl.kijk.tv.data.YouthState?>(null); private set
+    var youthBusy by mutableStateOf(false); private set
+    val youthTeams get() = nl.kijk.tv.data.Jeugd.teams(store.jeugdTeams)
+    /** Hooguit eens per uur (of [force]); op de achtergrond, de laatst bekende gegevens blijven staan. */
+    fun syncYouth(force: Boolean = false) {
+        if (youthBusy) return
+        val last = youth?.synced ?: 0
+        if (!force && System.currentTimeMillis() - last < 3_600_000L && youth?.error == null) return
+        if (!force && youth?.error != null && System.currentTimeMillis() - last < 3_600_000L && last > 0) return
+        if (store.jeugdUrl.isBlank() || youthTeams.isEmpty()) return
+        youthBusy = true
+        viewModelScope.launch {
+            val st = withContext(Dispatchers.IO) { jeugd.sync(store.jeugdUrl, youthTeams) }
+            youth = st; youthBusy = false
+        }
+    }
+    /** Eerstvolgende wedstrijd per gevolgd team (een wedstrijd telt tot 2 uur na de aanvang mee), of null. */
+    fun youthNext(team: String): nl.kijk.tv.data.YouthMatch? =
+        youth?.matches?.firstOrNull { it.team == team && it.start + 2 * 3_600_000L > now }
+    fun youthUpcoming(team: String, n: Int = 4) = youth?.matches?.filter { it.team == team && it.start + 2 * 3_600_000L > now }?.take(n).orEmpty()
+    fun youthLast(team: String) = youth?.matches?.lastOrNull { it.team == team && it.start + 2 * 3_600_000L <= now }
+
     /** Andere poster voor een film of serie waarvan het plaatje ontbreekt of niet laadt; null = niets gevonden. */
     suspend fun posterFallback(item: Any): String? {
         val key = posterKey(item) ?: return null
@@ -1689,6 +1713,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { while (true) { delay(60_000); if (foreground && System.currentTimeMillis() - offset >= nowNextUntil) refreshNowNext() } }
         viewModelScope.launch { while (true) { if (foreground) { pollLiveScore(); checkF1Start() }; delay(60_000) } }
         ambiLoad()
+        viewModelScope.launch { youth = withContext(Dispatchers.IO) { jeugd.cached() }
+            while (true) { if (foreground) syncYouth(); delay(10 * 60_000L) } }
         viewModelScope.launch { delay(8_000); while (true) { if (foreground) checkEmergencies(); delay(5 * 60_000L) } }
         viewModelScope.launch {
             while (true) {

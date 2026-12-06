@@ -166,6 +166,14 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
                     if (psv != null) MatchCard(vm, psv, vm.psvTv, Modifier.weight(1f)) { act(vm.psvTv, psv.start, sportLive(vm.psvTv, psv.start, "Wedstrijd", vm.now), "${psv.home} – ${psv.away}") }
                 }
             }
+            val youthTeams = vm.youthTeams
+            if (youthTeams.isNotEmpty()) item(key = "jeugd") {
+                var open by remember { mutableStateOf<String?>(null) }
+                HomeRow("Jeugdvoetbal") {
+                    items(youthTeams, key = { "jeugd:$it" }) { t -> YouthCard(vm, t, Modifier.width(300.dp)) { open = t } }
+                }
+                open?.let { t -> YouthDetail(vm, t) { open = null } }
+            }
             if (vm.homeyReady) item(key = "huis") { HuisRow(vm, nav) }
             if (newest.isNotEmpty()) item(key = "newest") {
                 HomeRow("Nieuwste films en series") {

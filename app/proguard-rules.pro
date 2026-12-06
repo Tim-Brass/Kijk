@@ -16,3 +16,7 @@
 
 # ViewModel wordt via reflectie aangemaakt
 -keepclassmembers class * extends androidx.lifecycle.AndroidViewModel { <init>(android.app.Application); }
+
+# Jsoup (jeugdvoetbal): optionele afhankelijkheden
+-dontwarn com.google.re2j.**
+-dontwarn org.jspecify.**

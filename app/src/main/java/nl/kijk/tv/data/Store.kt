@@ -67,6 +67,9 @@ class Store(ctx: Context) {
     var ambiF1: Boolean get() = sp.getBoolean("ambiF1", true); set(v) = putBool("ambiF1", v)
     var alertNl: Boolean get() = sp.getBoolean("alertNl", emergencyAlerts); set(v) = putBool("alertNl", v)
     var alertAmber: Boolean get() = sp.getBoolean("alertAmber", emergencyAlerts); set(v) = putBool("alertAmber", v)
+    /** Jeugdvoetbal: programmapagina van de club en de gevolgde teams (komma-gescheiden). */
+    var jeugdUrl: String get() = str("jeugdUrl", Jeugd.DEFAULT_URL); set(v) = put("jeugdUrl", v.trim())
+    var jeugdTeams: String get() = str("jeugdTeams", Jeugd.DEFAULT_TEAMS); set(v) = put("jeugdTeams", v.trim())
     var alertBell: Boolean get() = sp.getBoolean("alertBell", true); set(v) = putBool("alertBell", v)
     /** Al gelezen noodmeldingen (id's), zodat ze niet terugkomen. */
     var emergencySeen: Set<String> get() = str("emergencySeen").split('\n').filter { it.isNotBlank() }.toSet()

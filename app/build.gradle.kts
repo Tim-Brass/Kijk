@@ -90,6 +90,7 @@ dependencies {
     // live beeld van de deurbel via Homey (WebRTC); doet alleen iets als je het live beeld opent
     implementation("io.getstream:stream-webrtc-android:1.3.9")
 
+    implementation("org.jsoup:jsoup:1.18.3")   // jeugdvoetbal: programmapagina van de club uitlezen
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-svg:2.7.0")
     implementation("com.google.zxing:core:3.5.3")
