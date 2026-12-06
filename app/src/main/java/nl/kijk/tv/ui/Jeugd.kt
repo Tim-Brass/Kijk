@@ -96,9 +96,9 @@ fun YouthCard(vm: AppViewModel, teams: List<String>, modifier: Modifier, onClick
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.jeugd_emk), null, Modifier.fillMaxSize(),
             contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.Center)
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 76.dp, top = 10.dp, bottom = 10.dp)) {   // rechts: logo uit de afbeelding vrij
-            ShadowText("Jeugdvoetbal", 13.sp, Kijk.Semibold, EmkYellow, sh)
+            ShadowText("Jeugdvoetbal", 16.sp, Kijk.Bold, EmkYellow, sh)   // zelfde grootte als de koppen van de andere sportkaarten
             // teams naast elkaar in kolommen; per team korte regels zodat niets wordt afgekapt
-            Row(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 teams.take(2).forEach { team ->
                     val m = vm.youthNext(team)
                     Column(Modifier.weight(1f)) {
