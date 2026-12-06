@@ -95,36 +95,54 @@ fun YouthCard(vm: AppViewModel, teams: List<String>, modifier: Modifier, onClick
     FocusCard(onClick = onClick, modifier = modifier.height(186.dp), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = EmkYellow) { _ ->
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.jeugd_emk), null, Modifier.fillMaxSize(),
             contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.Center)
-        Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 110.dp, top = 10.dp, bottom = 8.dp)) {   // rechts: logo uit de afbeelding vrij
+        Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 76.dp, top = 10.dp, bottom = 10.dp)) {   // rechts: logo uit de afbeelding vrij
             ShadowText("Jeugdvoetbal", 13.sp, Kijk.Semibold, EmkYellow, sh)
-            teams.take(3).forEach { team ->
-                val m = vm.youthNext(team)
-                Column(Modifier.padding(top = 6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ShadowText(shortTeam(team), 14.sp, Kijk.Bold, Color.White, sh)
-                        if (m != null) {
-                            Spacer(Modifier.width(6.dp))
-                            ShadowText((if (m.ourHome) "thuis" else "uit") + " tegen " + m.opponent, 12.sp, null, Color(0xFFE5E5EA), sh, Modifier.weight(1f, fill = false))
+            // teams naast elkaar in kolommen; per team korte regels zodat niets wordt afgekapt
+            Row(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                teams.take(2).forEach { team ->
+                    val m = vm.youthNext(team)
+                    Column(Modifier.weight(1f)) {
+                        ShadowText(shortTeam(team) + (m?.let { if (it.ourHome) " · thuis" else " · uit" } ?: ""), 13.sp, Kijk.Bold, Color.White, sh)
+                        if (m == null) {
+                            ShadowText("Nog geen", 12.sp, null, Color(0xFFD1D1D6), sh, Modifier.padding(top = 4.dp))
+                            ShadowText("wedstrijd gepland", 12.sp, null, Color(0xFFD1D1D6), sh)
+                        } else {
+                            ShadowText(hm(m.start), 26.sp, Kijk.Bold, if (m.cancelled) GreyJ else Color.White, sh)
+                            ShadowText(shortDay(m.start, now), 12.sp, Kijk.Semibold, Color(0xFFE5E5EA), sh)
+                            ShadowText(m.opponent, 12.sp, null, Color(0xFFD1D1D6), sh, Modifier.padding(top = 4.dp))
+                            val (txt, col) = when {
+                                m.cancelled -> "Afgelast" to Color(0xFFFF453A)
+                                m.prevTime != null -> "was ${m.prevTime}" to Color(0xFFFF9F0A)
+                                else -> shortCountdown(m.start, now) to EmkYellow
+                            }
+                            ShadowText(txt, 12.sp, Kijk.Semibold, col, sh)
                         }
-                    }
-                    if (m == null) ShadowText("Nog geen wedstrijd gepland", 13.sp, null, Color(0xFFD1D1D6), sh)
-                    else Row(verticalAlignment = Alignment.Bottom) {
-                        ShadowText(hm(m.start), 22.sp, Kijk.Bold, if (m.cancelled) GreyJ else Color.White, sh)
-                        Spacer(Modifier.width(8.dp))
-                        val (txt, col) = when {
-                            m.cancelled -> "Afgelast" to Color(0xFFFF453A)
-                            m.prevTime != null -> "${dayLabel(m.start, now)} · was ${m.prevTime}" to Color(0xFFFF9F0A)
-                            else -> "${dayLabel(m.start, now)} · ${countdownJ(m.start, now)}" to Color(0xFFE5E5EA)
-                        }
-                        ShadowText(txt, 12.sp, null, col, sh, Modifier.padding(bottom = 4.dp))
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
             vm.youth?.takeIf { it.error != null }?.let { y ->
                 ShadowText("Laatst bijgewerkt " + (y.synced.takeIf { it > 0 }?.let { hm(it) } ?: "–"), 11.sp, null, GreyJ, sh)
             }
         }
+    }
+}
+
+/** "vandaag", "morgen" of "za 12 dec". */
+private fun shortDay(t: Long, now: Long): String = dayLabel(t, now).let { l ->
+    when { l.startsWith("Vandaag") -> "vandaag"; l.startsWith("Morgen") -> "morgen"; else -> l }
+}
+/** Op de dag zelf in uren en minuten, anders in dagen. */
+private fun shortCountdown(start: Long, now: Long): String {
+    val d = start - now
+    if (d <= 0) return if (now < start + 90 * 60_000L) "nu bezig" else "gespeeld"
+    val cs = Calendar.getInstance().apply { timeInMillis = start }; val cn = Calendar.getInstance().apply { timeInMillis = now }
+    val days = ((startOfDay(cs) - startOfDay(cn)) / 86_400_000L).toInt()
+    val m = d / 60_000; val h = m / 60
+    return when {
+        days >= 2 -> "over $days dagen"
+        days == 1 -> "morgen"
+        h >= 1 -> "over $h uur" + if (m % 60 > 0) " ${m % 60} min" else ""
+        else -> "over ${m.coerceAtLeast(1)} min"
     }
 }
 
