@@ -117,9 +117,12 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
         // zacht verloop aan boven- en onderrand zodra er iets onder het welkomstblok of de lichtkrant verdwijnt
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         // geselecteerde rij (en kaart) altijd minstens 34dp van de rand houden, dus nooit in het verloop naar de lichtkrant
-        val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { 34.dp.toPx() }
+        // 76dp: ruimte voor titels van 2 regels onder een poster (die vallen buiten de kaart zelf)
+        val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { 76.dp.toPx() }
         val keepClear = remember(edgePx) { PivotBottomSpec(edgePx) }
-        Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides keepClear) {
+        val rowSpec = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current   // standaard tv-gedrag voor opzij
+        Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides keepClear, LocalRowSpec provides rowSpec) {
         LazyColumn(
             Modifier.fillMaxSize()
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -131,7 +134,7 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
                     if (listState.canScrollForward) drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height),
                         topLeft = Offset(0f, size.height - fade), size = Size(size.width, fade), blendMode = BlendMode.DstIn)
                 },
-            state = listState, contentPadding = PaddingValues(bottom = 56.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
+            state = listState, contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (favs.isNotEmpty()) item(key = "favorites") {
                 HomeRow("Nu op je favorieten") {
@@ -200,9 +203,8 @@ private fun HomeRow(title: String, center: Boolean = false, content: androidx.co
         Label(title, Modifier.padding(start = 12.dp, bottom = 0.dp), size = Kijk.Body, weight = Kijk.Semibold, color = Color(0xFFD1D1D6))
         // zacht verloop links/rechts zodra er kaarten buiten beeld schuiven (net als boven/onder)
         val st = androidx.compose.foundation.lazy.rememberLazyListState()
-        // opzij: zo weinig mogelijk schuiven, maar de kaart buiten het zijverloop houden
-        val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { 34.dp.toPx() }
-        val side = remember(edgePx) { KeepClearSpec(edgePx) }
+        // opzij: het oorspronkelijke tv-gedrag (geselecteerde kaart schuift naar dezelfde plek in de rij)
+        val side = LocalRowSpec.current ?: androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides side) {
         LazyRow(
             Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
@@ -873,3 +875,5 @@ private class PivotBottomSpec(private val edge: Float) : androidx.compose.founda
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
         if (size > containerSize - 2 * edge) offset - edge else offset + size - (containerSize - edge)
 }
+
+private val LocalRowSpec = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.foundation.gestures.BringIntoViewSpec?> { null }
