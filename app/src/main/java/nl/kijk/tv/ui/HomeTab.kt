@@ -876,4 +876,4 @@ private class PivotBottomSpec(private val edge: Float) : androidx.compose.founda
         if (size > containerSize - 2 * edge) offset - edge else offset + size - (containerSize - edge)
 }
 
-private val LocalRowSpec = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.foundation.gestures.BringIntoViewSpec?> { null }
+internal val LocalRowSpec = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.foundation.gestures.BringIntoViewSpec?> { null }

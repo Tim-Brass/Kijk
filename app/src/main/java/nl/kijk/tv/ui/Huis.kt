@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package nl.kijk.tv.ui
 
 import androidx.compose.animation.core.animateFloat
@@ -86,6 +88,9 @@ fun HuisRow(vm: AppViewModel, nav: Nav) {
             else if (vm.hyDevices.isEmpty()) Label("  ·  Homey zoeken…", size = 12.sp, color = GreyH)
         }
         // vaste tegelbreedte (5 passen in beeld); meer tegels → de rij schuift naar rechts
+        // opzij hetzelfde gedrag als de film- en favorietenrijen (niet het op-en-neer-gedrag van Thuis)
+        val side = LocalRowSpec.current ?: androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides side) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             val gap = 14.dp
             val w = (maxWidth - 24.dp - gap * 4) / 5
@@ -99,6 +104,7 @@ fun HuisRow(vm: AppViewModel, nav: Nav) {
                 if (vm.hyRituals != null) RitualsCard(vm, m) { panel = "rituals" }
                 BellCard(vm, m) { if (vm.hyBell?.video != null) nav.push(nl.kijk.tv.Screen.Doorbell) else vm.hySnapshot() }
             }
+        }
         }
     }
     panel?.let { p -> if (p == "afval") AfvalOverview(vm) { panel = null } else HuisPanel(vm, p) { panel = null } }
