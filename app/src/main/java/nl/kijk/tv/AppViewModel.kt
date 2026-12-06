@@ -1404,6 +1404,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 hyVars = runCatching { homey.variables() }.getOrDefault(hyVars)
                 hyDevices = homey.devices()
                 hyError = null
+                runCatching { energyRecord() }
                 // deurbelbeeld niet elke minuut (Ring maakt dan steeds een opname): bij openen, na aanbellen/OK, en eens per 10 min
                 if (force || meta || hySnap == null || System.currentTimeMillis() - (hySnap?.second ?: 0L) > 10 * MINUTE) fetchBellImage()
             } catch (e: Exception) { hyError = e.message ?: e.javaClass.simpleName }
@@ -1482,6 +1483,56 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val v: Any = if (r.dev.caps[c]?.value is String) n.toString() else n
         patch(r.dev.id, c, v)
         hyDo("Intensiteit") { homey.setCapability(r.dev.id, c, v) }
+    }
+
+    // ---------------------------------------------------------------- energie (HomeWizard P1 via Homey)
+    /** Meterstanden; [today]/[yesterday]/[week] rekent Kijk zelf uit met de stand aan het begin van elke dag. */
+    data class Energy(val watt: Double?, val imp: Double?, val exp: Double?, val gas: Double?,
+                      val today: DoubleArray?, val yesterday: DoubleArray?, val week: DoubleArray?, val weekFull: Boolean, val spark: List<Double>)
+    private fun HDevice.capSum(vararg ids: String): Double? = ids.mapNotNull { num(it) }.takeIf { it.isNotEmpty() }?.sum()
+    private fun meterPower() = hyDevices.firstOrNull { d -> d.num("measure_power") != null &&
+        (d.caps.containsKey("meter_power") || d.caps.keys.any { it.startsWith("meter_power.consumed") }) &&
+        ("p1" in d.name.lowercase() || "homewizard" in d.name.lowercase() || "meter" in d.name.lowercase() || d.caps.keys.any { it.startsWith("meter_power.consumed") }) }
+        ?: hyDevices.firstOrNull { d -> d.num("measure_power") != null && d.caps.keys.any { it.startsWith("meter_power.consumed") } }
+    private fun meterGas() = hyDevices.firstOrNull { it.num("meter_gas") != null }
+    private fun readings(): DoubleArray? {
+        val p = meterPower() ?: return null
+        val imp = p.capSum("meter_power.consumed.t1", "meter_power.consumed.t2") ?: p.num("meter_power") ?: return null
+        val exp = p.capSum("meter_power.produced.t1", "meter_power.produced.t2") ?: p.num("meter_power.returned") ?: 0.0
+        val gas = meterGas()?.num("meter_gas") ?: Double.NaN
+        return doubleArrayOf(imp, exp, gas)
+    }
+    private val sparkW = ArrayDeque<Pair<Long, Double>>()
+    private fun dayKey(t: Long) = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(t))
+    private fun snapshots(): org.json.JSONObject = runCatching { org.json.JSONObject(devicePrefs.getString("energySnap", "{}")!!) }.getOrDefault(org.json.JSONObject())
+    /** Eerste stand van elke dag bewaren (laatste 15 dagen) + vermogen voor het lijntje (laatste uur). */
+    private fun energyRecord() {
+        val r = readings() ?: return
+        val t = System.currentTimeMillis()
+        meterPower()?.num("measure_power")?.let { w -> synchronized(sparkW) { sparkW.addLast(t to w); while (sparkW.isNotEmpty() && t - sparkW.first().first > 3_600_000L) sparkW.removeFirst() } }
+        val o = snapshots(); val k = dayKey(t)
+        if (!o.has(k)) {
+            o.put(k, org.json.JSONArray(r.map { if (it.isNaN()) org.json.JSONObject.NULL else it }))
+            val keys = o.keys().asSequence().toList().sorted()
+            keys.dropLast(15).forEach { o.remove(it) }
+            devicePrefs.edit().putString("energySnap", o.toString()).apply()
+        }
+    }
+    val hyEnergy: Energy? get() {
+        val p = meterPower() ?: return null
+        val r = readings() ?: return null
+        val o = snapshots()
+        fun snap(daysAgo: Int): DoubleArray? = o.optJSONArray(dayKey(now - daysAgo * 86_400_000L))?.let { a -> DoubleArray(3) { i -> a.optDouble(i, Double.NaN) } }
+        fun diff(a: DoubleArray, b: DoubleArray) = DoubleArray(3) { i -> (a[i] - b[i]).coerceAtLeast(0.0) }
+        val s0 = snap(0); val s1 = snap(1)
+        // week = sinds maandag
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = now }
+        val sinceMon = (cal.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7
+        val weekBase = (sinceMon downTo 0).firstNotNullOfOrNull { snap(it)?.let { s -> it to s } }
+        val spark = synchronized(sparkW) { sparkW.map { it.second } }
+        return Energy(p.num("measure_power"), r[0], r[1], r[2].takeIf { !it.isNaN() },
+            s0?.let { diff(r, it) }, if (s0 != null && s1 != null) diff(s0, s1) else null,
+            weekBase?.let { diff(r, it.second) }, weekBase?.first == sinceMon, spark)
     }
 
     fun hyChoice(slot: String) = store.homey(slot)
