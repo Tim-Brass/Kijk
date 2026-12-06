@@ -3,6 +3,7 @@ package nl.kijk.tv.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,81 +87,83 @@ private fun OpponentBadge(name: String, size: androidx.compose.ui.unit.Dp) {
     }
 }
 
-/** Compacte tegel per team: eerstvolgende wedstrijd, aanvang groot, thuis/uit, countdown, afgelasting. */
+/** Eén tegel voor alle gevolgde teams (artwork van Tim met EMK-logo): per team de eerstvolgende wedstrijd. */
 @Composable
-fun YouthCard(vm: AppViewModel, team: String, modifier: Modifier, onClick: () -> Unit) {
-    val m = vm.youthNext(team)
+fun YouthCard(vm: AppViewModel, teams: List<String>, modifier: Modifier, onClick: () -> Unit) {
     val now = vm.now
+    val sh = androidx.compose.ui.graphics.Shadow(Color(0xF2000000), androidx.compose.ui.geometry.Offset(0f, 2f), 10f)
     FocusCard(onClick = onClick, modifier = modifier.height(186.dp), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = EmkYellow) { _ ->
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF1C1A10), Color(0xFF101114), Color(0xFF0B0C10)))))
-        Box(Modifier.fillMaxWidth().height(4.dp).background(Brush.horizontalGradient(listOf(EmkYellow, Color.Black, EmkYellow, Color.Black, EmkYellow))))
-        Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 9.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                EmkBadge(26.dp)
-                Spacer(Modifier.width(8.dp))
-                Label(shortTeam(team), Modifier.weight(1f), size = 16.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
-                if (m != null) Label(if (m.ourHome) "Thuis" else "Uit", Modifier.background(if (m.ourHome) EmkYellow else Color(0xFF2A2E38), RoundedCornerShape(50))
-                    .padding(horizontal = 9.dp, vertical = 1.dp), size = 12.sp, weight = Kijk.Semibold, color = if (m.ourHome) Color.Black else Color.White)
-            }
-            if (m == null) {
-                Spacer(Modifier.weight(1f))
-                Label("Nog geen wedstrijd gepland", Modifier.align(Alignment.CenterHorizontally), size = 15.sp, color = Color(0xFFD1D1D6))
-                Spacer(Modifier.weight(1f))
-            } else {
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OpponentBadge(m.opponent, 30.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f)) {
-                        Label("tegen", size = 11.sp, color = GreyJ)
-                        Label(m.opponent, size = 14.sp, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
+        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.jeugd_emk), null, Modifier.fillMaxSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.Center)
+        Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 110.dp, top = 10.dp, bottom = 8.dp)) {   // rechts: logo uit de afbeelding vrij
+            ShadowText("Jeugdvoetbal", 13.sp, Kijk.Semibold, EmkYellow, sh)
+            teams.take(3).forEach { team ->
+                val m = vm.youthNext(team)
+                Column(Modifier.padding(top = 6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ShadowText(shortTeam(team), 14.sp, Kijk.Bold, Color.White, sh)
+                        if (m != null) {
+                            Spacer(Modifier.width(6.dp))
+                            ShadowText((if (m.ourHome) "thuis" else "uit") + " tegen " + m.opponent, 12.sp, null, Color(0xFFE5E5EA), sh, Modifier.weight(1f, fill = false))
+                        }
+                    }
+                    if (m == null) ShadowText("Nog geen wedstrijd gepland", 13.sp, null, Color(0xFFD1D1D6), sh)
+                    else Row(verticalAlignment = Alignment.Bottom) {
+                        ShadowText(hm(m.start), 22.sp, Kijk.Bold, if (m.cancelled) GreyJ else Color.White, sh)
+                        Spacer(Modifier.width(8.dp))
+                        val (txt, col) = when {
+                            m.cancelled -> "Afgelast" to Color(0xFFFF453A)
+                            m.prevTime != null -> "${dayLabel(m.start, now)} · was ${m.prevTime}" to Color(0xFFFF9F0A)
+                            else -> "${dayLabel(m.start, now)} · ${countdownJ(m.start, now)}" to Color(0xFFE5E5EA)
+                        }
+                        ShadowText(txt, 12.sp, null, col, sh, Modifier.padding(bottom = 4.dp))
                     }
                 }
-                Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
-                    Label(hm(m.start), size = 32.sp, weight = Kijk.Bold, color = if (m.cancelled) GreyJ else Color.White)
-                    Spacer(Modifier.width(10.dp))
-                    Label(dayLabel(m.start, now), Modifier.padding(bottom = 6.dp), size = 13.sp, color = Color(0xFFD1D1D6), maxLines = 1)
-                }
-                Spacer(Modifier.weight(1f))
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
-            val (txt, col) = when {
-                m == null -> (vm.youth?.error?.let { "Laatst bijgewerkt " + (vm.youth?.synced?.takeIf { it > 0 }?.let { s -> hm(s) } ?: "–") } ?: "") to GreyJ
-                m.cancelled -> "Afgelast" to Color(0xFFFF453A)
-                m.prevTime != null -> "Nieuwe aanvangstijd (was ${m.prevTime}) · ${countdownJ(m.start, now)}" to Color(0xFFFF9F0A)
-                else -> countdownJ(m.start, now).replaceFirstChar { it.uppercase() } to EmkYellow
+            Spacer(Modifier.weight(1f))
+            vm.youth?.takeIf { it.error != null }?.let { y ->
+                ShadowText("Laatst bijgewerkt " + (y.synced.takeIf { it > 0 }?.let { hm(it) } ?: "–"), 11.sp, null, GreyJ, sh)
             }
-            Label(txt, Modifier.padding(top = 5.dp), size = 12.sp, color = col, maxLines = 1)
         }
     }
 }
 
+@Composable
+private fun ShadowText(t: String, size: androidx.compose.ui.unit.TextUnit, weight: androidx.compose.ui.text.font.FontWeight?, color: Color,
+                       sh: androidx.compose.ui.graphics.Shadow, modifier: Modifier = Modifier) =
+    androidx.tv.material3.Text(t, modifier, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        style = androidx.compose.ui.text.TextStyle(fontSize = size, fontWeight = weight, color = color, shadow = sh))
+
 /** Detailvenster (OK op een tegel): komende wedstrijden, laatste uitslag en synchronisatie. */
 @Composable
-fun YouthDetail(vm: AppViewModel, team: String, onClose: () -> Unit) {
+fun YouthDetail(vm: AppViewModel, teams: List<String>, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
         val now = vm.now
-        val up = vm.youthUpcoming(team, 5)
-        val last = vm.youthLast(team)
         val st = vm.youth
         Box(Modifier.fillMaxSize().background(Color(0xB3000000)).focusRequester(first).focusable(), contentAlignment = Alignment.Center) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth(0.72f).background(Color(0xF2121218), RoundedCornerShape(24.dp))
+            Column(Modifier.widthIn(max = 820.dp).fillMaxWidth(0.78f).verticalScroll(androidx.compose.foundation.rememberScrollState()).background(Color(0xF2121218), RoundedCornerShape(24.dp))
                 .border(1.dp, EmkYellow.copy(alpha = 0.6f), RoundedCornerShape(24.dp)).padding(horizontal = 26.dp, vertical = 22.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     EmkBadge(40.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Label(team, size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
+                        Label("Jeugdvoetbal", size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
                         Label("Programma van de clubwebsite", size = 12.sp, color = GreyJ)
                     }
                     Label("Terug = sluiten", size = 12.sp, color = GreyJ)
                 }
-                if (up.isEmpty()) Label("Nog geen wedstrijd gepland", Modifier.padding(top = 18.dp), size = Kijk.Body, color = Color(0xFFD1D1D6))
-                up.forEachIndexed { i, m -> MatchLine(m, now, highlight = i == 0) }
-                last?.let { l ->
-                    Label("Laatst gespeeld", Modifier.padding(top = 16.dp, bottom = 4.dp), size = 12.sp, weight = Kijk.Semibold, color = GreyJ)
-                    Label("${dayLabel(l.start, now)} · ${l.home} – ${l.away}" + (l.result?.let { "  ·  $it" } ?: ""), size = Kijk.Body, color = Color(0xFFD1D1D6), maxLines = 1)
+                teams.forEach { team ->
+                    val up = vm.youthUpcoming(team, 3)
+                    val last = vm.youthLast(team)
+                    Label(team, Modifier.padding(top = 16.dp), size = Kijk.Headline, weight = Kijk.Bold, color = EmkYellow)
+                    if (up.isEmpty()) Label("Nog geen wedstrijd gepland", Modifier.padding(top = 6.dp), size = Kijk.Body, color = Color(0xFFD1D1D6))
+                    up.forEachIndexed { i, m -> MatchLine(m, now, highlight = i == 0) }
+                    last?.let { l ->
+                        Label("Laatst gespeeld: ${dayLabel(l.start, now)} · ${l.home} – ${l.away}" + (l.result?.let { "  ·  $it" } ?: ""),
+                            Modifier.padding(top = 6.dp, start = 12.dp), size = 12.sp, color = GreyJ, maxLines = 1)
+                    }
                 }
                 val sync = st?.synced?.takeIf { it > 0 }?.let { s -> "Bijgewerkt ${dayLabel(s, now).lowercase(Locale("nl"))} om ${hm(s)}" } ?: "Nog niet bijgewerkt"
                 Label(sync + (st?.error?.let { "  ·  $it" } ?: ""), Modifier.padding(top = 16.dp), size = 12.sp,
@@ -172,7 +175,7 @@ fun YouthDetail(vm: AppViewModel, team: String, onClose: () -> Unit) {
 
 @Composable
 private fun MatchLine(m: YouthMatch, now: Long, highlight: Boolean) {
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp)
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp)
         .background(if (highlight) Color(0x1AFFD100) else Color.Transparent, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(150.dp)) {

@@ -101,7 +101,8 @@ class Jeugd(private val dir: File) {
             if (dm != null) { day = resolveDate(dm.groupValues[2].toInt(), MONTHS.indexOf(dm.groupValues[3]), dm.groupValues[4].trim().toIntOrNull(), now); continue }
             if (cells.size < 5) continue
             val tm = TIME.matchEntire(cells[0]) ?: continue   // kopregel (Aanvang …) of iets anders
-            val id = cells[1].filter { it.isDigit() }.ifEmpty { continue }
+            val id = cells[1].filter { it.isDigit() }
+            if (id.isEmpty()) continue
             val d = day ?: continue
             val c = Calendar.getInstance(tz).apply {
                 clear(); set(d[0], d[1], d[2], tm.groupValues[1].toInt(), tm.groupValues[2].toInt(), 0)

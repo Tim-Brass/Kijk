@@ -168,11 +168,11 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
             }
             val youthTeams = vm.youthTeams
             if (youthTeams.isNotEmpty()) item(key = "jeugd") {
-                var open by remember { mutableStateOf<String?>(null) }
+                var open by remember { mutableStateOf(false) }
                 HomeRow("Jeugdvoetbal") {
-                    items(youthTeams, key = { "jeugd:$it" }) { t -> YouthCard(vm, t, Modifier.width(300.dp)) { open = t } }
+                    item(key = "jeugd") { YouthCard(vm, youthTeams, Modifier.width(440.dp)) { open = true } }
                 }
-                open?.let { t -> YouthDetail(vm, t) { open = null } }
+                if (open) YouthDetail(vm, youthTeams) { open = false }
             }
             if (vm.homeyReady) item(key = "huis") { HuisRow(vm, nav) }
             if (newest.isNotEmpty()) item(key = "newest") {
