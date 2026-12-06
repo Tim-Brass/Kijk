@@ -1405,6 +1405,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 hyDevices = homey.devices()
                 hyError = null
                 runCatching { energyRecord() }
+                if (System.currentTimeMillis() - insAt > 5 * MINUTE) runCatching { energyInsights() }
                 // deurbelbeeld niet elke minuut (Ring maakt dan steeds een opname): bij openen, na aanbellen/OK, en eens per 10 min
                 if (force || meta || hySnap == null || System.currentTimeMillis() - (hySnap?.second ?: 0L) > 10 * MINUTE) fetchBellImage()
             } catch (e: Exception) { hyError = e.message ?: e.javaClass.simpleName }
@@ -1518,6 +1519,43 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             devicePrefs.edit().putString("energySnap", o.toString()).apply()
         }
     }
+    /** Dagtotalen uit Homey Insights (vandaag, gisteren, week, lijntje laatste uur); hooguit om de 5 min opgehaald. */
+    private class Ins(val today: DoubleArray, val yesterday: DoubleArray?, val week: DoubleArray?, val spark: List<Double>)
+    private var ins by mutableStateOf<Ins?>(null)
+    var insError by mutableStateOf<String?>(null); private set
+    private var insAt = 0L
+    private fun energyInsights() {
+        insAt = System.currentTimeMillis()
+        val p = meterPower() ?: return
+        val g = meterGas()
+        val impCaps = listOf("meter_power.consumed.t1", "meter_power.consumed.t2").filter { p.caps.containsKey(it) }.ifEmpty { listOf("meter_power") }
+        val expCaps = listOf("meter_power.produced.t1", "meter_power.produced.t2").filter { p.caps.containsKey(it) }
+            .ifEmpty { listOf("meter_power.returned").filter { p.caps.containsKey(it) } }
+        try {
+            fun series(dev: String, caps: List<String>, res: String) = caps.map { homey.insights(dev, it, res) }
+            fun firstSum(s: List<List<Pair<Long, Double>>>) = s.mapNotNull { it.firstOrNull()?.second }.takeIf { it.size == s.size && s.isNotEmpty() }?.sum()
+            fun lastSum(s: List<List<Pair<Long, Double>>>) = s.mapNotNull { it.lastOrNull()?.second }.takeIf { it.size == s.size && s.isNotEmpty() }?.sum()
+            val cur = readings() ?: return
+            fun startOf(res: String): DoubleArray? {
+                val i = firstSum(series(p.id, impCaps, res)) ?: return null
+                val e = if (expCaps.isEmpty()) 0.0 else firstSum(series(p.id, expCaps, res)) ?: 0.0
+                val gs = g?.let { firstSum(series(it.id, listOf("meter_gas"), res)) } ?: Double.NaN
+                return doubleArrayOf(i, e, gs)
+            }
+            fun diff(a: DoubleArray, b: DoubleArray) = DoubleArray(3) { k -> (a[k] - b[k]).coerceAtLeast(0.0) }
+            val t0 = startOf("today") ?: return
+            val y0 = runCatching { startOf("yesterday") }.getOrNull()
+            val w0 = runCatching { startOf("thisWeek") }.getOrNull()
+            val spark = runCatching { homey.insights(p.id, "measure_power", "lastHour").map { it.second } }.getOrDefault(emptyList())
+            ins = Ins(diff(cur, t0), y0?.let { diff(t0, it) }, w0?.let { diff(cur, it) }, spark)
+            insError = null
+        } catch (e: Exception) {
+            val m = e.message.orEmpty()
+            insError = if ("403" in m || "401" in m || "Missing Scopes" in m || "scope" in m.lowercase())
+                "Homey-sleutel mag Insights niet lezen (recht ‘Insights lezen’ aanzetten)" else "Insights niet bereikbaar"
+        }
+    }
+
     val hyEnergy: Energy? get() {
         val p = meterPower() ?: return null
         val r = readings() ?: return null
@@ -1530,6 +1568,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val sinceMon = (cal.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7
         val weekBase = (sinceMon downTo 0).firstNotNullOfOrNull { snap(it)?.let { s -> it to s } }
         val spark = synchronized(sparkW) { sparkW.map { it.second } }
+        ins?.let { i ->   // Homey Insights: klopt meteen en is op beide tv's gelijk
+            return Energy(p.num("measure_power"), r[0], r[1], r[2].takeIf { !it.isNaN() }, i.today, i.yesterday, i.week, i.week != null,
+                i.spark.takeIf { it.size >= 3 } ?: spark)
+        }
         return Energy(p.num("measure_power"), r[0], r[1], r[2].takeIf { !it.isNaN() },
             s0?.let { diff(r, it) }, if (s0 != null && s1 != null) diff(s0, s1) else null,
             weekBase?.let { diff(r, it.second) }, weekBase?.first == sinceMon, spark)

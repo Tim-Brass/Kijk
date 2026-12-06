@@ -195,6 +195,31 @@ class Homey(
     }
 
     /** Instellingen van een app (bv. de ophaaldagen van "Afval Herinnering 2.0"). */
+    /**
+     * Insights-reeks van een apparaatcapability voor een periode ("today", "yesterday", "thisWeek", "lastHour", …).
+     * Twee schrijfwijzen van het log-adres (oudere en nieuwere Homey-versies).
+     */
+    fun insights(deviceId: String, cap: String, resolution: String): List<Pair<Long, Double>> {
+        fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
+        val paths = listOf("/api/manager/insights/log/${enc("homey:device:$deviceId")}/${enc(cap)}/entry?resolution=$resolution",
+            "/api/manager/insights/log/${enc("homey:device:$deviceId:$cap")}/entry?resolution=$resolution")
+        var last: Exception? = null
+        for (p in paths) {
+            try {
+                val o = JSONObject(call("GET", p))
+                val arr = o.optJSONArray("values") ?: continue
+                val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+                return (0 until arr.length()).mapNotNull { i ->
+                    val e = arr.optJSONObject(i) ?: return@mapNotNull null
+                    if (e.isNull("v")) return@mapNotNull null
+                    val t = runCatching { iso.parse(e.optString("t").take(19))!!.time }.getOrDefault(0L)
+                    t to e.optDouble("v")
+                }.filter { !it.second.isNaN() }
+            } catch (e: Exception) { last = e }
+        }
+        throw last ?: java.io.IOException("Geen Insights-gegevens")
+    }
+
     fun appSettings(appId: String): JSONObject? = runCatching { JSONObject(call("GET", "/api/manager/apps/app/$appId/setting/")) }
         .onFailure { ImageLog.add("Homey app-instellingen $appId: ${it.message}") }.getOrNull()
 

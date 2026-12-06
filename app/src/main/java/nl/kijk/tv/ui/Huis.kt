@@ -1095,4 +1095,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.energyPanel(vm: AppVi
     row("week", "Deze week", e.week, if (e.week != null && !e.weekFull) "sinds de eerste meting deze week" else null)
     e.imp?.let { i -> item(key = "stand") { PanelRow("Meterstand stroom", "${nl1(i)} kWh") { } } }
     e.gas?.let { g -> item(key = "gas") { PanelRow("Meterstand gas", "${nl1(g, 2)} m³") { } } }
+    item(key = "bron") { PanelRow("Bron", if (vm.insError == null) "Homey Insights" else "eigen telling van deze tv",
+        valueColor = GreyH, sub = vm.insError) { } }
 }
