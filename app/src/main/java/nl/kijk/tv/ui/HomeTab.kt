@@ -116,8 +116,12 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
         // ---- rijen
         // zacht verloop aan boven- en onderrand zodra er iets onder het welkomstblok of de lichtkrant verdwijnt
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        // geselecteerde rij (en kaart) altijd minstens 34dp van de rand houden, dus nooit in het verloop naar de lichtkrant
+        val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { 34.dp.toPx() }
+        val keepClear = remember(edgePx) { KeepClearSpec(edgePx) }
+        Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides keepClear) {
         LazyColumn(
-            Modifier.weight(1f)
+            Modifier.fillMaxSize()
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
@@ -177,6 +181,7 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
                     Modifier.padding(12.dp), color = Kijk.Secondary)
             }
         }
+        } }
     }
 }
 
@@ -840,5 +845,19 @@ private fun TeamBadge(name: String, logo: String?, modifier: Modifier) {
             LogoOr(logo, Modifier.fillMaxSize()) { Box(Modifier.size(36.dp).background(Color(0x22FFFFFF), RoundedCornerShape(50))) }
         }
         Label(name, Modifier.padding(top = 3.dp), size = 13.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
+    }
+}
+
+
+/** Scrollt zo weinig mogelijk, maar houdt het geselecteerde element [edge] px van de randen (buiten het verloop). */
+private class KeepClearSpec(private val edge: Float) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val end = offset + size
+        return when {
+            size > containerSize - 2 * edge -> offset - edge
+            offset < edge -> offset - edge
+            end > containerSize - edge -> end - (containerSize - edge)
+            else -> 0f
+        }
     }
 }
