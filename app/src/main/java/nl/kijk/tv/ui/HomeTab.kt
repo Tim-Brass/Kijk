@@ -118,7 +118,7 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         // geselecteerde rij (en kaart) altijd minstens 34dp van de rand houden, dus nooit in het verloop naar de lichtkrant
         val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { 34.dp.toPx() }
-        val keepClear = remember(edgePx) { KeepClearSpec(edgePx) }
+        val keepClear = remember(edgePx) { PivotBottomSpec(edgePx) }
         Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides keepClear) {
         LazyColumn(
             Modifier.fillMaxSize()
@@ -200,6 +200,10 @@ private fun HomeRow(title: String, center: Boolean = false, content: androidx.co
         Label(title, Modifier.padding(start = 12.dp, bottom = 0.dp), size = Kijk.Body, weight = Kijk.Semibold, color = Color(0xFFD1D1D6))
         // zacht verloop links/rechts zodra er kaarten buiten beeld schuiven (net als boven/onder)
         val st = androidx.compose.foundation.lazy.rememberLazyListState()
+        // opzij: zo weinig mogelijk schuiven, maar de kaart buiten het zijverloop houden
+        val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { 34.dp.toPx() }
+        val side = remember(edgePx) { KeepClearSpec(edgePx) }
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides side) {
         LazyRow(
             Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
                 drawContent()
@@ -211,6 +215,7 @@ private fun HomeRow(title: String, center: Boolean = false, content: androidx.co
             },
             state = st, horizontalArrangement = if (center) Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp), content = content,
         )
+        }
     }
 }
 
@@ -860,4 +865,11 @@ private class KeepClearSpec(private val edge: Float) : androidx.compose.foundati
             else -> 0f
         }
     }
+}
+
+/** Op en neer: de geselecteerde rij staat altijd op dezelfde plek, met de onderkant [edge] px boven de lichtkrant
+ *  (zoals bij naar beneden gaan), ook als je weer omhoog gaat. Bovenaan de lijst kan dat niet verder en stopt hij. */
+private class PivotBottomSpec(private val edge: Float) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
+        if (size > containerSize - 2 * edge) offset - edge else offset + size - (containerSize - edge)
 }
