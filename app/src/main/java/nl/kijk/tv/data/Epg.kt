@@ -337,21 +337,33 @@ class EpgRepository(ctx: Context) {
         }
 
         /** XMLTV-tijd: "20261110200000 +0100" */
+        /**
+         * XMLTV-tijd ("20261207173000 +0100") → epoch-ms. Zonder Calendar of substrings: puur rekenen op de cijfers,
+         * want dit gebeurt twee keer per programma (honderdduizenden keren per gids).
+         */
         fun parseTime(s: String?): Long? {
             if (s == null || s.length < 12) return null
-            return try {
-                val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")); cal.clear()
-                cal.set(s.substring(0, 4).toInt(), s.substring(4, 6).toInt() - 1, s.substring(6, 8).toInt(),
-                    s.substring(8, 10).toInt(), s.substring(10, 12).toInt(),
-                    if (s.length >= 14 && s[12].isDigit()) s.substring(12, 14).toInt() else 0)
-                var t = cal.timeInMillis
-                val tz = s.substring(minOf(14, s.length)).trim()
-                if (tz.length >= 5 && (tz[0] == '+' || tz[0] == '-')) {
-                    val off = (tz.substring(1, 3).toInt() * 60 + tz.substring(3, 5).toInt()) * MINUTE
-                    t = if (tz[0] == '+') t - off else t + off
-                }
-                t
-            } catch (_: Exception) { null }
+            fun d(i: Int): Int { val c = s[i]; return if (c in '0'..'9') c - '0' else -1 }
+            fun n(i: Int, len: Int): Int { var v = 0; for (k in i until i + len) { val x = d(k); if (x < 0) return -1; v = v * 10 + x }; return v }
+            val y = n(0, 4); val mo = n(4, 2); val da = n(6, 2); val h = n(8, 2); val mi = n(10, 2)
+            if (y < 0 || mo !in 1..12 || da !in 1..31 || h < 0 || mi < 0) return null
+            val sec = if (s.length >= 14 && d(12) >= 0 && d(13) >= 0) n(12, 2) else 0
+            // dagen sinds 1970-01-01 (algoritme van Howard Hinnant, proleptisch Gregoriaans)
+            val yy = if (mo <= 2) y - 1 else y
+            val era = (if (yy >= 0) yy else yy - 399) / 400
+            val yoe = yy - era * 400
+            val doy = (153 * (mo + (if (mo > 2) -3 else 9)) + 2) / 5 + da - 1
+            val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+            val days = era * 146097L + doe - 719468L
+            var t = ((days * 24 + h) * 60 + mi) * 60_000L + sec * 1000L
+            // tijdzone: eerste '+' of '-' na de tijd
+            var k = 14.coerceAtMost(s.length)
+            while (k < s.length && s[k] == ' ') k++
+            if (k + 4 < s.length && (s[k] == '+' || s[k] == '-')) {
+                val oh = n(k + 1, 2); val om = n(k + 3, 2)
+                if (oh >= 0 && om >= 0) { val off = (oh * 60 + om) * MINUTE; t = if (s[k] == '+') t - off else t + off }
+            }
+            return t
         }
     }
 }
