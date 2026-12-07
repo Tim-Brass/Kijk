@@ -50,6 +50,10 @@ class EpgRepository(ctx: Context) {
         var withIcon = 0; var hasIcon = false; var iconHost: String? = null
         db.beginTransaction()
         try {
+            // zoekindexen pas aan het einde in één keer opbouwen: per programma bijwerken is op tragere tv's veel duurder
+            // (binnen de transactie: lukt het niet, dan blijven de oude gids en indexen gewoon staan)
+            db.execSQL("DROP INDEX IF EXISTS prog_cid")
+            db.execSQL("DROP INDEX IF EXISTS prog_stop")
             listOf("prog", "chan", "disp").forEach { db.delete(it, null, null) }
             val insProg = db.compileStatement("INSERT INTO prog (cid, start, stop, title, descr, cat) VALUES (?, ?, ?, ?, ?, ?)")
             val insChan = db.compileStatement("INSERT INTO chan (cid, name) VALUES (?, ?)")
@@ -119,6 +123,9 @@ class EpgRepository(ctx: Context) {
                     }
                 }
             }
+            progress("Gids: zoekindex opbouwen", -1, -1)
+            db.execSQL("CREATE INDEX IF NOT EXISTS prog_cid ON prog (cid, start)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS prog_stop ON prog (stop)")
             db.execSQL("INSERT OR REPLACE INTO meta (k, v) VALUES ('updated', ?)", arrayOf(now.toString()))
             db.execSQL("INSERT OR REPLACE INTO meta (k, v) VALUES ('built', ?)", arrayOf(now.toString()))
             db.execSQL("INSERT OR REPLACE INTO meta (k, v) VALUES ('icons', ?)", arrayOf("$withIcon|$count|${iconHost.orEmpty()}"))

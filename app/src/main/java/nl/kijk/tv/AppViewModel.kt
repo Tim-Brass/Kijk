@@ -465,7 +465,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 epg.refresh(urls) { msg, d, t ->
                     if (msg != null && msg.trimEnd('…') != label) {
                         label = msg.trimEnd('…')
-                        timeStep(label.lowercase().let { if ("download" in it) "gids downloaden" else if ("verwerk" in it || "opbouw" in it || "inlez" in it) "gids verwerken" else it })
+                        timeStep(label.lowercase().let { if ("download" in it) "gids downloaden" else if ("zoekindex" in it) "zoekindex" else if ("verwerk" in it || "inlez" in it) "gids verwerken" else it })
                     }
                     progress = if (d >= 0) LoadProgress(label, d, t) else LoadProgress(label, progress?.done ?: 0, progress?.total ?: 0)
                     step(3) { it.copy(state = 1, note = label, done = if (d >= 0) d else it.done, total = if (d >= 0) t else it.total) }
