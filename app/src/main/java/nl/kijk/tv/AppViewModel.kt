@@ -1404,8 +1404,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 hyVars = runCatching { homey.variables() }.getOrDefault(hyVars)
                 hyDevices = homey.devices()
                 hyError = null
-                runCatching { energyRecord() }
-                if (System.currentTimeMillis() - insAt > 5 * MINUTE) runCatching { energyInsights() }
                 // deurbelbeeld niet elke minuut (Ring maakt dan steeds een opname): bij openen, na aanbellen/OK, en eens per 10 min
                 if (force || meta || hySnap == null || System.currentTimeMillis() - (hySnap?.second ?: 0L) > 10 * MINUTE) fetchBellImage()
             } catch (e: Exception) { hyError = e.message ?: e.javaClass.simpleName }

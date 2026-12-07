@@ -1044,7 +1044,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.ritualsPanel(vm: AppV
 
 private val EnergyC = Color(0xFFFFB03C)
 private val GasC = Color(0xFF5AA9FF)
-private fun nl1(v: Double, dec: Int = 1) = String.format(java.util.Locale("nl", "NL"), "%.${dec}f", v)
+private fun nl1(v: Double, dec: Int = 1) = String.format(java.util.Locale("nl", "NL"), "%,.${dec}f", v)   // 18.342,7
 
 /** Energie (HomeWizard via Homey): vermogen nu met lijntje van het afgelopen uur, stroom en gas vandaag. */
 @Composable
@@ -1058,26 +1058,14 @@ private fun EnergyCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit
             contentScale = ContentScale.Crop, alignment = Alignment.Center)
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) {
             Spacer(Modifier.weight(1f))
-            if (e.spark.size >= 3) androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(18.dp)) {
-                val mx = e.spark.max().coerceAtLeast(1.0); val mn = e.spark.min()
-                val span = (mx - mn).coerceAtLeast(1.0)
-                val path = androidx.compose.ui.graphics.Path()
-                e.spark.forEachIndexed { i, v ->
-                    val x = i * size.width / (e.spark.size - 1); val y = size.height - ((v - mn) / span * size.height).toFloat()
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                drawPath(path, EnergyC, style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx()))
-            }
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.Bottom) {
                 val w = e.watt ?: 0.0
                 androidx.tv.material3.Text(if (w >= 1000) nl1(w / 1000, 2) else nl1(w, 0), style = st(26.sp, Color.White, Kijk.Bold))
                 Spacer(Modifier.width(4.dp))
                 androidx.tv.material3.Text(if (w >= 1000) "kW nu" else "W nu", Modifier.padding(bottom = 4.dp), style = st(12.sp, Color(0xFFE5E5EA)))
             }
-            e.today?.let { t ->
-                androidx.tv.material3.Text("Stroom vandaag  ${nl1(t[0])} kWh", maxLines = 1, style = st(11.sp, EnergyC))
-                if (!t[2].isNaN()) androidx.tv.material3.Text("Gas vandaag  ${nl1(t[2], 2)} m³", maxLines = 1, style = st(11.sp, GasC))
-            } ?: androidx.tv.material3.Text("Vandaag: telt vanaf nu", style = st(11.sp, GreyH))
+            e.imp?.let { androidx.tv.material3.Text("Stroom  ${nl1(it)} kWh", maxLines = 1, style = st(11.sp, EnergyC)) }
+            e.gas?.let { androidx.tv.material3.Text("Gas  ${nl1(it, 2)} m³", maxLines = 1, style = st(11.sp, GasC)) }
         }
     }
 }
@@ -1086,15 +1074,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.energyPanel(vm: AppVi
     val e = vm.hyEnergy ?: return
     val w = e.watt ?: 0.0
     item(key = "nu") { PanelRow("Nu", if (w >= 1000) "${nl1(w / 1000, 2)} kW" else "${nl1(w, 0)} W", Modifier.focusRequester(first), EnergyC) { } }
-    fun row(key: String, label: String, v: DoubleArray?, extra: String? = null) = item(key = key) {
-        PanelRow(label, v?.let { a -> "${nl1(a[0])} kWh" + (if (!a[2].isNaN()) " · ${nl1(a[2], 2)} m³" else "") } ?: "nog niet bekend",
-            valueColor = Color.White, sub = listOfNotNull(v?.takeIf { it[1] > 0.05 }?.let { "teruggeleverd ${nl1(it[1])} kWh" }, extra).joinToString(" · ").ifEmpty { null }) { }
-    }
-    row("vandaag", "Vandaag", e.today, if (e.today == null) "telt vanaf de eerste meting vandaag" else null)
-    row("gisteren", "Gisteren", e.yesterday, if (e.yesterday == null) "bekend na de eerste volledige dag" else null)
-    row("week", "Deze week", e.week, if (e.week != null && !e.weekFull) "sinds de eerste meting deze week" else null)
-    e.imp?.let { i -> item(key = "stand") { PanelRow("Meterstand stroom", "${nl1(i)} kWh") { } } }
-    e.gas?.let { g -> item(key = "gas") { PanelRow("Meterstand gas", "${nl1(g, 2)} m³") { } } }
-    item(key = "bron") { PanelRow("Bron", if (vm.insError == null) "Homey Insights" else "eigen telling van deze tv",
-        valueColor = GreyH, sub = vm.insError) { } }
+    e.imp?.let { i -> item(key = "stand") { PanelRow("Meterstand stroom", "${nl1(i)} kWh", valueColor = EnergyC) { } } }
+    e.gas?.let { g -> item(key = "gas") { PanelRow("Meterstand gas", "${nl1(g, 2)} m³", valueColor = GasC) { } } }
 }
