@@ -81,6 +81,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val store = Store(app)
     private val epg = EpgRepository(app)
     private val cacheFile = File(app.filesDir, "playlist.m3u")
+    private val binFile = File(app.filesDir, "playlist.bin")
+    /** Playlist inlezen: uit de snelle opslag als het M3U-bestand niet veranderd is, anders ontleden en opslaan. */
+    private fun parsePlaylist(xt: Boolean): Playlist =
+        nl.kijk.tv.data.PlaylistCache.read(binFile, cacheFile, xt)
+            ?: cacheFile.useLines { M3u.parse(it, xt) }.also { nl.kijk.tv.data.PlaylistCache.write(binFile, cacheFile, xt, it) }
     val subs = OpenSubtitles(store, File(app.filesDir, "subs"))
 
     // ---- toestand voor de schermen
@@ -325,7 +330,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             loadLock.withLock {
                 error = null
                 val xt = xtream
-                val download = forcePlaylist || playlistDue(startup)
+                // bij het opstarten met een opgeslagen playlist: meteen starten, vernieuwen gebeurt daarna op de achtergrond
+                val due = forcePlaylist || playlistDue(startup)
+                val background = due && !forcePlaylist && startup && cacheFile.exists()
+                val download = due && !background
                 var downloaded = false
                 val pl: Playlist? = withContext(Dispatchers.IO) {
                     try {
@@ -343,10 +351,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         progress = LoadProgress("Zenders verwerken")
                         timeStep("playlist verwerken")
                         step(1) { it.copy(state = 1) }
-                        cacheFile.useLines { M3u.parse(it, xt != null) }
+                        parsePlaylist(xt != null)
                     } catch (e: Exception) {
                         error = "Playlist laden mislukt: ${e.message ?: e.javaClass.simpleName}"
-                        if (cacheFile.exists()) { error += " (opgeslagen versie gebruikt)"; cacheFile.useLines { M3u.parse(it, xt != null) } } else null
+                        if (cacheFile.exists()) { error += " (opgeslagen versie gebruikt)"; parsePlaylist(xt != null) } else null
                     }
                 }
                 if (pl == null) { progress = null; step(0) { it.copy(state = 4, note = error) }; startupDone = true; return@withLock }
@@ -412,6 +420,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     delay(900)   // even tijd voor het logo om "klaar" te laten zien
                     startupDone = true
                 }
+                if (background) refreshPlaylistInBackground()
             }
         }
     }
@@ -440,6 +449,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             tmp.renameTo(f)
         }
         return m
+    }
+
+    /** Nieuwe playlist downloaden terwijl je al kijkt; daarna ongemerkt overstappen (zelfde laadroute, zonder laadscherm). */
+    private fun refreshPlaylistInBackground() {
+        viewModelScope.launch {
+            delay(5_000)
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val tmp = File(cacheFile.path + ".bg")
+                    Net.open(store.playlistUrl) { _, _ -> }.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                    if (tmp.length() < 100) { tmp.delete(); false } else {
+                        tmp.renameTo(cacheFile); store.playlistUpdated = System.currentTimeMillis(); true
+                    }
+                }.getOrDefault(false)
+            }
+            if (ok) load()   // playlist is nu vers: load() downloadt niet opnieuw, leest het nieuwe bestand in
+        }
     }
 
     private suspend fun refreshEpgLocked() {
