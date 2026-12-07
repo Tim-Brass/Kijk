@@ -92,6 +92,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var status by mutableStateOf<String?>(null); private set
     var error by mutableStateOf<String?>(null); private set
     var epgBusy by mutableStateOf(false); private set
+    /** Playlist of gids wordt geladen/verwerkt: bijzaken (animatie, TMDB, jeugdvoetbal, meldingen) wachten dan even. */
+    val heavyBusy get() = !startupDone || epgBusy || progress != null
+    /** Hoe lang elke stap van de laatste download duurde (zichtbaar in Instellingen). */
+    var loadTimes by mutableStateOf(getApplication<Application>().getSharedPreferences("kijk_device", 0).getString("loadTimes", "").orEmpty()); private set
+    private val stepTimes = LinkedHashMap<String, Long>()
+    private var stepName: String? = null; private var stepAt = 0L
+    private fun timeStep(name: String?) {
+        val t = System.currentTimeMillis()
+        stepName?.let { stepTimes[it] = (stepTimes[it] ?: 0L) + (t - stepAt) }
+        stepName = name; stepAt = t
+        if (name == null && stepTimes.isNotEmpty()) {
+            loadTimes = stepTimes.entries.joinToString(" · ") { (k, v) -> "$k ${"%.1f".format(java.util.Locale("nl"), v / 1000.0)} s" }
+            runCatching { getApplication<Application>().getSharedPreferences("kijk_device", 0).edit().putString("loadTimes", loadTimes).apply() }
+        }
+    }
     var now by mutableLongStateOf(System.currentTimeMillis()); private set
     var favorites by mutableStateOf(store.favorites); private set
     var hidden by mutableStateOf(store.hiddenGroups); private set
@@ -314,7 +329,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 var downloaded = false
                 val pl: Playlist? = withContext(Dispatchers.IO) {
                     try {
+                        stepTimes.clear()
                         if (download) {
+                            timeStep("playlist downloaden")
                             step(0) { it.copy(state = 1, note = "Downloaden") }
                             progress = LoadProgress("Playlist downloaden")
                             val tmp = File(cacheFile.path + ".tmp")
@@ -324,6 +341,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                             step(0) { it.copy(state = 2, note = "Vernieuwd") }
                         } else { progress = LoadProgress("Opgeslagen playlist openen"); step(0) { it.copy(state = 2, note = "Opgeslagen versie van ${Format.dayTime(store.playlistUpdated)}") } }
                         progress = LoadProgress("Zenders verwerken")
+                        timeStep("playlist verwerken")
                         step(1) { it.copy(state = 1) }
                         cacheFile.useLines { M3u.parse(it, xt != null) }
                     } catch (e: Exception) {
@@ -363,8 +381,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 vod = newVod; vodCache.clear(); archCache.evictAll()
                 applyHidden()
                 progress = LoadProgress("Zenders aan de gids koppelen")
+                timeStep("zenders koppelen")
                 epgMatch = try { withContext(Dispatchers.IO) { matchCached(chans, store.epgLinks) } } catch (e: Exception) { status = "Gids koppelen mislukt: ${e.message}"; emptyMap() }
                 prepareVariants()
+                timeStep(null)
                 dataVersion++
                 progress = null
                 refreshNowNext()
@@ -439,10 +459,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         try {
+            stepTimes.clear(); timeStep("gids downloaden")
             withContext(Dispatchers.IO) {
                 var label = "Gids downloaden"
                 epg.refresh(urls) { msg, d, t ->
-                    if (msg != null) label = msg.trimEnd('…')
+                    if (msg != null && msg.trimEnd('…') != label) {
+                        label = msg.trimEnd('…')
+                        timeStep(label.lowercase().let { if ("download" in it) "gids downloaden" else if ("verwerk" in it || "opbouw" in it || "inlez" in it) "gids verwerken" else it })
+                    }
                     progress = if (d >= 0) LoadProgress(label, d, t) else LoadProgress(label, progress?.done ?: 0, progress?.total ?: 0)
                     step(3) { it.copy(state = 1, note = label, done = if (d >= 0) d else it.done, total = if (d >= 0) t else it.total) }
                 }
@@ -458,7 +482,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             status = "Gids bijwerken mislukt: ${e.message ?: e.javaClass.simpleName}"
             step(3) { it.copy(state = 4, note = status) }
         } finally { epgBusy = false; progress = null }
+        timeStep("zenders koppelen")
         epgMatch = withContext(Dispatchers.IO) { matchCached(allChannels, store.epgLinks) }
+        timeStep(null)
         prepareVariants()
         guideProgrammeCache.evictAll()
         refreshNowNext()
@@ -1805,8 +1831,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { while (true) { if (foreground) { pollLiveScore(); checkF1Start() }; delay(60_000) } }
         ambiLoad()
         viewModelScope.launch { youth = withContext(Dispatchers.IO) { jeugd.cached() }
-            while (true) { if (foreground) syncYouth(); delay(10 * 60_000L) } }
-        viewModelScope.launch { delay(8_000); while (true) { if (foreground) checkEmergencies(); delay(5 * 60_000L) } }
+            while (true) { if (foreground && !heavyBusy) syncYouth(); delay(if (heavyBusy) 20_000L else 10 * 60_000L) } }
+        viewModelScope.launch { delay(8_000); while (true) { if (foreground && !heavyBusy) { checkEmergencies(); delay(5 * 60_000L) } else delay(20_000L) } }
         viewModelScope.launch {
             while (true) {
                 delay(30 * 60_000L)

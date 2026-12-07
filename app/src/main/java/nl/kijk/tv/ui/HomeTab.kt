@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import nl.kijk.tv.AppViewModel
 import nl.kijk.tv.Format
@@ -90,7 +91,7 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
     LaunchedEffect(Unit) { while (true) { vm.refreshHome(); delay(5 * 60_000L) } }
     // één frameklok voor alles wat beweegt (alleen gelezen tijdens het tekenen)
     val frame = remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) { while (true) withFrameNanos { frame.longValue = it } }
+    LaunchedEffect(vm.heavyBusy) { if (!vm.heavyBusy) while (true) withFrameNanos { frame.longValue = it } }   // animaties stil tijdens laden
 
     val favs = remember(vm.channels, vm.favorites) { vm.channels.filter { it.key in vm.favorites && !vm.isAdult(it.group) && !vm.isAdult(it.name) } }   // nooit volwassen zenders op Thuis
     val newest = vm.newest   // één keer berekend en bewaard in het ViewModel
@@ -250,7 +251,7 @@ private fun FavChannelCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit) {
         val sources = remember(nice, ch.logo) { listOfNotNull(nice, ch.logo?.takeIf { it.isNotBlank() }).distinct() }
         var src by remember(sources) { mutableIntStateOf(0) }
         var logoOk by remember(sources) { mutableStateOf(false) }
-        sources.getOrNull(src)?.let { logo ->
+        if (!vm.heavyBusy) sources.getOrNull(src)?.let { logo ->
             val ctx = androidx.compose.ui.platform.LocalContext.current
             // geladen: donkere ondergrond, zodat de oude afbeelding niet door doorzichtige randen schemert
             if (logoOk) Box(Modifier.fillMaxSize().background(Color(0xFF12151C)))
@@ -264,7 +265,9 @@ private fun FavChannelCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit) {
         // sfeerbeeld van het live programma (TMDB, exacte titel); pas na een tel in beeld, daarna onthouden
         val title = cur?.title
         var bg by remember(title) { mutableStateOf(title?.let { vm.programBackdropCached(it) }) }
-        LaunchedEffect(title) { if (title != null && bg == null) { delay(1200); bg = vm.programBackdrop(title) } }
+        LaunchedEffect(title) { if (title != null && bg == null) {
+            androidx.compose.runtime.snapshotFlow { vm.heavyBusy }.first { !it }   // pas na het laden van playlist en gids
+            delay(1200); bg = vm.programBackdrop(title) } }
         bg?.let { url ->
             val ctx = androidx.compose.ui.platform.LocalContext.current
             coil.compose.AsyncImage(remember(url) { coil.request.ImageRequest.Builder(ctx).data(url).size(480, 172).crossfade(400).build() }, null,
@@ -533,7 +536,7 @@ fun NewsTicker(vm: AppViewModel) {
     val news = vm.news ?: return
     if (news.headlines.isEmpty()) return
     val frame = remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) { while (true) withFrameNanos { frame.longValue = it } }
+    LaunchedEffect(Unit) { while (true) withFrameNanos { frame.longValue = it } }   // lichtkrant blijft lopen
     val tm = rememberTextMeasurer()
     val style = TextStyle(color = Color(0xFFE5E5EA), fontSize = 14.sp)
     val layouts = remember(news) { news.headlines.map { tm.measure(it, style) } }
