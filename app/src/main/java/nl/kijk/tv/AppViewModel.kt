@@ -589,8 +589,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var groupsFor: Pair<Any?, Any?>? = null
     private var varGroups: Map<String, List<Channel>> = emptyMap()
     private var dupKeys: Map<String, String> = emptyMap()
+    /** Samenvoegen alleen bij dezelfde gids én dezelfde (opgeschoonde) naam: zo blijven bv. SBS 9 en Viaplay TV
+     *  apart als ze aan dezelfde gids hangen, terwijl NPO 1 (4K/HD/…) wel één regel blijft. */
     private fun uncachedDupKey(ch: Channel, match: Map<String, String>) =
-        match[ch.key]?.let { "e:$it" } ?: "n:" + normName(ch.name)
+        match[ch.key]?.let { "e:$it|" + normName(ch.name) } ?: "n:" + normName(ch.name)
 
     /** Bouw de variantenindex vóór het eerste optiemenu, buiten de UI-thread. */
     private suspend fun prepareVariants() {
