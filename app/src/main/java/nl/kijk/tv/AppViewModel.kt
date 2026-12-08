@@ -391,6 +391,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 progress = LoadProgress("Zenders aan de gids koppelen")
                 timeStep("zenders koppelen")
                 epgMatch = try { withContext(Dispatchers.IO) { matchCached(chans, store.epgLinks) } } catch (e: Exception) { status = "Gids koppelen mislukt: ${e.message}"; emptyMap() }
+                timeStep("zenders samenvoegen")
                 prepareVariants()
                 timeStep(null)
                 dataVersion++
@@ -622,16 +623,48 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun prepareVariants() {
         val chans = allChannels
         val matches = epgMatch
-        val (keys, groups) = withContext(Dispatchers.Default) {
-            val keys = chans.associate { it.key to uncachedDupKey(it, matches) }
-            val groups = chans.groupBy { keys.getValue(it.key) }.filterValues { it.size > 1 }
-                .mapValues { (_, v) -> v.sortedWith(compareByDescending<Channel> { quality(it) }.thenBy { it.number }) }
-            keys to groups
+        val (keys, groups) = withContext(Dispatchers.IO) {
+            val f = File(getApplication<Application>().filesDir, "variants.bin")
+            var h = 17L
+            for (c in chans) h = h * 31 + c.key.hashCode() * 7 + c.name.hashCode() + c.number
+            val stamp = "2|${chans.size}|$h|${matches.size}|${matches.hashCode()}"
+            runCatching { readVariants(f, stamp, chans) }.getOrNull() ?: run {
+                val keys = chans.associate { it.key to uncachedDupKey(it, matches) }
+                val groups = chans.groupBy { keys.getValue(it.key) }.filterValues { it.size > 1 }
+                    .mapValues { (_, v) -> v.sortedWith(compareByDescending<Channel> { quality(it) }.thenBy { it.number }) }
+                runCatching { writeVariants(f, stamp, keys, groups) }
+                keys to groups
+            }
         }
         if (chans === allChannels && matches === epgMatch) {
             dupKeys = keys
             varGroups = groups
             groupsFor = chans to matches
+        }
+    }
+
+    /** Samenvoegresultaat bewaren: zolang zenders en gidskoppeling gelijk blijven hoeft dat niet opnieuw berekend te worden. */
+    private fun writeVariants(f: File, stamp: String, keys: Map<String, String>, groups: Map<String, List<Channel>>) {
+        val tmp = File(f.path + ".tmp")
+        java.io.DataOutputStream(java.io.BufferedOutputStream(tmp.outputStream(), 1 shl 16)).use { o ->
+            o.writeUTF(stamp)
+            o.writeInt(keys.size); keys.forEach { (k, v) -> o.writeUTF(k); o.writeUTF(v) }
+            o.writeInt(groups.size); groups.forEach { (k, l) -> o.writeUTF(k); o.writeInt(l.size); l.forEach { o.writeUTF(it.key) } }
+        }
+        tmp.renameTo(f)
+    }
+
+    private fun readVariants(f: File, stamp: String, chans: List<Channel>): Pair<Map<String, String>, Map<String, List<Channel>>>? {
+        if (!f.exists()) return null
+        java.io.DataInputStream(java.io.BufferedInputStream(f.inputStream(), 1 shl 16)).use { r ->
+            if (r.readUTF() != stamp) return null
+            val n = r.readInt(); val keys = HashMap<String, String>(n * 2)
+            repeat(n) { keys[r.readUTF()] = r.readUTF() }
+            val byKey = chans.associateBy { it.key }
+            val g = r.readInt(); val groups = LinkedHashMap<String, List<Channel>>(g * 2)
+            repeat(g) { val k = r.readUTF(); val c = r.readInt(); groups[k] = List(c) { byKey[r.readUTF()] ?: return null } }
+            if (chans.any { it.key !in keys }) return null
+            return keys to groups
         }
     }
 

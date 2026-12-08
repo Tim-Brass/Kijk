@@ -147,11 +147,28 @@ class EpgRepository(ctx: Context) {
         return EpgStats(progs, chans)
     }
 
-    /** Koppelt zenders aan de gids. Volgorde: eigen koppeling > tvg-id > naam (met hetzelfde land). */
-    fun match(channels: List<Channel>, links: Map<String, String>): Map<String, String> {
-        val ids = HashSet<String>()
+    private val dir = ctx.applicationContext.filesDir
+    private class MatchIndex(
+        val ids: HashSet<String>, val lower: HashMap<String, String>,
+        val byName: HashMap<String, MutableList<String>>, val country: HashMap<String, String>,
+    )
+    @Volatile private var matchIdx: Pair<Long, MatchIndex>? = null
+
+    /** Opzoeklijst voor het koppelen: één keer per gidsversie opbouwen en als bestand bewaren (scheelt seconden op trage tv's). */
+    @Synchronized private fun matchIndex(): MatchIndex? {
+        val b = built()
+        matchIdx?.takeIf { it.first == b }?.let { return it.second }
+        val f = java.io.File(dir, "epg_matchidx.bin")
+        val idx = runCatching { readIndex(f, b) }.getOrNull() ?: buildIndex()?.also { i -> runCatching { writeIndex(f, b, i) } }
+        if (idx != null) matchIdx = b to idx
+        return idx
+    }
+
+    private fun buildIndex(): MatchIndex? {
+        val ids = LinkedHashSet<String>()
         val lower = HashMap<String, String>()
         db.rawQuery("SELECT DISTINCT cid FROM prog", null).use { c -> while (c.moveToNext()) { val id = c.getString(0); ids += id; lower[id.lowercase()] = id } }
+        if (ids.isEmpty()) return null
         val byName = HashMap<String, MutableList<String>>()
         db.rawQuery("SELECT cid, name FROM chan", null).use { c ->
             while (c.moveToNext()) {
@@ -159,12 +176,45 @@ class EpgRepository(ctx: Context) {
                 if (id in ids) byName.getOrPut(c.getString(1)) { ArrayList(2) }.let { if (id !in it) it += id }
             }
         }
-        if (ids.isEmpty()) return emptyMap()   // nog geen gids: niets te koppelen
         val dispCountry = HashMap<String, String>()
         db.rawQuery("SELECT cid, name FROM disp", null).use { c -> while (c.moveToNext()) countryOf(c.getString(1))?.let { dispCountry.putIfAbsent(c.getString(0), it) } }
+        val country = HashMap<String, String>()
+        for (id in ids) (RX_CID_CC.find(id.lowercase())?.let { cc(it.groupValues[1]) } ?: dispCountry[id] ?: countryOf(id))?.let { country[id] = it }
+        return MatchIndex(ids, lower, byName, country)
+    }
 
-        fun cidCountry(cid: String): String? =
-            RX_CID_CC.find(cid.lowercase())?.let { cc(it.groupValues[1]) } ?: dispCountry[cid] ?: countryOf(cid)
+    private fun writeIndex(f: java.io.File, built: Long, i: MatchIndex) {
+        val tmp = java.io.File(f.path + ".tmp")
+        java.io.DataOutputStream(java.io.BufferedOutputStream(tmp.outputStream(), 1 shl 16)).use { o ->
+            o.writeInt(1); o.writeLong(built)
+            o.writeInt(i.ids.size); i.ids.forEach { o.writeUTF(it) }
+            o.writeInt(i.byName.size); i.byName.forEach { (n, l) -> o.writeUTF(n); o.writeInt(l.size); l.forEach { o.writeUTF(it) } }
+            o.writeInt(i.country.size); i.country.forEach { (k, v) -> o.writeUTF(k); o.writeUTF(v) }
+        }
+        tmp.renameTo(f)
+    }
+
+    private fun readIndex(f: java.io.File, built: Long): MatchIndex? {
+        if (!f.exists()) return null
+        java.io.DataInputStream(java.io.BufferedInputStream(f.inputStream(), 1 shl 16)).use { r ->
+            if (r.readInt() != 1 || r.readLong() != built) return null
+            val n = r.readInt(); val ids = LinkedHashSet<String>(n * 2); val lower = HashMap<String, String>(n * 2)
+            repeat(n) { val id = r.readUTF(); ids += id; lower[id.lowercase()] = id }
+            val bn = r.readInt(); val byName = HashMap<String, MutableList<String>>(bn * 2)
+            repeat(bn) { val k = r.readUTF(); val c = r.readInt(); byName[k] = ArrayList<String>(c).apply { repeat(c) { add(r.readUTF()) } } }
+            val cn = r.readInt(); val country = HashMap<String, String>(cn * 2)
+            repeat(cn) { country[r.readUTF()] = r.readUTF() }
+            return MatchIndex(ids, lower, byName, country)
+        }
+    }
+
+    /** Koppelt zenders aan de gids. Volgorde: eigen koppeling > tvg-id > naam (met hetzelfde land). */
+    fun match(channels: List<Channel>, links: Map<String, String>): Map<String, String> {
+        val idx = matchIndex() ?: return emptyMap()   // nog geen gids: niets te koppelen
+        val ids = idx.ids
+        val lower = idx.lower
+        val byName = idx.byName
+        fun cidCountry(cid: String): String? = idx.country[cid]
 
         val out = HashMap<String, String>()
         val norm = HashMap<String, String>()   // veel zenders delen dezelfde naam (HD/FHD/4K-varianten)
