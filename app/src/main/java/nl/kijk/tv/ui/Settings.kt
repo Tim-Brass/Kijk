@@ -359,7 +359,7 @@ fun EpgChannelsScreen(vm: AppViewModel, nav: Nav) {
                             Label(vm.variantInfo(ch), size = Kijk.Caption, color = secondary(f), maxLines = 2)
                         }
                         val cid = vm.epgMatch[ch.key]
-                        Label(when { links.containsKey(ch.name) -> "✎ $cid"; cid != null -> "✓ $cid"; else -> "Geen gids" }, Modifier.width(300.dp), size = Kijk.Caption,
+                        Label(when { links[ch.name] == "" -> "✎ geen gids"; links.containsKey(ch.name) -> "✎ $cid"; cid != null -> "✓ $cid"; else -> "Geen gids" }, Modifier.width(300.dp), size = Kijk.Caption,
                             color = if (cid == null) Kijk.Live else secondary(f))
                     }
                 }
@@ -376,11 +376,12 @@ fun EpgLinkScreen(vm: AppViewModel, nav: Nav, channel: Channel) {
     val linked = vm.store.epgLinks[channel.name]
     Column(Modifier.fillMaxSize().background(Kijk.Background).padding(horizontal = Kijk.SafeH + 40.dp, vertical = Kijk.SafeV)) {
         Label("Gids voor ${channel.name}", size = Kijk.LargeTitle, weight = Kijk.Bold)
-        Label("Nu gekoppeld: ${vm.epgMatch[channel.key] ?: "niets"}${if (linked != null) " (handmatig)" else " (automatisch)"}", size = Kijk.Caption, color = Kijk.Secondary)
+        Label(if (linked == "") "Nu gekoppeld: geen gids (handmatig)" else "Nu gekoppeld: ${vm.epgMatch[channel.key] ?: "niets"}${if (linked != null) " (handmatig)" else " (automatisch)"}", size = Kijk.Caption, color = Kijk.Secondary)
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Field("", q, { q = it }, placeholder = "Gidsnaam zoeken…", modifier = Modifier.width(360.dp), last = true)
             if (linked != null) PillButton("Weer automatisch") { vm.linkEpg(channel.name, null); nav.pop() }
+            if (linked != "") PillButton("Geen gids") { vm.linkEpg(channel.name, ""); nav.pop() }
         }
         val h = hits
         when {
