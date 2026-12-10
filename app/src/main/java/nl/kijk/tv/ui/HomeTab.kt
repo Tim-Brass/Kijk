@@ -359,23 +359,76 @@ private fun AnimatedSky(sky: nl.kijk.tv.data.Sky, night: Boolean, frame: Mutable
     val sun = sky == nl.kijk.tv.data.Sky.Clear && !night
     val moon = sky == nl.kijk.tv.data.Sky.Clear && night
     val storm = sky == nl.kijk.tv.data.Sky.Storm
+    val rain = sky == nl.kijk.tv.data.Sky.Rain || storm
+    val snow = sky == nl.kijk.tv.data.Sky.Snow
+    val fog = sky == nl.kijk.tv.data.Sky.Fog
     val glowC = when { sun -> Color(0xFFFFB627); moon -> Color(0xFFFFE08A); storm -> Color(0xFFFFE066); else -> Color(0xFF8FB8FF) }
+    fun flashAt(t: Float) = if (storm) { val ph = t % 6f; if (ph < 0.12f || ph in 0.25f..0.33f) 1f else 0f } else 0f
     Box(modifier.drawBehind {
         val t = frame.longValue / 1e9f
         val pulse = 0.5f + 0.5f * sin(t * 1.3f)
-        val flash = if (storm) { val ph = t % 6f; if (ph < 0.12f || ph in 0.25f..0.33f) 1f else 0f } else 0f
+        val flash = flashAt(t)
         val a = (if (sun || moon) 0.18f + 0.16f * pulse else 0.08f + 0.05f * pulse) + 0.45f * flash
         drawCircle(Brush.radialGradient(listOf(glowC.copy(alpha = a), Color.Transparent), center = center, radius = size.minDimension * 0.62f),
             radius = size.minDimension * 0.62f)
+        val w = size.width; val h = size.height
+        // sterren rond de maan: elk in eigen ritme twinkelen
+        if (moon) for (i in 0 until 9) {
+            val x = rnd(i, 1) * w * 1.3f - w * 0.15f; val y = rnd(i, 2) * h * 1.1f - h * 0.05f
+            if ((x - w / 2) * (x - w / 2) + (y - h / 2) * (y - h / 2) < w * w * 0.12f) continue   // niet achter de maan
+            val tw = 0.25f + 0.75f * kotlin.math.abs(sin(t * (0.8f + rnd(i, 3)) + i * 1.7f))
+            drawCircle(Color(0xFFFFF3D6).copy(alpha = tw), radius = (1f + rnd(i, 4) * 1.2f) * density, center = Offset(x, y))
+        }
+        // regen (onweer: harder en schuiner) valt onder de wolk vandaan
+        if (rain) {
+            val n = if (storm) 16 else 12; val speed = if (storm) 1.5f else 1f; val slant = if (storm) 0.16f else 0.08f
+            val drift = sin(t * 0.6f) * 3f * density
+            for (i in 0 until n) {
+                val p = (rnd(i, 1) + t * speed * (0.55f + 0.45f * rnd(i, 2))) % 1f
+                val x = w * (0.28f + 0.44f * rnd(i, 3)) + drift - p * w * slant
+                val y = h * (0.55f + 0.55f * p)
+                val len = h * 0.09f
+                drawLine(Color(0xFF8FC2FF).copy(alpha = 0.9f * (1f - p)), Offset(x, y), Offset(x - len * slant * 2.5f, y + len),
+                    strokeWidth = 1.6f * density, cap = StrokeCap.Round)
+            }
+        }
+        // sneeuw dwarrelt zigzaggend en langzaam
+        if (snow) for (i in 0 until 12) {
+            val p = (rnd(i, 1) + t * 0.16f * (0.6f + 0.4f * rnd(i, 2))) % 1f
+            val x = w * (0.25f + 0.5f * rnd(i, 3)) + sin(t * 1.5f + i * 2.1f) * 4f * density
+            val y = h * (0.55f + 0.55f * p)
+            drawCircle(Color.White.copy(alpha = 0.95f * (1f - p * 0.8f)), radius = (1.4f + rnd(i, 4) * 1.2f) * density, center = Offset(x, y))
+        }
+    }.drawWithContent {
+        drawContent()
+        // mist: nevelbanen schuiven horizontaal door het icoon
+        if (fog) {
+            val t = frame.longValue / 1e9f
+            val w = size.width; val h = size.height
+            for (i in 0 until 3) {
+                val x = (((t * (0.07f + i * 0.03f) + i * 0.37f) % 1f) * 1.6f - 0.8f) * w
+                val y = h * (0.42f + i * 0.17f)
+                drawRoundRect(Color.White.copy(alpha = 0.22f), Offset(x, y), Size(w * 0.75f, h * 0.07f), CornerRadius(h * 0.035f))
+            }
+        }
     }, contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(skyIcon(sky, night)), null,
             Modifier.fillMaxSize().graphicsLayer {
                 val t = frame.longValue / 1e9f
-                if (sun) rotationZ = (t * 6f) % 360f
-                else translationY = sin(t * 1.1f) * 2.5f * density
+                when {
+                    sun -> rotationZ = (t * 6f) % 360f
+                    moon -> { val s = 1f + 0.025f * sin(t * 1.3f); scaleX = s; scaleY = s }
+                    storm -> { translationX = sin(t * 0.6f) * 3f * density + flashAt(t) * sin(t * 90f) * 2f * density }
+                    fog -> translationY = sin(t * 0.8f) * 1.5f * density
+                    // wolken drijven zijwaarts in plaats van op en neer
+                    else -> { translationX = sin(t * (if (rain || snow) 0.6f else 0.45f)) * 3.5f * density; translationY = sin(t * 0.9f) * 0.8f * density }
+                }
             })
     }
 }
+
+/** Vaste pseudo-willekeur per deeltje (geen objecten per frame). */
+private fun rnd(i: Int, k: Int): Float { val v = sin(i * 12.9898f + k * 78.233f) * 43758.547f; return v - kotlin.math.floor(v) }
 
 /** Meteorologische seizoenen × dagdeel (zelfde grenzen als de groet). */
 private fun greetingPhoto(now: Long): Int {
