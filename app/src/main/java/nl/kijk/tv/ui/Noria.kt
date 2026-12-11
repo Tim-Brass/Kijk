@@ -297,3 +297,15 @@ fun NoriaExit(vm: AppViewModel) {
         }, 0f)
     }
 }
+
+/** NORIA-schakelaar (ui/toggles): messing pil, knop rechts = aan. Focus zit op de hele instellingsrij, dus hier geen eigen gloed. */
+@Composable
+fun NoriaSwitch(on: Boolean, modifier: Modifier = Modifier) {
+    Box(modifier.size(46.dp, 22.dp).drawBehind {
+        val r = CornerRadius(size.height / 2)
+        drawRoundRect(if (on) Color(0xFF9C6825) else Color(0xFF35322E), cornerRadius = r)
+        drawRoundRect(if (on) Color(0xFFBC914F) else Color(0xFF666059), cornerRadius = r, style = Stroke(1.dp.toPx()))
+        val kr = size.height * 0.39f
+        drawCircle(if (on) Color(0xFFF6D694) else Color(0xFFA39E95), kr, Offset(if (on) size.width - size.height / 2 else size.height / 2, size.height / 2))
+    })
+}

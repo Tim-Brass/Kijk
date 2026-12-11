@@ -99,9 +99,14 @@ fun Section(title: String) {
 fun SettingRow(title: String, value: String, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     FocusCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), focusedScale = 1.02f, onLongClick = onLongClick) { focused ->
         // titel boven, waarde eronder: past ook in de smallere rechterkant van Instellingen
-        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp)) {
-            Label(title, size = Kijk.Headline, weight = Kijk.Medium, maxLines = 2)
-            if (value.isNotBlank()) Label(value, Modifier.padding(top = 2.dp), size = Kijk.Body, color = secondary(focused), maxLines = 3)
+        // NORIA: aan/uit-instellingen krijgen een messing schakelaar rechts
+        val sw = if (Look.noria) when { value.startsWith("Aan") -> true; value.startsWith("Uit") -> false; else -> null } else null
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(horizontal = 18.dp, vertical = 11.dp)) {
+                Label(title, size = Kijk.Headline, weight = Kijk.Medium, maxLines = 2)
+                if (value.isNotBlank()) Label(value, Modifier.padding(top = 2.dp), size = Kijk.Body, color = secondary(focused), maxLines = 3)
+            }
+            if (sw != null) NoriaSwitch(sw, Modifier.padding(end = 18.dp))
         }
     }
 }
@@ -126,8 +131,8 @@ fun Field(
             keyboardActions = KeyboardActions(onAny = { onDone?.invoke() ?: fm.moveFocus(FocusDirection.Down) }),
             modifier = Modifier.fillMaxWidth()
                 .onFocusChanged { focused = it.isFocused }
-                .background(if (focused) Color(0xFF1B1B23) else Kijk.Fill, RoundedCornerShape(Kijk.Corner))
-                .border(2.dp, if (focused) Kijk.Accent else Color.Transparent, RoundedCornerShape(Kijk.Corner))
+                .background(if (focused) (if (Look.noria) Color(0xFF2B2016) else Color(0xFF1B1B23)) else Kijk.Fill, RoundedCornerShape(Kijk.Corner))
+                .border(2.dp, if (focused) (if (Look.noria) Noria.FocusEdge else Kijk.Accent) else Color.Transparent, RoundedCornerShape(Kijk.Corner))
                 .padding(horizontal = 16.dp, vertical = 11.dp),
             decorationBox = { inner ->
                 Box { if (value.isEmpty()) Label(placeholder, size = Kijk.Headline, color = Kijk.Secondary); inner() }

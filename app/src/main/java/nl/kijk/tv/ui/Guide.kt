@@ -197,7 +197,7 @@ fun GuideGrid(
                     // nu-lijn
                     val now = vm.now
                     if (now in winStart until winStart + WINDOW) {
-                        Box(Modifier.offset(x = CHAN_W + 8.dp + perMin * ((now - winStart) / MINUTE).toFloat()).width(2.dp).fillMaxHeight().background(Kijk.Live.copy(alpha = 0.8f)))
+                        Box(Modifier.offset(x = CHAN_W + 8.dp + perMin * ((now - winStart) / MINUTE).toFloat()).width(2.dp).fillMaxHeight().background((if (Look.noria) Noria.Amber else Kijk.Live).copy(alpha = 0.8f)))
                     }
                 }
             }

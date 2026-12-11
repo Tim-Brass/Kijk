@@ -64,15 +64,18 @@ fun FocusCard(
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val darkFocus = darkFocus || LocalDarkFocus.current
+    // NORIA: nooit witte platen; elke kaart blijft donker en krijgt bij focus een heldere goudrand
+    val noria = Look.noria
+    val darkFocus = darkFocus || LocalDarkFocus.current || noria
     Surface(
         // sporttegels en posters: hetzelfde dunne blauwe randje met een beetje ruimte eromheen
         border = if (focusRing || darkFocus) ClickableSurfaceDefaults.border(
-            // rust: dun lichtrandje, bovenaan het helderst (als glas dat licht vangt)
-            border = outline?.let { o -> androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(1.dp,
+            // rust: dun lichtrandje, bovenaan het helderst (als glas dat licht vangt); NORIA-posters: dun messing kader
+            border = (if (noria && focusRing && outline == null) Color(0xFF725333) else outline)?.let { o -> androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(1.dp,
                 androidx.compose.ui.graphics.Brush.verticalGradient(listOf(o.copy(alpha = 0.75f), o.copy(alpha = 0.22f), o.copy(alpha = 0.40f)))), inset = 0.dp, shape = shape) }
                 ?: androidx.tv.material3.Border.None,
-            focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Kijk.Accent), inset = 3.dp, shape = shape),
+            focusedBorder = if (noria) androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.5.dp, Noria.FocusEdge), inset = 3.dp, shape = shape)
+                else androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Kijk.Accent), inset = 3.dp, shape = shape),
         ) else ClickableSurfaceDefaults.border(),
         onClick = onClick,
         onLongClick = onLongClick,
@@ -85,12 +88,14 @@ fun FocusCard(
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = focusedScale),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (darkFocus) (if (selected) Color(0xFF2A2A33) else Color(0xFF16161C)) else if (selected) Kijk.FillSelected else Kijk.Fill,
+            containerColor = if (noria) (if (selected) Color(0xFF3B2918) else Color(0xFF1C1712))
+                else if (darkFocus) (if (selected) Color(0xFF2A2A33) else Color(0xFF16161C)) else if (selected) Kijk.FillSelected else Kijk.Fill,
             contentColor = Color.White,
-            focusedContainerColor = if (darkFocus) (if (selected) Color(0xFF2E2E38) else Color(0xFF1B1B23)) else Kijk.Focused,
+            focusedContainerColor = if (noria) (if (selected) Color(0xFF4D3218) else Color(0xFF2B2016))
+                else if (darkFocus) (if (selected) Color(0xFF2E2E38) else Color(0xFF1B1B23)) else Kijk.Focused,
             focusedContentColor = if (darkFocus) Color.White else Color.Black,
             // indrukken: heel even een fractie lichter, nooit wit (zoals bij de posters)
-            pressedContainerColor = if (darkFocus) Color(0xFF2C2C36) else Color(0xFFD1D1D6),
+            pressedContainerColor = if (noria) Color(0xFF5D3919) else if (darkFocus) Color(0xFF2C2C36) else Color(0xFFD1D1D6),
             pressedContentColor = if (darkFocus) Color.White else Color.Black,
         ),
     ) {
