@@ -652,7 +652,7 @@ fun NewsTicker(vm: AppViewModel) {
 private fun DrawScope.noriaMark(img: androidx.compose.ui.graphics.ImageBitmap, x: Float, cy: Float, t: Float, seed: Int) {
     val d = 18.dp.toPx()
     val c = Offset(x + d / 2, cy)
-    androidx.compose.ui.graphics.drawscope.rotate((t * 360f / 12f + seed * 45f) % 360f, c) {
+    rotate((t * 360f / 12f + seed * 45f) % 360f, c) {
         drawImage(img, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(img.width, img.height),
             dstOffset = androidx.compose.ui.unit.IntOffset((c.x - d / 2).toInt(), (cy - d / 2).toInt()),
             dstSize = androidx.compose.ui.unit.IntSize(d.toInt(), d.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
