@@ -122,8 +122,8 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
         // 76dp: ruimte voor titels van 2 regels onder een poster (die vallen buiten de kaart zelf)
         val dens = androidx.compose.ui.platform.LocalDensity.current
         val edgePx = with(dens) { 76.dp.toPx() }
-        // hoge rijen (Sport, Huis) iets hoger zetten, de andere rijen blijven op hun plek
-        val tallPx = with(dens) { 210.dp.toPx() }; val liftPx = with(dens) { 20.dp.toPx() }
+        // hoge tegels (Sport, Huis: 186 dp; de vraag komt van de gekozen tegel, niet de hele rij) iets hoger, de andere rijen blijven op hun plek
+        val tallPx = with(dens) { 160.dp.toPx() }; val liftPx = with(dens) { 24.dp.toPx() }
         val keepClear = remember(edgePx) { PivotBottomSpec(edgePx, tallPx, liftPx) }
         val rowSpec = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current   // standaard tv-gedrag voor opzij
         Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(
