@@ -123,8 +123,8 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
         val dens = androidx.compose.ui.platform.LocalDensity.current
         val edgePx = with(dens) { 76.dp.toPx() }
         // hoge tegels (Sport, Huis: 186 dp; de vraag komt van de gekozen tegel, niet de hele rij) iets hoger, de andere rijen blijven op hun plek
-        val tallPx = with(dens) { 160.dp.toPx() }; val liftPx = with(dens) { 24.dp.toPx() }
-        val keepClear = remember(edgePx) { PivotBottomSpec(edgePx, tallPx, liftPx) }
+        val tallPx = with(dens) { 160.dp.toPx() }; val liftPx = with(dens) { 24.dp.toPx() }; val headPx = with(dens) { 30.dp.toPx() }
+        val keepClear = remember(edgePx) { PivotBottomSpec(edgePx, tallPx, liftPx, headPx) }
         val rowSpec = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current   // standaard tv-gedrag voor opzij
         Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides keepClear, LocalRowSpec provides rowSpec) {
@@ -953,10 +953,15 @@ private class KeepClearSpec(private val edge: Float) : androidx.compose.foundati
 
 /** Op en neer: de geselecteerde rij staat altijd op dezelfde plek, met de onderkant [edge] px boven de lichtkrant
  *  (zoals bij naar beneden gaan), ook als je weer omhoog gaat. Bovenaan de lijst kan dat niet verder en stopt hij. */
-private class PivotBottomSpec(private val edge: Float, private val tall: Float = Float.MAX_VALUE, private val lift: Float = 0f) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+private class PivotBottomSpec(private val edge: Float, private val tall: Float = Float.MAX_VALUE, private val lift: Float = 0f, private val head: Float = 0f) : androidx.compose.foundation.gestures.BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val e = if (size > tall) edge + lift else edge
-        return if (size > containerSize - 2 * e) offset - e else offset + size - (containerSize - e)
+        // hoge tegels (Sport, Huis): onderkant iets hoger dan bij de andere rijen; past dat niet, dan bovenkant net onder
+        // de kop van de rij (nooit lager uitlijnen dan de gewone rijen)
+        if (size > tall) {
+            val d = offset + size - (containerSize - edge - lift)
+            return if (offset - d < head) offset - head else d
+        }
+        return if (size > containerSize - 2 * edge) offset - edge else offset + size - (containerSize - edge)
     }
 }
 

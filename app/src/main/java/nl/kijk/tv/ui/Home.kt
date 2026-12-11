@@ -153,22 +153,20 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         // Films/Series: grote achtergrondfoto van het gekozen item; Thuis houdt altijd zijn eigen achtergrond
         if (overlay == null && (hs.tab == TAB_FILMS || hs.tab == TAB_SERIES)) VodBackdrop(hs.backdrop)
-        // menubalk: zwaardblad over de volle breedte; het verloop naar de rest van het scherm zit in het plaatje
-        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hamon_menu_balk, alpha = true), null,
-            Modifier.fillMaxWidth().height(u * 220), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+        // menubalk: Silver Wing-vleugel over de volle breedte; het verloop naar de rest van het scherm zit in het plaatje
+        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hiru_wing_bar, alpha = true), null,
+            Modifier.fillMaxWidth().height(u * Wing.BAR_H), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().height(u * 160)) {
-                // tijdens de overgang vanuit het laadscherm komt het logo daarvandaan aanvliegen: dit logo pas daarna tonen
-                // HIRU-logo (zwaluw + woordmerk), vooraf verkleind en met hoge schaalkwaliteit: scherp, nooit uitgerekt
-                if (vm.startupDone) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hiru_logo_menu, alpha = true), "HIRU",
-                    Modifier.offset(u * HIRU_MENU_X, u * HIRU_MENU_Y).size(u * HIRU_MENU_W, u * HIRU_MENU_H),
+            Box(Modifier.fillMaxWidth().height(u * Wing.CONTENT_TOP)) {
+                androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hiru_logo_menu, alpha = true), "HIRU",
+                    Modifier.offset(u * Wing.LOGO_X, u * Wing.LOGO_Y).size(u * Wing.LOGO_W, u * Wing.LOGO_H),
                     contentScale = androidx.compose.ui.layout.ContentScale.Fit, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
-                // acht menu-items op de posities uit het ontwerp; wisselen pas bij OK, niet bij alleen erlangs bewegen
-                Row(Modifier.offset(u * 315, u * 92).onFocusChanged { tabsFocused = it.hasFocus }, horizontalArrangement = Arrangement.spacedBy(u * 8)) {
-                    HAMON_MENU.forEachIndexed { i, art ->
+                // acht knoppen; wisselen pas bij OK, niet bij alleen erlangs bewegen
+                Box(Modifier.fillMaxSize().onFocusChanged { tabsFocused = it.hasFocus }) {
+                    WING_MENU.forEachIndexed { i, item ->
                         val isTab = i < TABS.size
-                        HamonMenuItem(art, active = isTab && hs.tab == i, width = u * (if (art.wide) 174 else 72), height = u * 64,
-                            modifier = if (isTab) Modifier.focusRequester(tabFocus[i]) else Modifier) {
+                        WingButton(item, active = isTab && hs.tab == i, u = u,
+                            modifier = Modifier.offset(u * wingItemX(i), u * Wing.PILL_Y).then(if (isTab) Modifier.focusRequester(tabFocus[i]) else Modifier)) {
                             if (isTab) pick(i)
                             else nav.confirm("HIRU afsluiten?", "HIRU wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
                                 quitApp(activity, vm)
@@ -176,15 +174,13 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
                         }
                     }
                 }
-                // melding nieuwe versie rechts naast de menu-items
-                vm.update?.let { up ->
-                    Box(Modifier.offset(u * 1470, u * 92).height(u * 64), contentAlignment = Alignment.CenterStart) {
-                        SmallPill("⬆  Nieuwe versie ${nl.kijk.tv.Versions.name(up.build)}", selected = true) { vm.installUpdate(ctx) }
-                    }
+                // rechts, links van de icoonknoppen: melding nieuwe versie, anders de klok (niet op Thuis: daar staat de tijd al groot)
+                Box(Modifier.fillMaxWidth().padding(end = u * (1920f - Wing.CLOCK_END)).offset(y = u * Wing.PILL_Y).height(u * Wing.PILL_H),
+                    contentAlignment = Alignment.CenterEnd) {
+                    val up = vm.update
+                    if (up != null) SmallPill("⬆  Update ${nl.kijk.tv.Versions.name(up.build)}", selected = true) { vm.installUpdate(ctx) }
+                    else if (hs.tab != TAB_HOME) Label(Format.time(vm.now), size = Kijk.Headline, color = Wing.Text)
                 }
-                // klok helemaal rechts, in de uitsparing onder de punt van het zwaard (niet op Thuis: daar staat de tijd al groot)
-                if (hs.tab != TAB_HOME) Label(Format.time(vm.now), Modifier.align(Alignment.TopEnd).padding(end = u * 96).offset(y = u * 142),
-                    size = Kijk.Headline, color = Kijk.Secondary)
             }
             // Thuis: iets smallere zijmarges, zodat er meer op past
             val side = 28.dp   // op alle tabbladen dezelfde, iets smallere zijmarges als op Thuis
@@ -315,57 +311,6 @@ fun quitApp(activity: android.app.Activity?, vm: nl.kijk.tv.AppViewModel) {
         @Suppress("DEPRECATION") activity.overridePendingTransition(0, 0)   // zonder animatie weg
         delay(300)
         android.os.Process.killProcess(android.os.Process.myPid())
-    }
-}
-
-/** HIRU-logo in de menubalk (1920-referentie): even hoog als het oude logo-vak (63), breedte uit de verhouding 2,93, gecentreerd in het vak van 200. */
-const val HIRU_AR = 1125f / 384f
-const val HIRU_MENU_H = 63f
-const val HIRU_MENU_W = HIRU_MENU_H * HIRU_AR
-const val HIRU_MENU_X = 58f + (200f - HIRU_MENU_W) / 2f
-const val HIRU_MENU_Y = 88f
-
-/** Eén Hamon-menu-item: rust- en focusplaatje uit het ontwerp (tekst en icoon zitten in het plaatje). */
-private class HamonArt(val label: String, val off: Int, val on: Int, val wide: Boolean = true)
-private val HAMON_MENU = listOf(
-    HamonArt("Thuis", nl.kijk.tv.R.drawable.hamon_menu_thuis, nl.kijk.tv.R.drawable.hamon_menu_thuis_sel),
-    HamonArt("Live", nl.kijk.tv.R.drawable.hamon_menu_live, nl.kijk.tv.R.drawable.hamon_menu_live_sel),
-    HamonArt("Gids", nl.kijk.tv.R.drawable.hamon_menu_gids, nl.kijk.tv.R.drawable.hamon_menu_gids_sel),
-    HamonArt("Films", nl.kijk.tv.R.drawable.hamon_menu_films, nl.kijk.tv.R.drawable.hamon_menu_films_sel),
-    HamonArt("Series", nl.kijk.tv.R.drawable.hamon_menu_series, nl.kijk.tv.R.drawable.hamon_menu_series_sel),
-    HamonArt("Zoeken", nl.kijk.tv.R.drawable.hamon_menu_zoeken, nl.kijk.tv.R.drawable.hamon_menu_zoeken_sel, wide = false),
-    HamonArt("Instellingen", nl.kijk.tv.R.drawable.hamon_menu_instellingen, nl.kijk.tv.R.drawable.hamon_menu_instellingen_sel, wide = false),
-    HamonArt("Afsluiten", nl.kijk.tv.R.drawable.hamon_menu_exit, nl.kijk.tv.R.drawable.hamon_menu_exit_sel, wide = false),
-)
-
-/** Focus = het oplichtende plaatje (zachte overgang, geen schaal); actieve pagina zonder focus: dun blauw lijntje eronder. */
-@Composable
-private fun HamonMenuItem(art: HamonArt, active: Boolean, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp, modifier: Modifier, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val glow by androidx.compose.animation.core.animateFloatAsState(if (focused) 1f else 0f, androidx.compose.animation.core.tween(140), label = "menuFocus")
-    androidx.tv.material3.Surface(
-        onClick = onClick,
-        modifier = modifier.size(width, height)
-            .onFocusChanged { focused = it.isFocused }
-            .semantics { contentDescription = art.label },
-        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = androidx.compose.foundation.shape.RoundedCornerShape(50)),
-        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent, contentColor = Color.White,
-            focusedContainerColor = Color.Transparent, focusedContentColor = Color.White,
-            pressedContainerColor = Color.Transparent, pressedContentColor = Color.White,
-        ),
-    ) {
-        Box(Modifier.fillMaxSize().drawBehind {
-            if (active && !focused) {
-                val w = size.width * (if (art.wide) 0.34f else 0.42f); val h = 2.dp.toPx()
-                drawRoundRect(Kijk.Accent, androidx.compose.ui.geometry.Offset((size.width - w) / 2, size.height - h - 1.dp.toPx()),
-                    androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
-            }
-        }) {
-            androidx.compose.foundation.Image(backdropBitmap(art.off, alpha = true), null, Modifier.fillMaxSize().graphicsLayer { alpha = 1f - glow })
-            androidx.compose.foundation.Image(backdropBitmap(art.on, alpha = true), null, Modifier.fillMaxSize().graphicsLayer { alpha = glow })
-        }
     }
 }
 
