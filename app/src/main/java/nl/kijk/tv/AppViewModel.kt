@@ -897,12 +897,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (updating) return
         val pm = ctx.packageManager
         if (android.os.Build.VERSION.SDK_INT >= 26 && !pm.canRequestPackageInstalls()) {
-            updateStatus = "Sta eerst toe dat Hamon apps mag installeren, kies daarna opnieuw Bijwerken"
+            updateStatus = "Sta eerst toe dat HIRU apps mag installeren, kies daarna opnieuw Bijwerken"
             notice = updateStatus
             try {
                 ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + ctx.packageName))
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-            } catch (_: Exception) { notice = "Zet bij de tv-instellingen 'Onbekende apps installeren' aan voor Hamon" }
+            } catch (_: Exception) { notice = "Zet bij de tv-instellingen 'Onbekende apps installeren' aan voor HIRU" }
             return
         }
         updating = true

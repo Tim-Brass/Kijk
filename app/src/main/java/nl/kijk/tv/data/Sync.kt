@@ -307,7 +307,7 @@ class Sync(private val ctx: Context) {
                     val r = post("$host:$port", "/sync/hello", JSONObject(), 1500)
                     val id = r.optString("device")
                     if (id.isNotEmpty() && id != deviceId) {
-                        discovered["scan:$host:$port"] = Found(id, r.optString("name").ifEmpty { "Hamon ($host)" }, "$host:$port")
+                        discovered["scan:$host:$port"] = Found(id, r.optString("name").ifEmpty { "HIRU ($host)" }, "$host:$port")
                         peers[id]?.let { p -> if (p.address != "$host:$port") { peers[id] = p.copy(address = "$host:$port"); savePeers() } }
                     }
                     break
@@ -366,7 +366,7 @@ class Sync(private val ctx: Context) {
                             val r = try { post(addr, "/sync/hello", JSONObject(), 2000) } catch (_: Exception) { JSONObject() }
                             val id = r.optString("device")
                             if (id != deviceId) {
-                                discovered[i.serviceName] = Found(id, r.optString("name").ifEmpty { "Hamon ($host)" }, addr)
+                                discovered[i.serviceName] = Found(id, r.optString("name").ifEmpty { "HIRU ($host)" }, addr)
                                 peers[id]?.let { p -> if (p.address != addr) { peers[id] = p.copy(address = addr); savePeers() } }
                             }
                         }.start()

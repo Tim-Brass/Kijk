@@ -132,7 +132,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             !tabsFocused -> { if (hs.tab == TAB_GUIDE && overlay == null) hs.guideTop++; runCatching { tabFocus[hs.tab].requestFocus() } }
             overlay != null -> overlay.onClose()
             hs.tab != TAB_HOME -> { hs.tab = TAB_HOME; runCatching { tabFocus[TAB_HOME].requestFocus() } }
-            else -> nav.confirm("Hamon afsluiten?", "Hamon wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
+            else -> nav.confirm("HIRU afsluiten?", "HIRU wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
                 quitApp(activity, vm)
             }
         }
@@ -159,8 +159,10 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().height(u * 160)) {
                 // tijdens de overgang vanuit het laadscherm komt het logo daarvandaan aanvliegen: dit logo pas daarna tonen
-                if (vm.startupDone) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.hamon_woordmerk_vec), "Hamon",
-                    Modifier.offset(u * 58, u * 88).size(u * 200, u * 63), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                // HIRU-logo (zwaluw + woordmerk), vooraf verkleind en met hoge schaalkwaliteit: scherp, nooit uitgerekt
+                if (vm.startupDone) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hiru_logo_menu, alpha = true), "HIRU",
+                    Modifier.offset(u * HIRU_MENU_X, u * HIRU_MENU_Y).size(u * HIRU_MENU_W, u * HIRU_MENU_H),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
                 // acht menu-items op de posities uit het ontwerp; wisselen pas bij OK, niet bij alleen erlangs bewegen
                 Row(Modifier.offset(u * 315, u * 92).onFocusChanged { tabsFocused = it.hasFocus }, horizontalArrangement = Arrangement.spacedBy(u * 8)) {
                     HAMON_MENU.forEachIndexed { i, art ->
@@ -168,7 +170,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
                         HamonMenuItem(art, active = isTab && hs.tab == i, width = u * (if (art.wide) 174 else 72), height = u * 64,
                             modifier = if (isTab) Modifier.focusRequester(tabFocus[i]) else Modifier) {
                             if (isTab) pick(i)
-                            else nav.confirm("Hamon afsluiten?", "Hamon wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
+                            else nav.confirm("HIRU afsluiten?", "HIRU wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
                                 quitApp(activity, vm)
                             }
                         }
@@ -316,6 +318,13 @@ fun quitApp(activity: android.app.Activity?, vm: nl.kijk.tv.AppViewModel) {
     }
 }
 
+/** HIRU-logo in de menubalk (1920-referentie): even hoog als het oude logo-vak (63), breedte uit de verhouding 2,93, gecentreerd in het vak van 200. */
+const val HIRU_AR = 1125f / 384f
+const val HIRU_MENU_H = 63f
+const val HIRU_MENU_W = HIRU_MENU_H * HIRU_AR
+const val HIRU_MENU_X = 58f + (200f - HIRU_MENU_W) / 2f
+const val HIRU_MENU_Y = 88f
+
 /** Eén Hamon-menu-item: rust- en focusplaatje uit het ontwerp (tekst en icoon zitten in het plaatje). */
 private class HamonArt(val label: String, val off: Int, val on: Int, val wide: Boolean = true)
 private val HAMON_MENU = listOf(
@@ -365,8 +374,9 @@ private fun HamonMenuItem(art: HamonArt, active: Boolean, width: androidx.compos
 fun GoodbyeScreen() {
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.hamon_woordmerk_vec), "Hamon",
-                Modifier.width(440.dp).height(138.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.hiru_logo), "HIRU",
+                Modifier.width(405.dp).height(138.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
             Spacer(Modifier.height(18.dp))
             Label("Tot ziens", size = Kijk.LargeTitle, color = Color.White)
         }

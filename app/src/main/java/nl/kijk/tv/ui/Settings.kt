@@ -69,7 +69,7 @@ private fun <T> next(list: List<T>, cur: T) = list[(list.indexOf(cur) + 1).mod(l
 
 private val SETTING_CATS = listOf(
     "Bron en playlist", "Zenders en gids", "Films en series", "Ondertitels en geluid",
-    "Kinderslot", "Synchroniseren", "Kijkgeschiedenis", "Huis (Homey)", "Sport", "Meldingen", "Over Hamon",
+    "Kinderslot", "Synchroniseren", "Kijkgeschiedenis", "Huis (Homey)", "Sport", "Meldingen", "Over HIRU",
 )
 
 /** Instellingen: links de categorieën, rechts wat erbij hoort (zoals op een Apple TV). */
@@ -270,12 +270,12 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
                 else -> {
                     item {
                         val ctx = androidx.compose.ui.platform.LocalContext.current
-                        SettingRow("Hamon bijwerken", vm.updateStatus ?: "Versie ${BuildConfig.VERSION_NAME} · OK om te controleren op een nieuwe versie") {
+                        SettingRow("HIRU bijwerken", vm.updateStatus ?: "Versie ${BuildConfig.VERSION_NAME} · OK om te controleren op een nieuwe versie") {
                             if (vm.update != null) vm.installUpdate(ctx) else vm.checkUpdate(manual = true)
                         }
                     }
                     item { SettingRow("Testversies ontvangen (alleen deze tv)", if (vm.betaUpdates) "Aan · je krijgt ook proefversies · OK = uit" else "Uit · alleen gewone versies · OK = aan") { vm.setBeta(!vm.betaUpdates) } }
-                    item { tick.hashCode(); SettingRow("Hamon", "Versie ${BuildConfig.VERSION_NAME} · ${vm.allChannels.size} zenders") { } }
+                    item { tick.hashCode(); SettingRow("HIRU", "Versie ${BuildConfig.VERSION_NAME} · ${vm.allChannels.size} zenders") { } }
                 }
             }
         }
@@ -555,7 +555,7 @@ fun SyncPairScreen(vm: AppViewModel, nav: Nav) {
                 size = Kijk.Body, color = Kijk.Secondary, maxLines = 3)
             Spacer(Modifier.height(14.dp))
             Section("GEVONDEN IN JE NETWERK")
-            if (found.isEmpty()) Label(if (scanning) "Zoeken in je netwerk…" else "Niets gevonden. Staat Hamon open op de andere tv, in hetzelfde wifi-netwerk? Je kunt ook hiernaast het adres invullen.",
+            if (found.isEmpty()) Label(if (scanning) "Zoeken in je netwerk…" else "Niets gevonden. Staat HIRU open op de andere tv, in hetzelfde wifi-netwerk? Je kunt ook hiernaast het adres invullen.",
                 Modifier.padding(6.dp), size = Kijk.Body, color = Kijk.Secondary, maxLines = 2)
             else if (scanning) Label("Nog meer zoeken…", Modifier.padding(6.dp), size = Kijk.Caption, color = Kijk.Secondary)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(vertical = 6.dp)) {

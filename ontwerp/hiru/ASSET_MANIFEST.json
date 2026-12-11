@@ -1,0 +1,318 @@
+{
+  "brand": "HIRU",
+  "wordmark": "hiru",
+  "slogan": "FORGED TO FLY",
+  "scope": "branding only; preserve existing Silver Edge UI",
+  "assets": [
+    {
+      "file": "OPDRACHT_VOOR_CLAUDE.md",
+      "bytes": 1067,
+      "runtime_candidate": false
+    },
+    {
+      "file": "README_CLAUDE.md",
+      "bytes": 6532,
+      "runtime_candidate": false
+    },
+    {
+      "file": "branding/hiru_logo_horizontal.png",
+      "bytes": 458774,
+      "runtime_candidate": true,
+      "width": 1133,
+      "height": 392,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "branding/hiru_logo_horizontal_flat_dark.png",
+      "bytes": 18791,
+      "runtime_candidate": true,
+      "width": 1120,
+      "height": 371,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "branding/hiru_logo_horizontal_flat_dark.svg",
+      "bytes": 11772,
+      "runtime_candidate": false
+    },
+    {
+      "file": "branding/hiru_logo_horizontal_flat_light.png",
+      "bytes": 18220,
+      "runtime_candidate": true,
+      "width": 1120,
+      "height": 371,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "branding/hiru_logo_horizontal_flat_light.svg",
+      "bytes": 11772,
+      "runtime_candidate": false
+    },
+    {
+      "file": "branding/hiru_logo_with_tagline.png",
+      "bytes": 499530,
+      "runtime_candidate": true,
+      "width": 1133,
+      "height": 420,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "branding/hiru_symbol.png",
+      "bytes": 239638,
+      "runtime_candidate": true,
+      "width": 578,
+      "height": 392,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "branding/hiru_symbol_flat_dark.png",
+      "bytes": 10892,
+      "runtime_candidate": true,
+      "width": 562,
+      "height": 371,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "branding/hiru_symbol_flat_dark.svg",
+      "bytes": 5152,
+      "runtime_candidate": false
+    },
+    {
+      "file": "branding/hiru_symbol_flat_light.png",
+      "bytes": 10227,
+      "runtime_candidate": true,
+      "width": 562,
+      "height": 371,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "branding/hiru_symbol_flat_light.svg",
+      "bytes": 5152,
+      "runtime_candidate": false
+    },
+    {
+      "file": "branding/hiru_tagline.png",
+      "bytes": 8719,
+      "runtime_candidate": true,
+      "width": 483,
+      "height": 30,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "branding/hiru_wordmark.png",
+      "bytes": 69332,
+      "runtime_candidate": true,
+      "width": 578,
+      "height": 197,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "branding/hiru_wordmark_flat_dark.png",
+      "bytes": 7006,
+      "runtime_candidate": true,
+      "width": 573,
+      "height": 192,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "branding/hiru_wordmark_flat_dark.svg",
+      "bytes": 6132,
+      "runtime_candidate": false
+    },
+    {
+      "file": "branding/hiru_wordmark_flat_light.png",
+      "bytes": 7063,
+      "runtime_candidate": true,
+      "width": 573,
+      "height": 192,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "branding/hiru_wordmark_flat_light.svg",
+      "bytes": 6132,
+      "runtime_candidate": false
+    },
+    {
+      "file": "launcher/hiru_adaptive_background_432.png",
+      "bytes": 1334,
+      "runtime_candidate": true,
+      "width": 432,
+      "height": 432,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "launcher/hiru_adaptive_foreground_432.png",
+      "bytes": 33654,
+      "runtime_candidate": true,
+      "width": 432,
+      "height": 432,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "launcher/hiru_icon_1024.png",
+      "bytes": 229435,
+      "runtime_candidate": true,
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "launcher/hiru_icon_192.png",
+      "bytes": 23060,
+      "runtime_candidate": true,
+      "width": 192,
+      "height": 192,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "launcher/hiru_icon_48.png",
+      "bytes": 3431,
+      "runtime_candidate": true,
+      "width": 48,
+      "height": 48,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "launcher/hiru_icon_512.png",
+      "bytes": 91307,
+      "runtime_candidate": true,
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "launcher/hiru_icon_96.png",
+      "bytes": 9019,
+      "runtime_candidate": true,
+      "width": 96,
+      "height": 96,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "launcher/hiru_tv_banner_1280x720.png",
+      "bytes": 179324,
+      "runtime_candidate": true,
+      "width": 1280,
+      "height": 720,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "launcher/hiru_tv_banner_320x180.png",
+      "bytes": 22489,
+      "runtime_candidate": true,
+      "width": 320,
+      "height": 180,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "launcher/hiru_tv_banner_640x360.png",
+      "bytes": 61136,
+      "runtime_candidate": true,
+      "width": 640,
+      "height": 360,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "previews/hiru_brand_assets.png",
+      "bytes": 351551,
+      "runtime_candidate": false,
+      "width": 1600,
+      "height": 1160,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "reference/gekozen_ontwerp.webp",
+      "bytes": 45026,
+      "runtime_candidate": false,
+      "width": 1536,
+      "height": 864,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "reference/origineel_brandboard.png",
+      "bytes": 1398268,
+      "runtime_candidate": false,
+      "width": 1672,
+      "height": 941,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "splash/hiru_splash_1920x1080.png",
+      "bytes": 255375,
+      "runtime_candidate": true,
+      "width": 1920,
+      "height": 1080,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "splash/hiru_splash_3840x2160.png",
+      "bytes": 709642,
+      "runtime_candidate": true,
+      "width": 3840,
+      "height": 2160,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "splash/hiru_splash_background.png",
+      "bytes": 58746,
+      "runtime_candidate": true,
+      "width": 1920,
+      "height": 1080,
+      "mode": "RGB",
+      "alpha": false
+    },
+    {
+      "file": "splash/logo_layer.png",
+      "bytes": 461363,
+      "runtime_candidate": true,
+      "width": 1135,
+      "height": 394,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "splash/symbol_layer.png",
+      "bytes": 458274,
+      "runtime_candidate": true,
+      "width": 1135,
+      "height": 394,
+      "mode": "RGBA",
+      "alpha": true
+    },
+    {
+      "file": "splash/wordmark_layer.png",
+      "bytes": 75367,
+      "runtime_candidate": true,
+      "width": 1135,
+      "height": 394,
+      "mode": "RGBA",
+      "alpha": true
+    }
+  ]
+}

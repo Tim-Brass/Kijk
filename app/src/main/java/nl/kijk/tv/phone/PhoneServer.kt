@@ -129,14 +129,14 @@ object PhoneServer {
             method == "GET" && path == "/log" -> send("200 OK", "text/plain; charset=utf-8", nl.kijk.tv.data.ImageLog.text().toByteArray())
             (method == "GET" || method == "POST") && path == "/homey/deurbel" -> {
                 val h = doorbellHandler
-                if (h == null) json("503 Service Unavailable", JSONObject().put("error", "Hamon staat niet open"))
+                if (h == null) json("503 Service Unavailable", JSONObject().put("error", "HIRU staat niet open"))
                 else { h(); json("200 OK", JSONObject().put("ok", true)) }
             }
-            method == "GET" && path == "/homey" -> send("200 OK", "text/plain; charset=utf-8", (homeyDump?.invoke() ?: "Hamon staat niet open").toByteArray())
+            method == "GET" && path == "/homey" -> send("200 OK", "text/plain; charset=utf-8", (homeyDump?.invoke() ?: "HIRU staat niet open").toByteArray())
             method == "GET" && path == "/status" -> json("200 OK", JSONObject().put("app", "Kijk").put("ok", true).put("open", listener != null))
             method == "POST" && path.startsWith("/sync/") -> {
                 val o = try { JSONObject(String(body, Charsets.UTF_8).ifBlank { "{}" }) } catch (_: Exception) { JSONObject() }
-                val h = syncHandler ?: return json("503 Service Unavailable", JSONObject().put("error", "Hamon staat niet open"))
+                val h = syncHandler ?: return json("503 Service Unavailable", JSONObject().put("error", "HIRU staat niet open"))
                 val r = try { h(path, o, c.inetAddress.hostAddress ?: "") } catch (e: Exception) { JSONObject().put("_status", 500).put("error", e.message ?: "fout") }
                 when (r.optInt("_status", 200)) {
                     200 -> json("200 OK", r)
@@ -155,7 +155,7 @@ object PhoneServer {
                 }
                 badCodes = 0
                 o.remove("code")
-                val l = listener ?: return json("503 Service Unavailable", JSONObject().put("error", "Hamon staat niet open op de tv. Open de app en probeer het opnieuw."))
+                val l = listener ?: return json("503 Service Unavailable", JSONObject().put("error", "HIRU staat niet open op de tv. Open de app en probeer het opnieuw."))
                 main.post { try { l(o) } catch (e: Exception) { nl.kijk.tv.data.ImageLog.add("PhoneServer.kt:149: ${e.message ?: e.javaClass.simpleName}") } }
                 json("200 OK", JSONObject().put("ok", true))
             }
@@ -164,7 +164,7 @@ object PhoneServer {
     }
 
     private val PAGE = """<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hamon instellen</title><style>
+<title>HIRU instellen</title><style>
 body{font:16px -apple-system,system-ui,sans-serif;background:#0b0b0f;color:#fff;margin:0;padding:20px;max-width:560px;margin:auto}
 h1{font-size:28px;margin:8px 0 4px}p{color:#98989f;margin:4px 0 16px}h2{font-size:13px;color:#98989f;text-transform:uppercase;margin:22px 0 6px}
 label{display:block;font-size:13px;color:#98989f;margin:10px 0 4px}input,select{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:0;background:#1c1c22;color:#fff;font-size:16px}
@@ -172,7 +172,7 @@ label{display:block;font-size:13px;color:#98989f;margin:10px 0 4px}input,select{
 .seg button.on{background:#3a3a44}button.go{width:100%;margin:24px 0;padding:14px;border:0;border-radius:14px;background:#0a84ff;color:#fff;font-size:17px;font-weight:600}
 #msg{text-align:center;min-height:22px}.hint{font-size:12px;color:#6e6e76;margin-top:4px}
 </style></head><body>
-<h1>Hamon instellen</h1><p>Alles wat je hier invult gaat rechtstreeks naar je tv. Lege velden blijven ongewijzigd.</p>
+<h1>HIRU instellen</h1><p>Alles wat je hier invult gaat rechtstreeks naar je tv. Lege velden blijven ongewijzigd.</p>
 <h2>Playlist</h2><div class="seg"><button id="bm" class="on" onclick="mode('m')">M3U-link</button><button id="bx" onclick="mode('x')">Xtream-login</button></div>
 <div id="m"><label>Playlist-link (M3U)</label><input id="url" inputmode="url" autocapitalize="off" placeholder="http://…/get.php?…"></div>
 <div id="x" hidden><label>Server</label><input id="host" inputmode="url" autocapitalize="off" placeholder="http://voorbeeld.tv:8080">
@@ -195,9 +195,9 @@ if($('osk'))o.os_key=$('osk').replace(/\s/g,'');if($('osu'))o.os_user=$('osu');i
 msg.textContent='Versturen…';const ac=new AbortController();const t=setTimeout(()=>ac.abort(),10000);
 try{const r=await fetch('/import?t='+Date.now(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o),signal:ac.signal,cache:'no-store'});const j=await r.json();
 msg.textContent=j.ok?'✓ Verstuurd. Bovenin de tv verschijnt een bevestiging.':'✕ '+(j.error||'Mislukt')}
-catch(e){msg.textContent='✕ Geen antwoord van de tv. Staat Hamon open op de tv en zit je telefoon op hetzelfde wifi-netwerk (niet op 4G/5G of een gastnetwerk)?'}finally{clearTimeout(t)}}
+catch(e){msg.textContent='✕ Geen antwoord van de tv. Staat HIRU open op de tv en zit je telefoon op hetzelfde wifi-netwerk (niet op 4G/5G of een gastnetwerk)?'}finally{clearTimeout(t)}}
 async function check(){try{const ac=new AbortController();setTimeout(()=>ac.abort(),4000);const j=await (await fetch('/status?t='+Date.now(),{signal:ac.signal,cache:'no-store'})).json();
-st.textContent=j.open?'● Verbonden met de tv':'● De tv is bereikbaar, maar Hamon staat niet open';st.style.color=j.open?'#30d158':'#ff9f0a'}catch(e){st.textContent='● Geen verbinding met de tv';st.style.color='#ff453a'}}
+st.textContent=j.open?'● Verbonden met de tv':'● De tv is bereikbaar, maar HIRU staat niet open';st.style.color=j.open?'#30d158':'#ff9f0a'}catch(e){st.textContent='● Geen verbinding met de tv';st.style.color='#ff453a'}}
 check();setInterval(check,5000);
 </script></body></html>"""
 }

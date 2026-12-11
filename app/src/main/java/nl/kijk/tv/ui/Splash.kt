@@ -70,9 +70,11 @@ class IntroState {
     var startImg by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     var endImg by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     var logoImg by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    var symbolImg by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    var wordImg by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     var imagesLoaded by mutableStateOf(false)
     fun end() { if (!ended) ended = true }
-    fun clearImages() { startImg = null; endImg = null; logoImg = null }
+    fun clearImages() { startImg = null; endImg = null; logoImg = null; symbolImg = null; wordImg = null }
     companion object {
         /** Eén intro per proces: alleen een echte koude start speelt de film. */
         @Volatile var playedThisProcess = false
@@ -107,7 +109,9 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
                     inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888 }).asImageBitmap()
             }.getOrNull()
             intro.endImg = load(R.drawable.hamon_forge_end)
-            intro.logoImg = load(R.drawable.hamon_forge_logo)
+            intro.logoImg = load(R.drawable.hiru_logo)
+            intro.symbolImg = load(R.drawable.hiru_symbol)
+            intro.wordImg = load(R.drawable.hiru_wordmark)
         }
         intro.imagesLoaded = true
         intro.released = true
@@ -122,7 +126,8 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     LaunchedEffect(intro.imagesLoaded) {
         if (!intro.imagesLoaded || intro.logoIn > 0f) return@LaunchedEffect
         if (reduce) intro.logoIn = 1f
-        else { delay(700); animate(0f, 1f, animationSpec = tween(600, easing = FastOutSlowInEasing)) { v, _ -> intro.logoIn = v } }
+        // HIRU-intro: zwaluw komt zacht binnen (450 ms), daarna het woordmerk (250 ms)
+        else { delay(600); animate(0f, 1f, animationSpec = tween(700, easing = LinearEasing)) { v, _ -> intro.logoIn = v } }
     }
     // klok voor het zwaard (alleen zolang dit scherm er is)
     var t by remember { mutableFloatStateOf(0f) }
@@ -150,10 +155,17 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
                 if (end != null) {
                     Image(end, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                     if (!reduce) LivingBlade(Modifier.fillMaxSize()) { t }
-                    // Hamon-woordmerk boven het zwaard (445, 72, 390 breed op 1280×720)
-                    intro.logoImg?.let { logo ->
-                        Image(logo, "Hamon", Modifier.padding(start = w * (445f / 1280f), top = w * 9f / 16f * (72f / 720f))
-                            .size(w * (390f / 1280f), w * (390f / 1280f) * (406f / 1352f)).graphicsLayer { alpha = intro.logoIn },
+                    // HIRU-logo boven het zwaard (zie HIRU_SPLASH_*): zwaluw en woordmerk als twee geregistreerde lagen
+                    val lw = w * (HIRU_SPLASH_W / 1280f); val lh = lw / HIRU_AR
+                    val pos = Modifier.padding(start = w * (HIRU_SPLASH_X / 1280f), top = w * 9f / 16f * (HIRU_SPLASH_Y / 720f)).size(lw, lh)
+                    intro.symbolImg?.let { sym ->
+                        Image(sym, "HIRU", pos.graphicsLayer {
+                            val p = FastOutSlowInEasing.transform((intro.logoIn * 700f / 450f).coerceIn(0f, 1f))
+                            alpha = p; translationX = -0.04f * size.width * (1f - p)
+                        }, contentScale = ContentScale.FillBounds, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
+                    }
+                    intro.wordImg?.let { wm ->
+                        Image(wm, null, pos.graphicsLayer { alpha = ((intro.logoIn * 700f - 450f) / 250f).coerceIn(0f, 1f) },
                             contentScale = ContentScale.FillBounds, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
                     }
                 }
@@ -182,6 +194,11 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
         }
     }
 }
+
+/** HIRU-logo op het laadscherm, in 1280×720-coördinaten: gecentreerd boven het zwaard. */
+private const val HIRU_SPLASH_W = 420f
+private const val HIRU_SPLASH_X = (1280f - HIRU_SPLASH_W) / 2f
+private const val HIRU_SPLASH_Y = 60f
 
 /** Vorm van het lemmet in het eindbeeld (deel van breedte/hoogte): rug, punt en snede. */
 private fun bladePath(w: Float, h: Float) = androidx.compose.ui.graphics.Path().apply {
@@ -246,11 +263,11 @@ fun SplashExit(vm: AppViewModel, intro: IntroState) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fade }.background(Color.Black)) {
             intro.endImg?.let { Image(it, null, Modifier.padding(start = ox, top = oy).size(vw, vh), contentScale = ContentScale.Fit) }
         }
-        // woordmerk: van de plek in de film (445, 72, 390×117 op 1280×720) naar het zichtbare menulogo (73,5, 93,6, 169 breed op 1920)
-        val sx = ox + vw * (445f / 1280f); val sy = oy + vh * (72f / 720f); val sw = vw * (390f / 1280f)
-        val tx = u * 73.5f; val ty = u * 93.625f; val tw = u * 169f
-        intro.logoImg?.let { logo -> Image(logo, "Hamon",
-            Modifier.padding(start = sx, top = sy).size(sw, sw * (406f / 1352f)).graphicsLayer {
+        // HIRU-logo: van de plek boven het zwaard naar het menulogo linksboven (zelfde afbeelding en verhouding)
+        val sx = ox + vw * (HIRU_SPLASH_X / 1280f); val sy = oy + vh * (HIRU_SPLASH_Y / 720f); val sw = vw * (HIRU_SPLASH_W / 1280f)
+        val tx = u * HIRU_MENU_X; val ty = u * HIRU_MENU_Y; val tw = u * HIRU_MENU_W
+        intro.logoImg?.let { logo -> Image(logo, "HIRU",
+            Modifier.padding(start = sx, top = sy).size(sw, sw / HIRU_AR).graphicsLayer {
                 transformOrigin = TransformOrigin(0f, 0f)
                 val s = 1f + (tw / sw - 1f) * move
                 scaleX = s; scaleY = s

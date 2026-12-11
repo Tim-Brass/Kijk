@@ -1,0 +1,5 @@
+Gebruik dit HIRU-brandingpakket om de bestaande Hamon/Silver Edge-uitvoering te hernoemen naar HIRU. Lees README_CLAUDE.md en ASSET_MANIFEST.json. De gekozen referentie is reference/gekozen_ontwerp.webp; gebruik exact de bijbehorende zilverblauwe zwaluw met het lowercase hiru-woordmerk, geen H-monogram en geen alternatieve vogel.
+
+Vervang uitsluitend de zichtbare branding (logo, launcher, splash, appnaam en relevante schermteksten). Behoud de huidige premium Silver Edge UI, menubalk, tegels, D-pad-navigatie, dynamische sportlogica, streaming- en cachinggedrag. Behoud applicationId, signing, data, interne IDs en instellingen. Gebruik de transparante logo-assets en de juiste launcher-resoluties. Voor de laadanimatie: behoud de bestaande state machine en gebruik de geregistreerde HIRU-lagen, zonder extra opstartvertraging. Geen Japanse elementen toevoegen.
+
+Inspecteer eerst de bestaande codebase en rapporteer de exacte wijzigingen. Voer een lokale debugbuild en beschikbare tests uit. Geen release, versie-bump, push of publicatie zonder mijn toestemming.
