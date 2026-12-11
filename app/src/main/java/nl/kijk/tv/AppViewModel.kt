@@ -146,6 +146,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var startupDone by mutableStateOf(store.playlistUrl.isBlank()); private set
     var steps by mutableStateOf(listOf(Step("Playlist"), Step("Zenders"), Step("Terugkijken"), Step("Gids"), Step("Films en series"))); private set
     private fun step(i: Int, f: (Step) -> Step) { steps = steps.toMutableList().also { it[i] = f(it[i]) } }
+    /** Alles is geladen: het laadscherm mag zijn "gereed"-moment tonen en daarna naar het menu. */
+    var startupReady by mutableStateOf(false); private set
     fun finishStartup() { startupDone = true }
 
     // ---------------------------------------------------------------- delen met andere apparaten
@@ -418,8 +420,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         indexJob?.join()
                         step(4) { it.copy(state = if (vodIndexReady) 2 else 4, note = if (vodIndexReady) "${movieIndex.size} films · ${showIndex.size} series" else vodIndexStatus) }
                     }
-                    delay(900)   // even tijd voor het logo om "klaar" te laten zien
-                    startupDone = true
+                    // laadscherm speelt zijn "gereed"-animatie en meldt zich daarna af (finishStartup); vangnet als dat niet gebeurt
+                    startupReady = true
+                    viewModelScope.launch { delay(4000); startupDone = true }
                 }
                 if (background) refreshPlaylistInBackground()
             }
@@ -895,12 +898,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (updating) return
         val pm = ctx.packageManager
         if (android.os.Build.VERSION.SDK_INT >= 26 && !pm.canRequestPackageInstalls()) {
-            updateStatus = "Sta eerst toe dat Kijk apps mag installeren, kies daarna opnieuw Bijwerken"
+            updateStatus = "Sta eerst toe dat Hamon apps mag installeren, kies daarna opnieuw Bijwerken"
             notice = updateStatus
             try {
                 ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + ctx.packageName))
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-            } catch (_: Exception) { notice = "Zet bij de tv-instellingen 'Onbekende apps installeren' aan voor Kijk" }
+            } catch (_: Exception) { notice = "Zet bij de tv-instellingen 'Onbekende apps installeren' aan voor Hamon" }
             return
         }
         updating = true

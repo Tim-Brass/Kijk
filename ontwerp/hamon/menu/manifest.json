@@ -1,0 +1,101 @@
+{
+  "reference_canvas": [
+    1920,
+    1080
+  ],
+  "menu_height": 200,
+  "slot_gap": 8,
+  "items": [
+    {
+      "id": "thuis",
+      "label": "Thuis",
+      "display_width": 174,
+      "display_height": 64,
+      "selected": "menu/thuis_selected.png",
+      "unselected": "menu/thuis_unselected.png",
+      "preview_x": 315,
+      "preview_y": 92
+    },
+    {
+      "id": "live",
+      "label": "Live",
+      "display_width": 174,
+      "display_height": 64,
+      "selected": "menu/live_selected.png",
+      "unselected": "menu/live_unselected.png",
+      "preview_x": 497,
+      "preview_y": 92
+    },
+    {
+      "id": "gids",
+      "label": "Gids",
+      "display_width": 174,
+      "display_height": 64,
+      "selected": "menu/gids_selected.png",
+      "unselected": "menu/gids_unselected.png",
+      "preview_x": 679,
+      "preview_y": 92
+    },
+    {
+      "id": "films",
+      "label": "Films",
+      "display_width": 174,
+      "display_height": 64,
+      "selected": "menu/films_selected.png",
+      "unselected": "menu/films_unselected.png",
+      "preview_x": 861,
+      "preview_y": 92
+    },
+    {
+      "id": "series",
+      "label": "Series",
+      "display_width": 174,
+      "display_height": 64,
+      "selected": "menu/series_selected.png",
+      "unselected": "menu/series_unselected.png",
+      "preview_x": 1043,
+      "preview_y": 92
+    },
+    {
+      "id": "zoeken",
+      "label": "Zoeken",
+      "display_width": 72,
+      "display_height": 64,
+      "selected": "menu/zoeken_selected.png",
+      "unselected": "menu/zoeken_unselected.png",
+      "preview_x": 1225,
+      "preview_y": 92
+    },
+    {
+      "id": "instellingen",
+      "label": "Instellingen",
+      "display_width": 72,
+      "display_height": 64,
+      "selected": "menu/instellingen_selected.png",
+      "unselected": "menu/instellingen_unselected.png",
+      "preview_x": 1305,
+      "preview_y": 92
+    },
+    {
+      "id": "exit",
+      "label": "Afsluiten",
+      "display_width": 72,
+      "display_height": 64,
+      "selected": "menu/exit_selected.png",
+      "unselected": "menu/exit_unselected.png",
+      "preview_x": 1385,
+      "preview_y": 92
+    }
+  ],
+  "clock": {
+    "center_x": 1550,
+    "center_y": 119,
+    "font_size_px": 26
+  },
+  "logo": {
+    "x": 58,
+    "y": 88,
+    "width": 200,
+    "height": 63
+  }
+}

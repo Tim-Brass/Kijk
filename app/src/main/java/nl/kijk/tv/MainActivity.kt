@@ -164,7 +164,7 @@ private fun KijkApp(vm: AppViewModel) {
         if (f.exists()) { crash = runCatching { f.readText() }.getOrNull(); f.delete() }
     }
 
-    // afsluiten: alleen nog "Tot Kijk!" (spelers verdwijnen, dus ook geen geluid meer)
+    // afsluiten: alleen nog "Tot ziens" (spelers verdwijnen, dus ook geen geluid meer)
     if (vm.quitting) { nl.kijk.tv.ui.GoodbyeScreen(); return }
     if (!vm.startupDone && crash == null) { nl.kijk.tv.ui.SplashScreen(vm); return }
 

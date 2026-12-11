@@ -38,6 +38,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -128,7 +132,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             !tabsFocused -> { if (hs.tab == TAB_GUIDE && overlay == null) hs.guideTop++; runCatching { tabFocus[hs.tab].requestFocus() } }
             overlay != null -> overlay.onClose()
             hs.tab != TAB_HOME -> { hs.tab = TAB_HOME; runCatching { tabFocus[TAB_HOME].requestFocus() } }
-            else -> nav.confirm("Kijk afsluiten?", "Kijk wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
+            else -> nav.confirm("Hamon afsluiten?", "Hamon wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
                 quitApp(activity, vm)
             }
         }
@@ -142,53 +146,43 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
                 digits = (digits + d).take(5); true
             },
     ) {
+        // Hamon-huisstijl: alle maten in pixels van het 1920×1080-ontwerp, omgerekend naar de echte schermbreedte
+        val u = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp / 1920f
         // Thuis zonder lopende zender: vaste achtergrond (32 bits, anders streperig verloop)
-        if (overlay == null && hs.tab == TAB_HOME) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.thuis_achtergrond, alpha = true), null,
+        if (overlay == null && hs.tab == TAB_HOME) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hamon_thuis_achtergrond, alpha = true), null,
             Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         if (overlay == null && (hs.tab == TAB_HOME || hs.tab == TAB_FILMS || hs.tab == TAB_SERIES)) VodBackdrop(hs.backdrop)
-        // menubalk-achtergrond: blauwe golf achter de tabs, loopt via zwart zacht over in de rest van het scherm (verloop zit in het plaatje)
-        // even hoog als de menubalk + een kort verloop (zoals voorheen)
-        val barDp = with(androidx.compose.ui.platform.LocalDensity.current) { menuBarPx.toDp() }
-        if (menuBarPx > 0) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.menu_balk, alpha = true), null,
-            Modifier.fillMaxWidth().height(barDp + 22.dp), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+        // menubalk: zwaardblad over de volle breedte; het verloop naar de rest van het scherm zit in het plaatje
+        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hamon_menu_balk, alpha = true), null,
+            Modifier.fillMaxWidth().height(u * 220), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
         Column(Modifier.fillMaxSize()) {
-            // menubalk: effen zwart tot aan de grijze lijn (ook boven een lopende zender)
-            Box(Modifier.fillMaxWidth().onSizeChanged { menuBarPx = it.height }) {
-              Box(Modifier.fillMaxWidth().padding(start = Kijk.SafeH, end = Kijk.SafeH, top = Kijk.SafeV)) {
-                Row(Modifier.align(Alignment.BottomCenter).onFocusChanged { tabsFocused = it.hasFocus }, horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.Bottom) {
-                    TABS.forEachIndexed { i, title ->
-                        val m = Modifier.focusRequester(tabFocus[i]).tabShade()
-                        // wisselen pas bij OK, niet bij alleen erlangs bewegen
-                        when (i) {
-                            TAB_SEARCH -> LineItem(m, active = hs.tab == i, onClick = { pick(i) }) { c -> LineIcon(LineIconKind.Search, c) }
-                            TAB_SETTINGS -> LineItem(m, active = hs.tab == i, onClick = { pick(i) }) { c -> LineIcon(LineIconKind.Settings, c) }
-                            else -> LineText(title, m, active = hs.tab == i) { pick(i) }
+            Box(Modifier.fillMaxWidth().height(u * 160)) {
+                androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hamon_woordmerk, alpha = true), "Hamon",
+                    Modifier.offset(u * 58, u * 88).size(u * 200, u * 63), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+                // acht menu-items op de posities uit het ontwerp; wisselen pas bij OK, niet bij alleen erlangs bewegen
+                Row(Modifier.offset(u * 315, u * 92).onFocusChanged { tabsFocused = it.hasFocus }, horizontalArrangement = Arrangement.spacedBy(u * 8)) {
+                    HAMON_MENU.forEachIndexed { i, art ->
+                        val isTab = i < TABS.size
+                        HamonMenuItem(art, active = isTab && hs.tab == i, width = u * (if (art.wide) 174 else 72), height = u * 64,
+                            modifier = if (isTab) Modifier.focusRequester(tabFocus[i]) else Modifier) {
+                            if (isTab) pick(i)
+                            else nav.confirm("Hamon afsluiten?", "Hamon wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
+                                quitApp(activity, vm)
+                            }
                         }
                     }
                 }
-                MenuLogo(still = false, modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 6.dp), height = 36.dp)
-                Row(Modifier.align(Alignment.BottomEnd), verticalAlignment = Alignment.CenterVertically) {
-                    vm.update?.let { u ->
-                        SmallPill("⬆  Nieuwe versie ${nl.kijk.tv.Versions.name(u.build)}", Modifier.padding(bottom = 6.dp), selected = true) { vm.installUpdate(ctx) }
-                        Spacer(Modifier.width(14.dp))
-                    }
-                    if (hs.tab != TAB_HOME) {   // op Thuis staat de tijd al groot
-                        Label(Format.time(vm.now), Modifier.padding(bottom = 9.dp), size = Kijk.Headline, color = Kijk.Secondary)
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    // afsluiten
-                    LineItem(modifier = Modifier.tabShade(), onClick = {
-                        nav.confirm("Kijk afsluiten?", "Kijk wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
-                            quitApp(activity, vm)
-                        }
-                    }) { c -> LineIcon(LineIconKind.Exit, c) }
+                // rechts: melding nieuwe versie op de plek van de klok; anders de klok (niet op Thuis: daar staat de tijd al groot)
+                Box(Modifier.offset(u * 1470, u * 92).height(u * 64), contentAlignment = Alignment.CenterStart) {
+                    val up = vm.update
+                    if (up != null) SmallPill("⬆  Nieuwe versie ${nl.kijk.tv.Versions.name(up.build)}", selected = true) { vm.installUpdate(ctx) }
+                    else if (hs.tab != TAB_HOME) Label(Format.time(vm.now), size = Kijk.Headline, color = Kijk.Secondary)
                 }
-              }
             }
             // Thuis: iets smallere zijmarges, zodat er meer op past
             val side = 28.dp   // op alle tabbladen dezelfde, iets smallere zijmarges als op Thuis
             Column(Modifier.weight(1f).padding(start = side, end = side, bottom = if (hs.tab == TAB_HOME) 6.dp else Kijk.SafeV)) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(6.dp))
             Box(Modifier.weight(1f)) {
                 tabStateHolder.SaveableStateProvider(hs.tab) {
                     FadeIn(hs.tab) {
@@ -304,7 +298,7 @@ private fun ChannelRowCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit, o
 fun quitApp(activity: android.app.Activity?, vm: nl.kijk.tv.AppViewModel) {
     activity ?: return
     if (vm.quitting) return
-    vm.quitting = true   // eerst alles uit beeld (en uit de luidspreker): alleen nog "Tot Kijk!"
+    vm.quitting = true   // eerst alles uit beeld (en uit de luidspreker): alleen nog "Tot ziens"
     kotlinx.coroutines.MainScope().launch {
         val t0 = System.currentTimeMillis()
         // ondertussen nog wegschrijven naar GitHub, maar nooit lang
@@ -317,24 +311,60 @@ fun quitApp(activity: android.app.Activity?, vm: nl.kijk.tv.AppViewModel) {
     }
 }
 
+/** Eén Hamon-menu-item: rust- en focusplaatje uit het ontwerp (tekst en icoon zitten in het plaatje). */
+private class HamonArt(val label: String, val off: Int, val on: Int, val wide: Boolean = true)
+private val HAMON_MENU = listOf(
+    HamonArt("Thuis", nl.kijk.tv.R.drawable.hamon_menu_thuis, nl.kijk.tv.R.drawable.hamon_menu_thuis_sel),
+    HamonArt("Live", nl.kijk.tv.R.drawable.hamon_menu_live, nl.kijk.tv.R.drawable.hamon_menu_live_sel),
+    HamonArt("Gids", nl.kijk.tv.R.drawable.hamon_menu_gids, nl.kijk.tv.R.drawable.hamon_menu_gids_sel),
+    HamonArt("Films", nl.kijk.tv.R.drawable.hamon_menu_films, nl.kijk.tv.R.drawable.hamon_menu_films_sel),
+    HamonArt("Series", nl.kijk.tv.R.drawable.hamon_menu_series, nl.kijk.tv.R.drawable.hamon_menu_series_sel),
+    HamonArt("Zoeken", nl.kijk.tv.R.drawable.hamon_menu_zoeken, nl.kijk.tv.R.drawable.hamon_menu_zoeken_sel, wide = false),
+    HamonArt("Instellingen", nl.kijk.tv.R.drawable.hamon_menu_instellingen, nl.kijk.tv.R.drawable.hamon_menu_instellingen_sel, wide = false),
+    HamonArt("Afsluiten", nl.kijk.tv.R.drawable.hamon_menu_exit, nl.kijk.tv.R.drawable.hamon_menu_exit_sel, wide = false),
+)
+
+/** Focus = het oplichtende plaatje (zachte overgang, geen schaal); actieve pagina zonder focus: dun blauw lijntje eronder. */
+@Composable
+private fun HamonMenuItem(art: HamonArt, active: Boolean, width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp, modifier: Modifier, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val glow by androidx.compose.animation.core.animateFloatAsState(if (focused) 1f else 0f, androidx.compose.animation.core.tween(140), label = "menuFocus")
+    androidx.tv.material3.Surface(
+        onClick = onClick,
+        modifier = modifier.size(width, height)
+            .onFocusChanged { focused = it.isFocused }
+            .semantics { contentDescription = art.label },
+        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = androidx.compose.foundation.shape.RoundedCornerShape(50)),
+        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent, contentColor = Color.White,
+            focusedContainerColor = Color.Transparent, focusedContentColor = Color.White,
+            pressedContainerColor = Color.Transparent, pressedContentColor = Color.White,
+        ),
+    ) {
+        Box(Modifier.fillMaxSize().drawBehind {
+            if (active && !focused) {
+                val w = size.width * (if (art.wide) 0.34f else 0.42f); val h = 2.dp.toPx()
+                drawRoundRect(Kijk.Accent, androidx.compose.ui.geometry.Offset((size.width - w) / 2, size.height - h - 1.dp.toPx()),
+                    androidx.compose.ui.geometry.Size(w, h), androidx.compose.ui.geometry.CornerRadius(h / 2))
+            }
+        }) {
+            androidx.compose.foundation.Image(backdropBitmap(art.off, alpha = true), null, Modifier.fillMaxSize().graphicsLayer { alpha = 1f - glow })
+            androidx.compose.foundation.Image(backdropBitmap(art.on, alpha = true), null, Modifier.fillMaxSize().graphicsLayer { alpha = glow })
+        }
+    }
+}
+
 /** Afscheid bij het afsluiten. */
 @Composable
 fun GoodbyeScreen() {
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            EyesLogo(done = true, modifier = Modifier.height(96.dp))
-            Spacer(Modifier.height(22.dp))
-            Label("Tot Kijk!", size = Kijk.LargeTitle, color = Color.White)
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.hamon_woordmerk), "Hamon",
+                Modifier.width(440.dp).height(138.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            Spacer(Modifier.height(18.dp))
+            Label("Tot ziens", size = Kijk.LargeTitle, color = Color.White)
         }
     }
 }
 
-/** Zachte donkere schaduw achter een tab of icoon, zodat het loskomt van de menubalk-achtergrond. Alleen tekenen, geen extra laag. */
-private fun Modifier.tabShade(): Modifier = this.drawBehind {
-    // elliptische zachte vlek: cirkel met verloop, verticaal platgedrukt
-    val rx = size.width / 2 + size.width * 0.35f + 10.dp.toPx(); val ry = size.height / 2 + size.height * 0.45f
-    scale(1f, ry / rx, pivot = center) {
-        drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.3f), Color.Transparent),
-            center = center, radius = rx), radius = rx, center = center)
-    }
-}

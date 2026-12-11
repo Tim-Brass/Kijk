@@ -200,7 +200,7 @@ fun SearchTab(vm: AppViewModel, nav: Nav) {
             vodKind -> {
                 val list: List<Any>? = vodRes?.let { if (kind == 0) it.first else it.second }
                 when {
-                    list == null -> EmptyState(if (waitingVod) "Even geduld…" else "Zoeken…", "Bij de eerste keer zoeken haalt Kijk de lijst met films en series op; dat kan even duren.")
+                    list == null -> EmptyState(if (waitingVod) "Even geduld…" else "Zoeken…", "Bij de eerste keer zoeken haalt Hamon de lijst met films en series op; dat kan even duren.")
                     list.isEmpty() -> EmptyState("Geen ${kinds[kind].lowercase()} gevonden voor \"${q.trim()}\"",
                         "De zoeklijst bevat ${vm.movieIndex.size} films en ${vm.showIndex.size} series.")
                     else -> Column {
