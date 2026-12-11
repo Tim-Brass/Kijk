@@ -149,7 +149,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
         // Hamon-huisstijl: alle maten in pixels van het 1920×1080-ontwerp, omgerekend naar de echte schermbreedte
         val u = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp / 1920f
         // Thuis zonder lopende zender: vaste achtergrond (32 bits, anders streperig verloop)
-        if (overlay == null && hs.tab == TAB_HOME) androidx.compose.foundation.Image(backdropBitmap(if (Look.noria) nl.kijk.tv.R.drawable.noria_thuis_achtergrond else nl.kijk.tv.R.drawable.hamon_thuis_achtergrond, alpha = true), null,
+        if (overlay == null && hs.tab == TAB_HOME) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.noria_thuis_achtergrond, alpha = true), null,
             Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         if (overlay == null && (hs.tab == TAB_HOME || hs.tab == TAB_FILMS || hs.tab == TAB_SERIES)) VodBackdrop(hs.backdrop)
         // menubalk: zwaardblad over de volle breedte; het verloop naar de rest van het scherm zit in het plaatje
@@ -221,6 +221,9 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             // Thuis: lichtkrant over de volle breedte, altijd in beeld
             if (hs.tab == TAB_HOME) NewsTicker(vm)
         }
+        // Thuis: onderrand van de NORIA-achtergrond (kompas, touw, kaartrol, bladeren) als overlay over de tegels; niet focusbaar
+        if (overlay == null && hs.tab == TAB_HOME) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.noria_thuis_onder, alpha = true), null,
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(u * 432), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
         NumberOverlay(digits, vm, Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = Kijk.SafeH))
         // voortgang en meldingen: klein zwevend labeltje linksboven, over alles heen (neemt geen ruimte in)
         MenuStatus(vm.progress, vm.error ?: vm.status, vm.error != null,
