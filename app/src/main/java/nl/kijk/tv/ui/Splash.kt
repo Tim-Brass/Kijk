@@ -78,13 +78,10 @@ class IntroState {
     }
 }
 
-private const val FIRST_FRAME_TIMEOUT_MS = 2_500L
-private const val COMPLETION_WATCHDOG_MS = 11_000L
-
 /**
- * Laadscherm met de lokale intro (1280×720, 8 s, zonder geluid). Speelt één keer, parallel aan het opstarten.
- * Eigen, losse Media3-speler op een lokaal bestand: raakt de IPTV-speler en de providerlimiet niet.
- * Na afloop het exacte laatste beeld als PNG, daarna wordt de speler vrijgegeven. OK slaat de film over.
+ * Hamon-laadscherm: het zwaard uit de intro als stilstaand beeld, dat zelf leeft: het blauwe licht in het staal ademt
+ * en een glans glijdt van het gevest naar de punt. Geen video, geen minimumduur; het laden gaat gewoon door.
+ * Het woordmerk vloeit in en schuift daarna naar de menubalk (SplashExit).
  */
 @Composable
 fun SplashScreen(vm: AppViewModel, intro: IntroState) {
@@ -94,14 +91,13 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     val reduce = remember {
         runCatching { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
     }
-    // geen film bij animaties uit, of als hij in dit proces al gespeeld heeft (geen koude start)
-    remember { if (reduce || IntroState.playedThisProcess) intro.end(); IntroState.playedThisProcess = true; 0 }
+    remember { intro.end(); 0 }   // geen film meer: meteen het zwaard
     LaunchedEffect(Unit) {
         runCatching { focus.requestFocus() }
         delay(20_000)
         canSkip = true
     }
-    // beelden op de achtergrond inlezen (eerste beeld eerst), niet in de gedeelde cache: na de overgang mogen ze weg
+    // beelden op de achtergrond inlezen, niet in de gedeelde cache: na de overgang mogen ze weg
     LaunchedEffect(Unit) {
         if (intro.imagesLoaded || Look.noria) return@LaunchedEffect
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -109,36 +105,30 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
                 android.graphics.BitmapFactory.decodeResource(ctx.resources, res, android.graphics.BitmapFactory.Options().apply {
                     inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888 }).asImageBitmap()
             }.getOrNull()
-            if (!intro.ended) intro.startImg = load(R.drawable.hamon_forge_start)
             intro.endImg = load(R.drawable.hamon_forge_end)
             intro.logoImg = load(R.drawable.hamon_forge_logo)
         }
         intro.imagesLoaded = true
-    }
-    // zachte fade-in vanuit zwart zodra de film echt beeld geeft
-    var veil by remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(intro.firstFrame) {
-        if (intro.firstFrame) animate(1f, 0f, animationSpec = tween(1000, easing = FastOutSlowInEasing)) { v, _ -> veil = v }
-    }
-    // logo op het stilstaande eindbeeld laten invloeien
-    LaunchedEffect(intro.ended, intro.imagesLoaded) {
-        if (!intro.ended || !intro.imagesLoaded || intro.logoIn > 0f) return@LaunchedEffect
-        if (reduce) intro.logoIn = 1f
-        else { delay(150); animate(0f, 1f, animationSpec = tween(600, easing = FastOutSlowInEasing)) { v, _ -> intro.logoIn = v } }
-    }
-    // bewakers alleen voor de video, nooit voor het laden van de app
-    LaunchedEffect(Unit) {
-        if (Look.noria) return@LaunchedEffect
-        delay(FIRST_FRAME_TIMEOUT_MS)
-        if (!intro.firstFrame) intro.end()
-        delay(COMPLETION_WATCHDOG_MS - FIRST_FRAME_TIMEOUT_MS)
-        intro.end()
-    }
-    // eindbeeld staat erover: na twee getekende frames de video loskoppelen en de speler vrijgeven
-    LaunchedEffect(intro.ended, intro.imagesLoaded) {
-        if (!intro.ended || !intro.imagesLoaded || intro.released) return@LaunchedEffect
-        withFrameNanos { }; withFrameNanos { }
         intro.released = true
+    }
+    // zachte fade-in vanuit zwart zodra het beeld er is
+    var veil by remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(intro.imagesLoaded) {
+        if (!intro.imagesLoaded) return@LaunchedEffect
+        if (reduce) veil = 0f else animate(1f, 0f, animationSpec = tween(1000, easing = FastOutSlowInEasing)) { v, _ -> veil = v }
+    }
+    // logo laten invloeien, na de fade-in
+    LaunchedEffect(intro.imagesLoaded) {
+        if (!intro.imagesLoaded || intro.logoIn > 0f) return@LaunchedEffect
+        if (reduce) intro.logoIn = 1f
+        else { delay(700); animate(0f, 1f, animationSpec = tween(600, easing = FastOutSlowInEasing)) { v, _ -> intro.logoIn = v } }
+    }
+    // klok voor het zwaard (alleen zolang dit scherm er is)
+    var t by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(intro.imagesLoaded) {
+        if (!intro.imagesLoaded || reduce || Look.noria) return@LaunchedEffect
+        val start = withFrameNanos { it }
+        while (true) { val now = withFrameNanos { it }; t = (now - start) / 1e9f }
     }
 
     Box(
@@ -146,7 +136,6 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
             .onKeyEvent { event ->
                 val ok = event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter
                 if (event.type != KeyEventType.KeyDown || !ok) false
-                else if (!intro.ended) { intro.end(); true }           // film overslaan: meteen het eindbeeld
                 else if (canSkip) { vm.finishStartup(); true }         // bestaande optie: alvast beginnen
                 else false
             }.focusable(),
@@ -158,14 +147,10 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
         else BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val w = if (maxWidth / maxHeight > 16f / 9f) maxHeight * 16f / 9f else maxWidth
             Box(Modifier.size(w, w * 9f / 16f)) {
-                if (!intro.released) IntroVideo(intro)
-                val start = intro.startImg
-                if (!intro.firstFrame && !intro.ended && start != null) Image(start, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                // zwarte sluier over de film (Compose-laag, niet de alpha van de SurfaceView)
-                if (!intro.ended && veil > 0f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = veil }.background(Color.Black))
                 val end = intro.endImg
-                if (intro.ended && end != null) {
+                if (end != null) {
                     Image(end, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    if (!reduce) LivingBlade(Modifier.fillMaxSize()) { t }
                     // Hamon-woordmerk boven het zwaard (445, 72, 390 breed op 1280×720)
                     intro.logoImg?.let { logo ->
                         Image(logo, "Hamon", Modifier.padding(start = w * (445f / 1280f), top = w * 9f / 16f * (72f / 720f))
@@ -173,6 +158,7 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
                             contentScale = ContentScale.FillBounds, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
                     }
                 }
+                if (veil > 0f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = veil }.background(Color.Black))
             }
         }
 
@@ -198,48 +184,43 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     }
 }
 
-/** De losse lokale speler: stil, geen herhaling, geen bediening; vrijgegeven zodra hij uit beeld gaat. */
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+/** Vorm van het lemmet in het eindbeeld (deel van breedte/hoogte): rug, punt en snede. */
+private fun bladePath(w: Float, h: Float) = androidx.compose.ui.graphics.Path().apply {
+    moveTo(0f, 0.352f * h)
+    cubicTo(0.30f * w, 0.372f * h, 0.62f * w, 0.398f * h, 0.976f * w, 0.413f * h)       // rug naar de punt
+    cubicTo(0.93f * w, 0.50f * h, 0.88f * w, 0.575f * h, 0.815f * w, 0.612f * h)       // kromme punt
+    cubicTo(0.62f * w, 0.64f * h, 0.30f * w, 0.665f * h, 0f, 0.692f * h)                // snede terug
+    close()
+}
+
+/**
+ * Het levende zwaard (alleen tekenen, geen opmaakwerk): binnen de vorm van het lemmet
+ * 1) ademt het blauwe licht (4,8 s) en 2) glijdt elke 3,6 s een smalle glans van het gevest naar de punt.
+ * Optelmenging (Plus) op het stilstaande beeld; leest de klok alleen in de tekenfase.
+ */
 @Composable
-private fun IntroVideo(intro: IntroState) {
-    val ctx = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val player = remember {
-        androidx.media3.exoplayer.ExoPlayer.Builder(ctx).build().apply {
-            volume = 0f
-            repeatMode = androidx.media3.common.Player.REPEAT_MODE_OFF
-            setMediaItem(androidx.media3.common.MediaItem.fromUri(
-                androidx.media3.datasource.RawResourceDataSource.buildRawResourceUri(R.raw.hamon_forge_intro)))
-            prepare()
-        }
-    }
-    DisposableEffect(player) {
-        val listener = object : androidx.media3.common.Player.Listener {
-            override fun onRenderedFirstFrame() { intro.firstFrame = true }
-            override fun onPlaybackStateChanged(state: Int) { if (state == androidx.media3.common.Player.STATE_ENDED) intro.end() }
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) { intro.end() }
-        }
-        player.addListener(listener)
-        // niet op de achtergrond afspelen: bij weggaan meteen naar het eindbeeld
-        val obs = LifecycleEventObserver { _, e ->
-            when (e) {
-                Lifecycle.Event.ON_RESUME -> player.playWhenReady = true
-                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> { player.playWhenReady = false; if (e == Lifecycle.Event.ON_STOP) intro.end() }
-                else -> {}
+private fun LivingBlade(modifier: Modifier, time: () -> Float) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val tt = time()
+        val w = size.width; val h = size.height
+        val blade = bladePath(w, h)
+        androidx.compose.ui.graphics.drawscope.clipPath(blade) {
+            val breathe = 0.5f - 0.5f * kotlin.math.cos(tt / 4.8f * 2f * Math.PI.toFloat())
+            drawRect(Color(0xFF3D7BFF).copy(alpha = 0.06f + 0.10f * breathe), blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+            val cycle = 3.6f; val p = (tt % cycle) / 2.4f            // 2,4 s glijden, 1,2 s rust
+            if (p in 0f..1f) {
+                val e = FastOutSlowInEasing.transform(p)
+                val cx = -0.15f * w + e * 1.25f * w
+                val band = 0.09f * w
+                val a = kotlin.math.sin(p * Math.PI.toFloat())          // zacht op en af
+                drawRect(
+                    androidx.compose.ui.graphics.Brush.linearGradient(
+                        0f to Color.Transparent, 0.5f to Color(0xFFDCEBFF).copy(alpha = 0.55f * a), 1f to Color.Transparent,
+                        start = androidx.compose.ui.geometry.Offset(cx - band, 0.30f * h), end = androidx.compose.ui.geometry.Offset(cx + band, 0.72f * h)),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
             }
         }
-        lifecycle.addObserver(obs)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) player.playWhenReady = true
-        onDispose {
-            lifecycle.removeObserver(obs)
-            player.removeListener(listener)
-            runCatching { player.clearVideoSurface(); player.release() }
-        }
     }
-    AndroidView(
-        factory = { c -> android.view.SurfaceView(c).also { player.setVideoSurfaceView(it) } },
-        modifier = Modifier.fillMaxSize(),
-    )
 }
 
 /**
