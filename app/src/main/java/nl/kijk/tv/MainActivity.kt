@@ -167,10 +167,11 @@ private fun KijkApp(vm: AppViewModel) {
     // afsluiten: alleen nog "Tot ziens" (spelers verdwijnen, dus ook geen geluid meer)
     // intro-toestand boven het laadscherm, zodat het eindbeeld naadloos overgaat in de overgang naar Thuis
     val intro = remember { nl.kijk.tv.ui.IntroState() }
+    LaunchedEffect(vm.startupDone) { if (vm.startupDone) intro.clearImages() }   // grote beelden vrijgeven, ook bij "alvast beginnen"
     if (vm.quitting) { nl.kijk.tv.ui.GoodbyeScreen(); return }
     // laadscherm met de film, tot de film klaar is (eindbeeld staat, speler vrijgegeven) én de app gereed is
     val splashing = !vm.startupDone && crash == null
-    if (splashing && !(intro.released && vm.startupReady)) { nl.kijk.tv.ui.SplashScreen(vm, intro); return }
+    if (splashing && !(intro.released && intro.logoIn >= 1f && vm.startupReady)) { nl.kijk.tv.ui.SplashScreen(vm, intro); return }
 
     val screen = nav.top
     // Herinnering: OK opent altijd de zender, waar de selectie ook staat
@@ -271,7 +272,7 @@ private fun KijkApp(vm: AppViewModel) {
         }
     }
     // overgang: eindbeeld vloeit weg naar Thuis, het woordmerk schuift naar het menulogo
-    if (splashing) nl.kijk.tv.ui.SplashExit(vm)
+    if (splashing) nl.kijk.tv.ui.SplashExit(vm, intro)
     }
 }
 

@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -62,7 +63,15 @@ class IntroState {
     var firstFrame by mutableStateOf(false)
     var ended by mutableStateOf(false)
     var released by mutableStateOf(false)
+    /** Logo op het eindbeeld: 0 … 1 (invloeien zodra de film stilstaat). */
+    var logoIn by mutableFloatStateOf(0f)
+    // stilstaande beelden (1920×1080, 32 bits): één keer op de achtergrond ingelezen, na de overgang weer vrijgegeven
+    var startImg by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    var endImg by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    var logoImg by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    var imagesLoaded by mutableStateOf(false)
     fun end() { if (!ended) ended = true }
+    fun clearImages() { startImg = null; endImg = null; logoImg = null }
     companion object {
         /** Eén intro per proces: alleen een echte koude start speelt de film. */
         @Volatile var playedThisProcess = false
@@ -92,6 +101,26 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
         delay(20_000)
         canSkip = true
     }
+    // beelden op de achtergrond inlezen (eerste beeld eerst), niet in de gedeelde cache: na de overgang mogen ze weg
+    LaunchedEffect(Unit) {
+        if (intro.imagesLoaded) return@LaunchedEffect
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            fun load(res: Int) = runCatching {
+                android.graphics.BitmapFactory.decodeResource(ctx.resources, res, android.graphics.BitmapFactory.Options().apply {
+                    inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888 }).asImageBitmap()
+            }.getOrNull()
+            if (!intro.ended) intro.startImg = load(R.drawable.hamon_forge_start)
+            intro.endImg = load(R.drawable.hamon_forge_end)
+            intro.logoImg = load(R.drawable.hamon_forge_logo)
+        }
+        intro.imagesLoaded = true
+    }
+    // logo op het stilstaande eindbeeld laten invloeien
+    LaunchedEffect(intro.ended, intro.imagesLoaded) {
+        if (!intro.ended || !intro.imagesLoaded || intro.logoIn > 0f) return@LaunchedEffect
+        if (reduce) intro.logoIn = 1f
+        else { delay(150); animate(0f, 1f, animationSpec = tween(600, easing = FastOutSlowInEasing)) { v, _ -> intro.logoIn = v } }
+    }
     // bewakers alleen voor de video, nooit voor het laden van de app
     LaunchedEffect(Unit) {
         delay(FIRST_FRAME_TIMEOUT_MS)
@@ -100,8 +129,8 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
         intro.end()
     }
     // eindbeeld staat erover: na twee getekende frames de video loskoppelen en de speler vrijgeven
-    LaunchedEffect(intro.ended) {
-        if (!intro.ended || intro.released) return@LaunchedEffect
+    LaunchedEffect(intro.ended, intro.imagesLoaded) {
+        if (!intro.ended || !intro.imagesLoaded || intro.released) return@LaunchedEffect
         withFrameNanos { }; withFrameNanos { }
         intro.released = true
     }
@@ -122,10 +151,18 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
             val w = if (maxWidth / maxHeight > 16f / 9f) maxHeight * 16f / 9f else maxWidth
             Box(Modifier.size(w, w * 9f / 16f)) {
                 if (!intro.released) IntroVideo(intro)
-                if (!intro.firstFrame && !intro.ended)
-                    Image(backdropBitmap(R.drawable.hamon_forge_start, alpha = true), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                if (intro.ended)
-                    Image(backdropBitmap(R.drawable.hamon_forge_end, alpha = true), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                val start = intro.startImg
+                if (!intro.firstFrame && !intro.ended && start != null) Image(start, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                val end = intro.endImg
+                if (intro.ended && end != null) {
+                    Image(end, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    // Hamon-woordmerk boven het zwaard (445, 72, 390 breed op 1280×720)
+                    intro.logoImg?.let { logo ->
+                        Image(logo, "Hamon", Modifier.padding(start = w * (445f / 1280f), top = w * 9f / 16f * (72f / 720f))
+                            .size(w * (390f / 1280f), w * (390f / 1280f) * (406f / 1352f)).graphicsLayer { alpha = intro.logoIn },
+                            contentScale = ContentScale.FillBounds)
+                    }
+                }
             }
         }
 
@@ -200,12 +237,13 @@ private fun IntroVideo(intro: IntroState) {
  * woordmerk op exact dezelfde plek; het woordmerk schuift in 550 ms naar het menulogo linksboven, de rest vloeit in 350 ms weg.
  */
 @Composable
-fun SplashExit(vm: AppViewModel) {
+fun SplashExit(vm: AppViewModel, intro: IntroState) {
     var t by remember { mutableFloatStateOf(0f) }      // 0 … 1 over 550 ms
     LaunchedEffect(Unit) {
         withFrameNanos { }; withFrameNanos { }         // Thuis eerst een keer laten tekenen onder het eindbeeld
         animate(0f, 1f, animationSpec = tween(550, easing = LinearEasing)) { v, _ -> t = v }
         vm.finishStartup()
+        intro.clearImages()
     }
     val u = LocalConfiguration.current.screenWidthDp.dp / 1920f
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -216,19 +254,18 @@ fun SplashExit(vm: AppViewModel) {
         val move = FastOutSlowInEasing.transform(t)
         // schone achtergrond (met zwarte balken) vloeit weg
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fade }.background(Color.Black)) {
-            Image(backdropBitmap(R.drawable.hamon_forge_clean, alpha = true), null,
-                Modifier.padding(start = ox, top = oy).size(vw, vh), contentScale = ContentScale.Fit)
+            intro.endImg?.let { Image(it, null, Modifier.padding(start = ox, top = oy).size(vw, vh), contentScale = ContentScale.Fit) }
         }
         // woordmerk: van de plek in de film (445, 72, 390×117 op 1280×720) naar het zichtbare menulogo (73,5, 93,6, 169 breed op 1920)
         val sx = ox + vw * (445f / 1280f); val sy = oy + vh * (72f / 720f); val sw = vw * (390f / 1280f)
         val tx = u * 73.5f; val ty = u * 93.625f; val tw = u * 169f
-        Image(backdropBitmap(R.drawable.hamon_forge_logo, alpha = true), "Hamon",
-            Modifier.padding(start = sx, top = sy).size(sw, sw * (117f / 390f)).graphicsLayer {
+        intro.logoImg?.let { logo -> Image(logo, "Hamon",
+            Modifier.padding(start = sx, top = sy).size(sw, sw * (406f / 1352f)).graphicsLayer {
                 transformOrigin = TransformOrigin(0f, 0f)
                 val s = 1f + (tw / sw - 1f) * move
                 scaleX = s; scaleY = s
                 translationX = (tx - sx).toPx() * move
                 translationY = (ty - sy).toPx() * move
-            }, contentScale = ContentScale.FillBounds)
+            }, contentScale = ContentScale.FillBounds) }
     }
 }
