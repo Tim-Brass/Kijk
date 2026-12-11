@@ -363,7 +363,9 @@ private fun AnimatedSky(sky: nl.kijk.tv.data.Sky, night: Boolean, frame: Mutable
     val snow = sky == nl.kijk.tv.data.Sky.Snow
     val fog = sky == nl.kijk.tv.data.Sky.Fog
     val glowC = when { sun -> Color(0xFFFFB627); moon -> Color(0xFFFFE08A); storm -> Color(0xFFFFE066); else -> Color(0xFF8FB8FF) }
-    fun flashAt(t: Float) = if (storm) { val ph = t % 6f; if (ph < 0.12f || ph in 0.25f..0.33f) 1f else 0f } else 0f
+    fun flashAt(t: Float) = if (storm) { val ph = t % 4.5f; if (ph < 0.12f || ph in 0.25f..0.33f) 1f else 0f } else 0f
+    // neerslag en mist: gewone wolk (kleiner en hoger) met zelf getekende regen, sneeuw, bliksem of nevel eronder
+    val lifted = rain || snow || fog
     Box(modifier.drawBehind {
         val t = frame.longValue / 1e9f
         val pulse = 0.5f + 0.5f * sin(t * 1.3f)
@@ -386,17 +388,25 @@ private fun AnimatedSky(sky: nl.kijk.tv.data.Sky, night: Boolean, frame: Mutable
             for (i in 0 until n) {
                 val p = (rnd(i, 1) + t * speed * (0.55f + 0.45f * rnd(i, 2))) % 1f
                 val x = w * (0.28f + 0.44f * rnd(i, 3)) + drift - p * w * slant
-                val y = h * (0.55f + 0.55f * p)
+                val y = h * (0.52f + 0.5f * p)
                 val len = h * 0.09f
                 drawLine(Color(0xFF8FC2FF).copy(alpha = 0.9f * (1f - p)), Offset(x, y), Offset(x - len * slant * 2.5f, y + len),
                     strokeWidth = 1.6f * density, cap = StrokeCap.Round)
             }
         }
+        // bliksem: alleen tijdens de flits, schiet onder de wolk vandaan
+        if (flash > 0f) {
+            val bolt = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * 0.54f, h * 0.48f); lineTo(w * 0.40f, h * 0.74f); lineTo(w * 0.50f, h * 0.74f)
+                lineTo(w * 0.42f, h * 0.98f); lineTo(w * 0.64f, h * 0.66f); lineTo(w * 0.53f, h * 0.66f); lineTo(w * 0.62f, h * 0.48f); close()
+            }
+            drawPath(bolt, Color(0xFFFFD34D))
+        }
         // sneeuw dwarrelt zigzaggend en langzaam
         if (snow) for (i in 0 until 12) {
             val p = (rnd(i, 1) + t * 0.16f * (0.6f + 0.4f * rnd(i, 2))) % 1f
             val x = w * (0.25f + 0.5f * rnd(i, 3)) + sin(t * 1.5f + i * 2.1f) * 4f * density
-            val y = h * (0.55f + 0.55f * p)
+            val y = h * (0.52f + 0.5f * p)
             drawCircle(Color.White.copy(alpha = 0.95f * (1f - p * 0.8f)), radius = (1.4f + rnd(i, 4) * 1.2f) * density, center = Offset(x, y))
         }
     }.drawWithContent {
@@ -407,21 +417,25 @@ private fun AnimatedSky(sky: nl.kijk.tv.data.Sky, night: Boolean, frame: Mutable
             val w = size.width; val h = size.height
             for (i in 0 until 3) {
                 val x = (((t * (0.07f + i * 0.03f) + i * 0.37f) % 1f) * 1.6f - 0.8f) * w
-                val y = h * (0.42f + i * 0.17f)
+                val y = h * (0.50f + i * 0.14f)
                 drawRoundRect(Color.White.copy(alpha = 0.22f), Offset(x, y), Size(w * 0.75f, h * 0.07f), CornerRadius(h * 0.035f))
             }
         }
     }, contentAlignment = Alignment.Center) {
-        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(skyIcon(sky, night)), null,
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(if (lifted) nl.kijk.tv.R.drawable.weer_cloudy else skyIcon(sky, night)), null,
+            colorFilter = if (storm) androidx.compose.ui.graphics.ColorFilter.lighting(Color(0xFF9EA4B0), Color.Black) else null,   // onweerswolk donkerder
             Modifier.fillMaxSize().graphicsLayer {
                 val t = frame.longValue / 1e9f
+                if (lifted) { scaleX = 0.78f; scaleY = 0.78f }
+                val lift = if (lifted) -size.height * 0.17f else 0f
+                translationY = lift
                 when {
                     sun -> rotationZ = (t * 6f) % 360f
                     moon -> { val s = 1f + 0.025f * sin(t * 1.3f); scaleX = s; scaleY = s }
                     storm -> { translationX = sin(t * 0.6f) * 3f * density + flashAt(t) * sin(t * 90f) * 2f * density }
-                    fog -> translationY = sin(t * 0.8f) * 1.5f * density
+                    fog -> translationY = lift + sin(t * 0.8f) * 1.5f * density
                     // wolken drijven zijwaarts in plaats van op en neer
-                    else -> { translationX = sin(t * (if (rain || snow) 0.6f else 0.45f)) * 3.5f * density; translationY = sin(t * 0.9f) * 0.8f * density }
+                    else -> { translationX = sin(t * (if (rain || snow) 0.6f else 0.45f)) * 3.5f * density; translationY = lift + sin(t * 0.9f) * 0.8f * density }
                 }
             })
     }
