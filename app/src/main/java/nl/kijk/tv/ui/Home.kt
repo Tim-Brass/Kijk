@@ -221,14 +221,13 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             // Thuis: lichtkrant over de volle breedte, altijd in beeld
             if (hs.tab == TAB_HOME) NewsTicker(vm)
         }
-        // Thuis: kompas (linksonder) en kaartrol (rechtsonder) als massieve voorwerpen over de tegels, op 60% van hun ware grootte; niet focusbaar
+        // Thuis: kompas (linksonder) en kaartrol (rechtsonder), aangeleverde vrijstaande voorwerpen, over de tegels; niet focusbaar
         if (overlay == null && hs.tab == TAB_HOME) {
-            val s = 0.6f
             androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.noria_hoek_links, alpha = true), null,
-                Modifier.align(Alignment.BottomStart).size(u * (519 * s), u * (301 * s)), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                Modifier.align(Alignment.BottomStart).size(u * 304, u * 240), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
                 filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
             androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.noria_hoek_rechts, alpha = true), null,
-                Modifier.align(Alignment.BottomEnd).size(u * (437 * s), u * (188 * s)), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                Modifier.align(Alignment.BottomEnd).size(u * 402.5f, u * 240), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
                 filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
         }
         NumberOverlay(digits, vm, Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = Kijk.SafeH))
