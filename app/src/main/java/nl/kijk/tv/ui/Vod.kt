@@ -207,7 +207,7 @@ fun VodBackdrop(url: String?) {
 fun PosterCard(title: String, poster: String?, progress: Float?, modifier: Modifier = Modifier, fav: Boolean = false, onLongClick: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, badge: String? = null, onPosterError: (() -> Unit)? = null, fallback: (suspend () -> String?)? = null, known: String? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Column(modifier.onFocusChanged { focused = it.hasFocus }) {
-        FocusCard(onClick = onClick, onLongClick = onLongClick, onFocus = onFocus, modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f), shape = RoundedCornerShape(10.dp), focusedScale = 1.08f, focusRing = true, outline = Outline.Steel, frame = TileFrame.COMPASS, frameCorner = 10.dp) {
+        FocusCard(onClick = onClick, onLongClick = onLongClick, onFocus = onFocus, modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f), shape = RoundedCornerShape(10.dp), focusedScale = 1.08f, focusRing = true, outline = Outline.Steel) {
             Box(Modifier.fillMaxSize().background(Kijk.Elevated)) {
                 // kleiner decoderen (scheelt veel geheugen op zwakkere boxen); lukt het niet, dan de titel tonen
                 // ontbreekt het plaatje of laadt het niet, dan één keer een andere bron proberen (filminfo, TMDB, TVmaze)
@@ -232,7 +232,7 @@ fun PosterCard(title: String, poster: String?, progress: Float?, modifier: Modif
                 }
                 if (progress != null) ProgressBar(progress, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp), height = 4.dp)
                 if (badge != null) Box(Modifier.align(Alignment.TopStart).padding(6.dp).background(Kijk.Accent, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.dp)) {
-                    Label(badge, size = Kijk.Caption, weight = Kijk.Bold, color = if (Look.noria) Noria.Obsidian else Color.White)   // donker op goud
+                    Label(badge, size = Kijk.Caption, weight = Kijk.Bold, color = Color.White)
                 }
                 if (fav) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).background(Color(0xCC000000), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
                     Label("★", size = Kijk.Body, color = Color(0xFFFFD60A))

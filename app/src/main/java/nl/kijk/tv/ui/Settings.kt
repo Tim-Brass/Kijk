@@ -269,14 +269,6 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
                 }
                 else -> {
                     item {
-                        tick.hashCode()
-                        SettingRow("Huisstijl", if (Look.noria) "NORIA · avontuur, messing en goud · OK = Hamon" else "Hamon · staal en blauw · OK = NORIA") {
-                            s.theme = if (Look.noria) "hamon" else "noria"
-                            Look.noria = s.theme == "noria"
-                            changed()
-                        }
-                    }
-                    item {
                         val ctx = androidx.compose.ui.platform.LocalContext.current
                         SettingRow("Hamon bijwerken", vm.updateStatus ?: "Versie ${BuildConfig.VERSION_NAME} · OK om te controleren op een nieuwe versie") {
                             if (vm.update != null) vm.installUpdate(ctx) else vm.checkUpdate(manual = true)

@@ -240,8 +240,7 @@ private fun HomeRow(title: String, center: Boolean = false, content: androidx.co
 private fun FavChannelCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit) {
     val cur = vm.nowNext(ch).firstOrNull()?.takeIf { it.isLive(vm.now) }
     // zelfde stijl als de andere kaarten: donker blijven, blauw randje bij selectie
-    FocusCard(onClick = onClick, modifier = Modifier.width(230.dp).height(82.dp), focusedScale = 1.06f, darkFocus = true, outline = Color(0xFF2E8BFF),
-        frame = TileFrame.COMPASS, frameCorner = Kijk.Corner) { _ ->
+    FocusCard(onClick = onClick, modifier = Modifier.width(230.dp).height(82.dp), focusedScale = 1.06f, darkFocus = true, outline = Color(0xFF2E8BFF)) { _ ->
         // achtergrond: gedeeld beeld, gedimd zodat logo en titel goed leesbaar blijven
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.fav_kaart), null, Modifier.fillMaxSize(),
             contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(0f, -0.15f))
@@ -311,10 +310,9 @@ private fun dayShort(date: String): String = try {
 private fun GreetingBar(vm: AppViewModel, frame: MutableLongState, modifier: Modifier) {
     val shape = RoundedCornerShape(20.dp)
     val weatherFrom = 0.45f   // deel van de breedte waar het weer begint
-    // NORIA: cartografische messing hoekplaten rond de welkomstbalk (buiten de afsnijding, dus ook de hoeken zichtbaar)
-    Box(modifier.height(118.dp).then(if (Look.noria) Modifier.noriaFrame(TileFrame.MAP_CORNERS, 20.dp) else Modifier).clip(shape)
+    Box(modifier.height(118.dp).clip(shape)
         .background(Color(0xFF0A1224))
-        .then(if (Look.noria) Modifier else Modifier.border(1.dp, Color(0x665A96FF), shape))) {
+        .border(1.dp, Color(0x665A96FF), shape)) {
         // panorama over de hele balk; het mooiste deel staat links in de foto's
         androidx.compose.foundation.Image(backdropBitmap(greetingPhoto(vm.now)), null, Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop, alignment = Alignment.CenterStart)
@@ -623,9 +621,8 @@ fun NewsTicker(vm: AppViewModel) {
                 Modifier.height(18.dp), contentScale = androidx.compose.ui.layout.ContentScale.FillHeight)
         }
         Spacer(Modifier.width(12.dp))
-        val mark = backdropBitmap(nl.kijk.tv.R.drawable.noria_symbool_klein, alpha = true)
         Canvas(Modifier.weight(1f).fillMaxHeight().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
-            val gap = 18.dp.toPx(); val eyeW = 18.dp.toPx()
+            val gap = 18.dp.toPx(); val eyeW = 22.dp.toPx()
             val item = layouts.map { it.size.width + gap * 2 + eyeW }
             val total = item.sum()
             if (total <= 0f) return@Canvas
@@ -638,7 +635,7 @@ fun NewsTicker(vm: AppViewModel) {
                 val tl = layouts[k]
                 if (x + item[k] > 0f) {
                     drawText(tl, topLeft = Offset(x + gap, (size.height - tl.size.height) / 2))
-                    noriaMark(mark, x + gap * 2 + tl.size.width, size.height / 2, t, k)
+                    miniEyes(x + gap * 2 + tl.size.width, size.height / 2, t, k)
                 }
                 x += item[k]; i++
             }
@@ -650,14 +647,18 @@ fun NewsTicker(vm: AppViewModel) {
     }
 }
 
-/** NORIA-kompas tussen de koppen: draait heel langzaam, zoals het rad op het laadscherm. */
-private fun DrawScope.noriaMark(img: androidx.compose.ui.graphics.ImageBitmap, x: Float, cy: Float, t: Float, seed: Int) {
-    val d = 18.dp.toPx()
-    val c = Offset(x + d / 2, cy)
-    rotate((t * 360f / 12f + seed * 45f) % 360f, c) {
-        drawImage(img, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(img.width, img.height),
-            dstOffset = androidx.compose.ui.unit.IntOffset((c.x - d / 2).toInt(), (cy - d / 2).toInt()),
-            dstSize = androidx.compose.ui.unit.IntSize(d.toInt(), d.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
+/** Twee mini-oogjes tussen de koppen: knipperen af en toe en kijken heen en weer. */
+private fun DrawScope.miniEyes(x: Float, cy: Float, t: Float, seed: Int) {
+    val rx = 4.5.dp.toPx(); val ry = 6.dp.toPx()
+    val cycle = 3.4f + (seed % 3) * 0.4f
+    val p = (t + seed * 0.7f) % cycle
+    val open = if (p > cycle - 0.18f) 0.1f else 1f
+    val look = sin(t * 1.3f + seed) * rx * 0.35f
+    for (j in 0..1) {
+        val cx = x + rx + j * (rx * 2 + 2.dp.toPx())
+        val hh = ry * 2 * open
+        drawOval(Color.White, Offset(cx - rx, cy - hh / 2), Size(rx * 2, hh))
+        if (open > 0.5f) drawCircle(Color(0xFF0B0B0F), rx * 0.5f, Offset(cx + look, cy + ry * 0.12f))
     }
 }
 
@@ -774,8 +775,8 @@ private val KnvbOrange = Color(0xFFFF7A00)
 private fun F1Card(vm: AppViewModel, w: nl.kijk.tv.data.F1Weekend, tv: nl.kijk.tv.SportTv?, modifier: Modifier, onClick: () -> Unit) {
     val now = vm.now
     val next = w.sessions.firstOrNull { it.start + 2 * 3600_000L > now }
-    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = F1Red, frame = TileFrame.COMPASS) { _ ->
-        CardBackdrop(sportArt("f1", hamon = nl.kijk.tv.R.drawable.sport_f1))
+    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = F1Red) { _ ->
+        CardBackdrop(nl.kijk.tv.R.drawable.sport_f1)
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoOr(nl.kijk.tv.data.Sports.F1_LOGO, Modifier.height(26.dp).width(52.dp)) {
@@ -808,7 +809,7 @@ private fun F1Card(vm: AppViewModel, w: nl.kijk.tv.data.F1Weekend, tv: nl.kijk.t
                     val side = minOf(size.width / mx, size.height / my)
                     val dx = (size.width - mx * side) / 2f; val dy = (size.height - my * side) / 2f
                     val p = Path().apply { w.outline.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(dx + x * side, dy + y * side) else lineTo(dx + x * side, dy + y * side) } }
-                    drawPath(p, if (Look.noria) Noria.Amber else F1Red, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx(), join = androidx.compose.ui.graphics.StrokeJoin.Round, cap = StrokeCap.Round))
+                    drawPath(p, F1Red, style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx(), join = androidx.compose.ui.graphics.StrokeJoin.Round, cap = StrokeCap.Round))
                     val (sx, sy) = w.outline.first()
                     val cs = 2.5.dp.toPx(); val fx = dx + sx * side - cs * 1.5f; val fy = dy + sy * side - cs * 1.5f
                     for (r in 0..2) for (c in 0..2) drawRect(if ((r + c) % 2 == 0) Color.White else Color.Black, Offset(fx + c * cs, fy + r * cs), Size(cs, cs))
@@ -827,8 +828,8 @@ private fun TableCard(t: nl.kijk.tv.data.Table, modifier: Modifier) {
     val psv = t.rows.firstOrNull { it.isPsv }
     val shown = if (psv == null || psv.rank <= 5) t.rows.take(5) else t.rows.take(4) + psv
     val round = t.rows.maxOfOrNull { it.played } ?: 0
-    FocusCard(onClick = {}, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = Color(0xFF5AB4E6), frame = TileFrame.COMPASS) { _ ->
-        CardBackdrop(sportArt("table", t.competition, hamon = nl.kijk.tv.R.drawable.sport_eredivisie))
+    FocusCard(onClick = {}, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = Color(0xFF5AB4E6)) { _ ->
+        CardBackdrop(nl.kijk.tv.R.drawable.sport_eredivisie)
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoOr(t.logo, Modifier.size(26.dp)) { }
@@ -880,8 +881,8 @@ private fun TableCard(t: nl.kijk.tv.data.Table, modifier: Modifier) {
 private fun MatchCard(vm: AppViewModel, m: nl.kijk.tv.data.Match, tv: nl.kijk.tv.SportTv?, modifier: Modifier, onClick: () -> Unit) {
     val now = vm.now
     val accent = if (m.team == "PSV") PsvRed else KnvbOrange
-    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = if (m.team == "Oranje") KnvbOrange else PsvRed, frame = TileFrame.COMPASS) { _ ->
-        CardBackdrop(if (m.team == "Oranje") sportArt("oranje", m.competition, nl.kijk.tv.R.drawable.sport_oranje) else sportArt("psv", m.competition, nl.kijk.tv.R.drawable.sport_psv))
+    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = if (m.team == "Oranje") KnvbOrange else PsvRed) { _ ->
+        CardBackdrop(if (m.team == "Oranje") nl.kijk.tv.R.drawable.sport_oranje else nl.kijk.tv.R.drawable.sport_psv)
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoOr(m.competitionLogo, Modifier.size(26.dp)) { }

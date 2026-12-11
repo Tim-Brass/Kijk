@@ -69,8 +69,6 @@ class Store(ctx: Context) {
     var alertAmber: Boolean get() = sp.getBoolean("alertAmber", emergencyAlerts); set(v) = putBool("alertAmber", v)
     /** Jeugdvoetbal: programmapagina van de club en de gevolgde teams (komma-gescheiden). */
     var jeugdUrl: String get() = str("jeugdUrl", Jeugd.DEFAULT_URL); set(v) = put("jeugdUrl", v.trim())
-    /** Huisstijl van de app: "noria" (standaard) of "hamon". */
-    var theme: String get() = str("theme", "noria"); set(v) = put("theme", v)
     var jeugdTeams: String get() = str("jeugdTeams", Jeugd.DEFAULT_TEAMS); set(v) = put("jeugdTeams", v.trim())
     var alertBell: Boolean get() = sp.getBoolean("alertBell", true); set(v) = putBool("alertBell", v)
     /** Al gelezen noodmeldingen (id's), zodat ze niet terugkomen. */

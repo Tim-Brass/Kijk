@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.zIndex
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -63,48 +61,18 @@ fun FocusCard(
     focusRing: Boolean = false,   // dun blauw randje om het geselecteerde item (posters)
     darkFocus: Boolean = false,   // tegel blijft donker bij focus, met een wit randje (sporttegels)
     outline: Color? = null,       // dun glazen randje in rust (licht aan de bovenkant), bv. Outline.Steel of Outline.Gold
-    frame: TileFrame? = null,     // NORIA: messing tegelkader (in plaats van de gewone rand), alleen in de NORIA-stijl
-    frameCorner: androidx.compose.ui.unit.Dp = 16.dp,
-    active: Boolean = false,      // NORIA-kader: echte aan-stand (lamp aan), los van focus
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    if (Look.noria && frame != null) {
-        // kader buiten de klikvorm: gloed wordt niet afgesneden; schalen gebeurt op het geheel (kaart + kader), één keer
-        val sc by androidx.compose.animation.core.animateFloatAsState(if (focused) focusedScale else 1f, androidx.compose.animation.core.tween(150), label = "frameScale")
-        Box(
-            modifier.zIndex(if (focused) 1f else 0f).graphicsLayer { scaleX = sc; scaleY = sc }.noriaFrame(frame, frameCorner, focused, active),
-            propagateMinConstraints = true,
-        ) {
-            Surface(
-                onClick = onClick, onLongClick = onLongClick,
-                modifier = Modifier.onFocusChanged {
-                    if (it.isFocused != focused) { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }
-                },
-                shape = ClickableSurfaceDefaults.shape(shape = shape),
-                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-                border = ClickableSurfaceDefaults.border(),
-                colors = ClickableSurfaceDefaults.colors(
-                    containerColor = if (selected) Color(0xFF3B2918) else Color(0xFF1C1712), contentColor = Color.White,
-                    focusedContainerColor = if (selected) Color(0xFF4D3218) else Color(0xFF2B2016), focusedContentColor = Color.White,
-                    pressedContainerColor = Color(0xFF5D3919), pressedContentColor = Color.White,
-                ),
-            ) { content(false) }
-        }
-        return
-    }
-    // NORIA: nooit witte platen; elke kaart blijft donker en krijgt bij focus een heldere goudrand
-    val noria = Look.noria
-    val darkFocus = darkFocus || LocalDarkFocus.current || noria
+    val darkFocus = darkFocus || LocalDarkFocus.current
     Surface(
         // sporttegels en posters: hetzelfde dunne blauwe randje met een beetje ruimte eromheen
         border = if (focusRing || darkFocus) ClickableSurfaceDefaults.border(
-            // rust: dun lichtrandje, bovenaan het helderst (als glas dat licht vangt); NORIA-posters: dun messing kader
-            border = (if (noria && focusRing && outline == null) Color(0xFF725333) else outline)?.let { o -> androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(1.dp,
+            // rust: dun lichtrandje, bovenaan het helderst (als glas dat licht vangt)
+            border = outline?.let { o -> androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(1.dp,
                 androidx.compose.ui.graphics.Brush.verticalGradient(listOf(o.copy(alpha = 0.75f), o.copy(alpha = 0.22f), o.copy(alpha = 0.40f)))), inset = 0.dp, shape = shape) }
                 ?: androidx.tv.material3.Border.None,
-            focusedBorder = if (noria) androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.5.dp, Noria.FocusEdge), inset = 3.dp, shape = shape)
-                else androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Kijk.Accent), inset = 3.dp, shape = shape),
+            focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Kijk.Accent), inset = 3.dp, shape = shape),
         ) else ClickableSurfaceDefaults.border(),
         onClick = onClick,
         onLongClick = onLongClick,
@@ -117,14 +85,12 @@ fun FocusCard(
         shape = ClickableSurfaceDefaults.shape(shape = shape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = focusedScale),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (noria) (if (selected) Color(0xFF3B2918) else Color(0xFF1C1712))
-                else if (darkFocus) (if (selected) Color(0xFF2A2A33) else Color(0xFF16161C)) else if (selected) Kijk.FillSelected else Kijk.Fill,
+            containerColor = if (darkFocus) (if (selected) Color(0xFF2A2A33) else Color(0xFF16161C)) else if (selected) Kijk.FillSelected else Kijk.Fill,
             contentColor = Color.White,
-            focusedContainerColor = if (noria) (if (selected) Color(0xFF4D3218) else Color(0xFF2B2016))
-                else if (darkFocus) (if (selected) Color(0xFF2E2E38) else Color(0xFF1B1B23)) else Kijk.Focused,
+            focusedContainerColor = if (darkFocus) (if (selected) Color(0xFF2E2E38) else Color(0xFF1B1B23)) else Kijk.Focused,
             focusedContentColor = if (darkFocus) Color.White else Color.Black,
             // indrukken: heel even een fractie lichter, nooit wit (zoals bij de posters)
-            pressedContainerColor = if (noria) Color(0xFF5D3919) else if (darkFocus) Color(0xFF2C2C36) else Color(0xFFD1D1D6),
+            pressedContainerColor = if (darkFocus) Color(0xFF2C2C36) else Color(0xFFD1D1D6),
             pressedContentColor = if (darkFocus) Color.White else Color.Black,
         ),
     ) {

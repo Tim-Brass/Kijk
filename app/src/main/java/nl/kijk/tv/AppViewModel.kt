@@ -1887,7 +1887,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Pas hier, ná alle velden: Kotlin initialiseert in volgorde, en de lussen hieronder gebruiken velden die
     // verderop in de klasse staan (anders crasht de app bij het opstarten).
     init {
-        nl.kijk.tv.ui.Look.noria = store.theme == "noria"
         viewModelScope.launch { while (true) { now = System.currentTimeMillis(); checkReminders(); delay(15_000) } }
         viewModelScope.launch { while (true) { delay(60_000); if (foreground && System.currentTimeMillis() - offset >= nowNextUntil) refreshNowNext() } }
         viewModelScope.launch { while (true) { if (foreground) { pollLiveScore(); checkF1Start() }; delay(60_000) } }

@@ -17,19 +17,17 @@ import androidx.tv.material3.darkColorScheme
  * en een veilige marge van ±5 % rondom (overscan).
  */
 object Kijk {
-    // Kleuren volgen de gekozen huisstijl (Look.noria): Hamon = staal en blauw, NORIA = obsidiaan, messing en goud.
-    // Lezen in een composable of tekenfunctie = automatisch opnieuw tekenen als de huisstijl wisselt.
-    val Background get() = if (Look.noria) Color(0xFF100E0B) else Color(0xFF0B0B0F)
-    val Elevated get() = if (Look.noria) Color(0xFF211B15) else Color(0xFF1C1C22)
-    val Fill get() = if (Look.noria) Color(0x1FF5E9D1) else Color(0x1AFFFFFF)                 // ongefocust element
-    val FillSelected get() = if (Look.noria) Color(0x66BC914F) else Color(0x660A84FF)         // geselecteerd, niet gefocust
-    val AccentSoft get() = if (Look.noria) Color(0x40E8BD70) else Color(0x400A84FF)           // lopende uitzending in de gids
-    val Focused get() = if (Look.noria) Color(0xFFF5E9D1) else Color(0xFFF2F2F7)              // gefocust: licht "opgetild" element
-    val Accent get() = if (Look.noria) Color(0xFFE8BD70) else Color(0xFF0A84FF)               // systemBlue / amber-goud
-    val Live = Color(0xFFFF453A)           // systemRed (donker): alleen live en opnemen, in beide stijlen
-    val Secondary get() = if (Look.noria) Color(0xFFC5B79C) else Color(0xFF98989F)            // secondaryLabel / gedempt ivoor
-    val SecondaryOnFocus get() = if (Look.noria) Color(0xFF6B5A44) else Color(0xFF55555C)
-    val Separator get() = if (Look.noria) Color(0x33BC914F) else Color(0x26FFFFFF)
+    val Background = Color(0xFF0B0B0F)
+    val Elevated = Color(0xFF1C1C22)
+    val Fill = Color(0x1AFFFFFF)           // ongefocust element
+    val FillSelected = Color(0x660A84FF)   // geselecteerd, niet gefocust: blauw getint
+    val AccentSoft = Color(0x400A84FF)     // lopende uitzending in de gids
+    val Focused = Color(0xFFF2F2F7)        // gefocust: licht "opgetild" element
+    val Accent = Color(0xFF0A84FF)         // systemBlue (donker)
+    val Live = Color(0xFFFF453A)           // systemRed (donker)
+    val Secondary = Color(0xFF98989F)      // secondaryLabel
+    val SecondaryOnFocus = Color(0xFF55555C)
+    val Separator = Color(0x26FFFFFF)
 
     val SafeH = 48.dp
     val SafeV = 27.dp
