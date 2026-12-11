@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -204,7 +205,7 @@ private fun LivingBlade(modifier: Modifier, time: () -> Float) {
         val tt = time()
         val w = size.width; val h = size.height
         val blade = bladePath(w, h)
-        androidx.compose.ui.graphics.drawscope.clipPath(blade) {
+        clipPath(blade) {
             val breathe = 0.5f - 0.5f * kotlin.math.cos(tt / 4.8f * 2f * Math.PI.toFloat())
             drawRect(Color(0xFF3D7BFF).copy(alpha = 0.06f + 0.10f * breathe), blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
             val cycle = 3.6f; val p = (tt % cycle) / 2.4f            // 2,4 s glijden, 1,2 s rust
