@@ -1,0 +1,14 @@
+{
+  "wordmarkWidth": 1600,
+  "wordmarkHeight": 382,
+  "rotorPivotFraction": {
+    "x": 0.3395474949888139,
+    "y": 0.4956521739130435
+  },
+  "introMs": 900,
+  "loopMs": 6400,
+  "readyMs": 900,
+  "homeTransitionMs": 350,
+  "maxWaitBeforeStatusMs": 30000,
+  "displayWidthFraction": 0.48
+}

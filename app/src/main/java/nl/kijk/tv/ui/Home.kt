@@ -149,14 +149,34 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
         // Hamon-huisstijl: alle maten in pixels van het 1920×1080-ontwerp, omgerekend naar de echte schermbreedte
         val u = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp / 1920f
         // Thuis zonder lopende zender: vaste achtergrond (32 bits, anders streperig verloop)
-        if (overlay == null && hs.tab == TAB_HOME) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hamon_thuis_achtergrond, alpha = true), null,
+        if (overlay == null && hs.tab == TAB_HOME) androidx.compose.foundation.Image(backdropBitmap(if (Look.noria) nl.kijk.tv.R.drawable.noria_thuis_achtergrond else nl.kijk.tv.R.drawable.hamon_thuis_achtergrond, alpha = true), null,
             Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         if (overlay == null && (hs.tab == TAB_HOME || hs.tab == TAB_FILMS || hs.tab == TAB_SERIES)) VodBackdrop(hs.backdrop)
         // menubalk: zwaardblad over de volle breedte; het verloop naar de rest van het scherm zit in het plaatje
-        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hamon_menu_balk, alpha = true), null,
+        androidx.compose.foundation.Image(backdropBitmap(if (Look.noria) nl.kijk.tv.R.drawable.noria_menu_balk else nl.kijk.tv.R.drawable.hamon_menu_balk, alpha = true), null,
             Modifier.fillMaxWidth().height(u * 220), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+        fun menuAction(i: Int) {
+            if (i < TABS.size) pick(i)
+            else nav.confirm("Hamon afsluiten?", "Hamon wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
+                quitApp(activity, vm)
+            }
+        }
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().height(u * 160)) {
+            if (Look.noria) NoriaMenuBar(
+                u = u, activeIndex = hs.tab, showLogo = vm.startupDone,
+                clock = if (hs.tab != TAB_HOME && vm.update == null) Format.time(vm.now) else null,
+                itemModifier = { i -> if (i < TABS.size) Modifier.focusRequester(tabFocus[i]) else Modifier },
+                onPick = { i -> menuAction(i) },
+                rowModifier = Modifier.onFocusChanged { tabsFocused = it.hasFocus },
+            ) {
+                // melding nieuwe versie op de plek van de klok
+                vm.update?.let { up ->
+                    Box(Modifier.fillMaxWidth().padding(end = u * 50).offset(y = u * 76).height(u * 68), contentAlignment = Alignment.CenterEnd) {
+                        SmallPill("⬆  Nieuwe versie ${nl.kijk.tv.Versions.name(up.build)}", selected = true) { vm.installUpdate(ctx) }
+                    }
+                }
+            }
+            else Box(Modifier.fillMaxWidth().height(u * 160)) {
                 // tijdens de overgang vanuit het laadscherm komt het logo daarvandaan aanvliegen: dit logo pas daarna tonen
                 if (vm.startupDone) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.hamon_woordmerk_vec), "Hamon",
                     Modifier.offset(u * 58, u * 88).size(u * 200, u * 63), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
@@ -165,12 +185,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
                     HAMON_MENU.forEachIndexed { i, art ->
                         val isTab = i < TABS.size
                         HamonMenuItem(art, active = isTab && hs.tab == i, width = u * (if (art.wide) 174 else 72), height = u * 64,
-                            modifier = if (isTab) Modifier.focusRequester(tabFocus[i]) else Modifier) {
-                            if (isTab) pick(i)
-                            else nav.confirm("Hamon afsluiten?", "Hamon wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
-                                quitApp(activity, vm)
-                            }
-                        }
+                            modifier = if (isTab) Modifier.focusRequester(tabFocus[i]) else Modifier) { menuAction(i) }
                     }
                 }
                 // melding nieuwe versie rechts naast de menu-items

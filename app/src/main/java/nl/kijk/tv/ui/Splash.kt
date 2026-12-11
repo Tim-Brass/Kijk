@@ -103,7 +103,7 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     }
     // beelden op de achtergrond inlezen (eerste beeld eerst), niet in de gedeelde cache: na de overgang mogen ze weg
     LaunchedEffect(Unit) {
-        if (intro.imagesLoaded) return@LaunchedEffect
+        if (intro.imagesLoaded || Look.noria) return@LaunchedEffect
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             fun load(res: Int) = runCatching {
                 android.graphics.BitmapFactory.decodeResource(ctx.resources, res, android.graphics.BitmapFactory.Options().apply {
@@ -128,6 +128,7 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     }
     // bewakers alleen voor de video, nooit voor het laden van de app
     LaunchedEffect(Unit) {
+        if (Look.noria) return@LaunchedEffect
         delay(FIRST_FRAME_TIMEOUT_MS)
         if (!intro.firstFrame) intro.end()
         delay(COMPLETION_WATCHDOG_MS - FIRST_FRAME_TIMEOUT_MS)
@@ -151,8 +152,10 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
             }.focusable(),
         contentAlignment = Alignment.Center,
     ) {
+        // NORIA: draaiend rad in plaats van de film
+        if (Look.noria) NoriaSplash(vm, intro, reduce)
         // vaste 16:9-vlak (zwarte balken bij een afwijkende verhouding); video en beelden precies even groot
-        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        else BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val w = if (maxWidth / maxHeight > 16f / 9f) maxHeight * 16f / 9f else maxWidth
             Box(Modifier.size(w, w * 9f / 16f)) {
                 if (!intro.released) IntroVideo(intro)
@@ -179,7 +182,7 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
         val cur = steps.indexOfFirst { it.state == 1 }.takeIf { it >= 0 }
             ?: steps.indexOfFirst { it.state == 0 }.takeIf { it >= 0 }
             ?: steps.lastIndex
-        if (failed != null || intro.ended) Column(
+        if (failed != null || intro.ended || Look.noria) Column(
             Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp).width(560.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -245,6 +248,7 @@ private fun IntroVideo(intro: IntroState) {
  */
 @Composable
 fun SplashExit(vm: AppViewModel, intro: IntroState) {
+    if (Look.noria) { NoriaExit(vm); return }
     var t by remember { mutableFloatStateOf(0f) }      // 0 … 1 over 550 ms
     LaunchedEffect(Unit) {
         withFrameNanos { }; withFrameNanos { }         // Thuis eerst een keer laten tekenen onder het eindbeeld
