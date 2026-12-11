@@ -375,8 +375,7 @@ fun GoodbyeScreen() {
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.hiru_logo), "HIRU",
-                Modifier.width(405.dp).height(138.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
+                Modifier.width(405.dp).height(138.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
             Spacer(Modifier.height(18.dp))
             Label("Tot ziens", size = Kijk.LargeTitle, color = Color.White)
         }
