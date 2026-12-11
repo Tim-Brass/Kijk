@@ -157,7 +157,8 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             Modifier.fillMaxWidth().height(u * 220), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().height(u * 160)) {
-                androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hamon_woordmerk, alpha = true), "Hamon",
+                // tijdens de overgang vanuit het laadscherm komt het logo daarvandaan aanvliegen: dit logo pas daarna tonen
+                if (vm.startupDone) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hamon_woordmerk, alpha = true), "Hamon",
                     Modifier.offset(u * 58, u * 88).size(u * 200, u * 63), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
                 // acht menu-items op de posities uit het ontwerp; wisselen pas bij OK, niet bij alleen erlangs bewegen
                 Row(Modifier.offset(u * 315, u * 92).onFocusChanged { tabsFocused = it.hasFocus }, horizontalArrangement = Arrangement.spacedBy(u * 8)) {

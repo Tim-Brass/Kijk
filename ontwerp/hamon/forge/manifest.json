@@ -1,0 +1,19 @@
+{
+  "viewport": [
+    1280,
+    720
+  ],
+  "logo_bounds_px": [
+    445,
+    72,
+    390,
+    117
+  ],
+  "duration_ms": 8000,
+  "fps": 30,
+  "frame_count": 240,
+  "ready_crossfade_ms": 350,
+  "first_frame_timeout_ms": 2500,
+  "completion_watchdog_ms": 11000,
+  "repeat": false
+}

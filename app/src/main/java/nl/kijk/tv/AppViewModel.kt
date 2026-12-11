@@ -420,9 +420,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         indexJob?.join()
                         step(4) { it.copy(state = if (vodIndexReady) 2 else 4, note = if (vodIndexReady) "${movieIndex.size} films · ${showIndex.size} series" else vodIndexStatus) }
                     }
-                    // laadscherm speelt zijn "gereed"-animatie en meldt zich daarna af (finishStartup); vangnet als dat niet gebeurt
+                    // het laadscherm (intro) bepaalt zelf wanneer het naar Thuis gaat (finishStartup)
                     startupReady = true
-                    viewModelScope.launch { delay(4000); startupDone = true }
                 }
                 if (background) refreshPlaylistInBackground()
             }
