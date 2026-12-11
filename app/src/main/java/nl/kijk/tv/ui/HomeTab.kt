@@ -424,7 +424,7 @@ private fun AnimatedSky(sky: nl.kijk.tv.data.Sky, night: Boolean, frame: Mutable
     }, contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(if (lifted) nl.kijk.tv.R.drawable.weer_cloudy else skyIcon(sky, night)), null,
             colorFilter = if (storm) androidx.compose.ui.graphics.ColorFilter.lighting(Color(0xFF9EA4B0), Color.Black) else null,   // onweerswolk donkerder
-            Modifier.fillMaxSize().graphicsLayer {
+            modifier = Modifier.fillMaxSize().graphicsLayer {
                 val t = frame.longValue / 1e9f
                 if (lifted) { scaleX = 0.78f; scaleY = 0.78f }
                 val lift = if (lifted) -size.height * 0.17f else 0f
