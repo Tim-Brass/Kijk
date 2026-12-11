@@ -167,7 +167,7 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
                     intro.logoImg?.let { logo ->
                         Image(logo, "Hamon", Modifier.padding(start = w * (445f / 1280f), top = w * 9f / 16f * (72f / 720f))
                             .size(w * (390f / 1280f), w * (390f / 1280f) * (406f / 1352f)).graphicsLayer { alpha = intro.logoIn },
-                            contentScale = ContentScale.FillBounds)
+                            contentScale = ContentScale.FillBounds, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
                     }
                 }
             }
@@ -273,6 +273,6 @@ fun SplashExit(vm: AppViewModel, intro: IntroState) {
                 scaleX = s; scaleY = s
                 translationX = (tx - sx).toPx() * move
                 translationY = (ty - sy).toPx() * move
-            }, contentScale = ContentScale.FillBounds) }
+            }, contentScale = ContentScale.FillBounds, filterQuality = androidx.compose.ui.graphics.FilterQuality.High) }
     }
 }
