@@ -151,7 +151,8 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
         // Thuis zonder lopende zender: vaste achtergrond (32 bits, anders streperig verloop)
         if (overlay == null && hs.tab == TAB_HOME) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.noria_thuis_achtergrond, alpha = true), null,
             Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        if (overlay == null && (hs.tab == TAB_HOME || hs.tab == TAB_FILMS || hs.tab == TAB_SERIES)) VodBackdrop(hs.backdrop)
+        // Films/Series: grote achtergrondfoto van het gekozen item; Thuis houdt altijd zijn eigen achtergrond
+        if (overlay == null && (hs.tab == TAB_FILMS || hs.tab == TAB_SERIES)) VodBackdrop(hs.backdrop)
         // menubalk: zwaardblad over de volle breedte; het verloop naar de rest van het scherm zit in het plaatje
         androidx.compose.foundation.Image(backdropBitmap(if (Look.noria) nl.kijk.tv.R.drawable.noria_menu_balk else nl.kijk.tv.R.drawable.hamon_menu_balk, alpha = true), null,
             Modifier.fillMaxWidth().height(u * 220), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)

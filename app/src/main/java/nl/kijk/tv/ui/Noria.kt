@@ -253,8 +253,8 @@ fun NoriaSplash(vm: AppViewModel, intro: IntroState, reduce: Boolean) {
         intro.ended = true; intro.released = true; intro.logoIn = 1f
     }
     val u = LocalConfiguration.current.screenWidthDp.dp / 1920f
-    // effen obsidiaan: geen kaartachtergrond die eerst verschijnt en daarna weer verdwijnt
     Box(Modifier.fillMaxSize().background(Noria.Obsidian)) {
+        Image(backdropBitmap(R.drawable.noria_loading_bg, alpha = true), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         NoriaWordmarkLayers(Modifier.offset(u * SPLASH_X, u * SPLASH_Y).size(u * SPLASH_W, u * SPLASH_H).graphicsLayer { alpha = appear }, angle)
     }
 }
@@ -284,7 +284,9 @@ fun NoriaExit(vm: AppViewModel) {
     val fade = (t * 450f / 350f).coerceIn(0f, 1f)
     val move = FastOutSlowInEasing.transform(t)
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fade }.background(Noria.Obsidian))
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fade }.background(Noria.Obsidian)) {
+            Image(backdropBitmap(R.drawable.noria_loading_bg, alpha = true), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
         val s = NORIA_LOGO_W / SPLASH_W
         NoriaWordmarkLayers(Modifier.offset(u * SPLASH_X, u * SPLASH_Y).size(u * SPLASH_W, u * SPLASH_H).graphicsLayer {
             transformOrigin = TransformOrigin(0f, 0f)
