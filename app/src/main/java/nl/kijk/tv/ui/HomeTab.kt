@@ -120,8 +120,11 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         // geselecteerde rij (en kaart) altijd minstens 34dp van de rand houden, dus nooit in het verloop naar de lichtkrant
         // 76dp: ruimte voor titels van 2 regels onder een poster (die vallen buiten de kaart zelf)
-        val edgePx = with(androidx.compose.ui.platform.LocalDensity.current) { 76.dp.toPx() }
-        val keepClear = remember(edgePx) { PivotBottomSpec(edgePx) }
+        val dens = androidx.compose.ui.platform.LocalDensity.current
+        val edgePx = with(dens) { 76.dp.toPx() }
+        // hoge rijen (Sport, Huis) iets hoger zetten, de andere rijen blijven op hun plek
+        val tallPx = with(dens) { 210.dp.toPx() }; val liftPx = with(dens) { 20.dp.toPx() }
+        val keepClear = remember(edgePx) { PivotBottomSpec(edgePx, tallPx, liftPx) }
         val rowSpec = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current   // standaard tv-gedrag voor opzij
         Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides keepClear, LocalRowSpec provides rowSpec) {
@@ -955,9 +958,11 @@ private class KeepClearSpec(private val edge: Float) : androidx.compose.foundati
 
 /** Op en neer: de geselecteerde rij staat altijd op dezelfde plek, met de onderkant [edge] px boven de lichtkrant
  *  (zoals bij naar beneden gaan), ook als je weer omhoog gaat. Bovenaan de lijst kan dat niet verder en stopt hij. */
-private class PivotBottomSpec(private val edge: Float) : androidx.compose.foundation.gestures.BringIntoViewSpec {
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float =
-        if (size > containerSize - 2 * edge) offset - edge else offset + size - (containerSize - edge)
+private class PivotBottomSpec(private val edge: Float, private val tall: Float = Float.MAX_VALUE, private val lift: Float = 0f) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val e = if (size > tall) edge + lift else edge
+        return if (size > containerSize - 2 * e) offset - e else offset + size - (containerSize - e)
+    }
 }
 
 internal val LocalRowSpec = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.foundation.gestures.BringIntoViewSpec?> { null }
