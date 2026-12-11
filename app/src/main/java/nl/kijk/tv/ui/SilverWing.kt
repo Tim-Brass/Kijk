@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.runtime.mutableFloatStateOf
 import kotlinx.coroutines.launch
 import androidx.compose.ui.focus.onFocusChanged
@@ -240,5 +241,5 @@ fun WingSwallow(u: Dp, fly: Float) {
 fun Modifier.wingReveal(reveal: () -> Float): Modifier = this.drawWithContent {
     val r = reveal()
     if (r >= 1f) drawContent()
-    else if (r > 0f) androidx.compose.ui.graphics.drawscope.clipRect(right = (size.width * r * 1.05f).coerceAtMost(size.width)) { this@drawWithContent.drawContent() }
+    else if (r > 0f) clipRect(right = (size.width * r * 1.05f).coerceAtMost(size.width)) { this@drawWithContent.drawContent() }
 }
