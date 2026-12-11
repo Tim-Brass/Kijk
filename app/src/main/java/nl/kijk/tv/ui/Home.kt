@@ -153,11 +153,13 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         // Films/Series: grote achtergrondfoto van het gekozen item; Thuis houdt altijd zijn eigen achtergrond
         if (overlay == null && (hs.tab == TAB_FILMS || hs.tab == TAB_SERIES)) VodBackdrop(hs.backdrop)
-        // menubalk: Silver Wing-vleugel over de volle breedte; het verloop naar de rest van het scherm zit in het plaatje
+        // menubalk: Silver Wing-vleugel over de volle breedte; het verloop naar de rest van het scherm zit in het plaatje.
+        // Na het opstarten opent de balk één keer met de zwaluw-animatie (storyboard).
+        val wingIntro = rememberWingIntro(start = vm.startupDone)
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hiru_wing_bar, alpha = true), null,
-            Modifier.fillMaxWidth().height(u * Wing.BAR_H), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+            Modifier.fillMaxWidth().height(u * Wing.BAR_H).wingReveal { wingIntro.reveal }, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().height(u * Wing.CONTENT_TOP)) {
+            Box(Modifier.fillMaxWidth().height(u * Wing.CONTENT_TOP).graphicsLayer { alpha = wingIntro.appear }) {
                 androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hiru_logo_menu, alpha = true), "HIRU",
                     Modifier.offset(u * Wing.LOGO_X, u * Wing.LOGO_Y).size(u * Wing.LOGO_W, u * Wing.LOGO_H),
                     contentScale = androidx.compose.ui.layout.ContentScale.Fit, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
@@ -205,6 +207,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             // Thuis: lichtkrant over de volle breedte, altijd in beeld
             if (hs.tab == TAB_HOME) NewsTicker(vm)
         }
+        WingSwallow(u, wingIntro.fly)
         NumberOverlay(digits, vm, Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = Kijk.SafeH))
         // voortgang en meldingen: klein zwevend labeltje linksboven, over alles heen (neemt geen ruimte in)
         MenuStatus(vm.progress, vm.error ?: vm.status, vm.error != null,

@@ -22,6 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.mutableFloatStateOf
+import kotlinx.coroutines.launch
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -170,4 +173,72 @@ fun WingMenuStatic(u: Dp, modifier: Modifier = Modifier) {
                 modifier = Modifier.offset(u * wingItemX(i), u * Wing.PILL_Y))
         }
     }
+}
+
+/**
+ * Openingsanimatie van de menubalk (storyboard ontwerp/hiru/silver_wing), één keer per app-start, boven de echte Thuis:
+ * 1. zwaluw vliegt als lichtstreep binnen, 2. zijn spoor vormt de vleugel, 3. balk staat, 4. logo en knoppen verschijnen.
+ * [fly], [reveal] en [appear] lopen van 0 naar 1; bij "animaties uit" staat alles meteen op 1.
+ */
+class WingIntro {
+    var fly by mutableFloatStateOf(1f)
+    var reveal by mutableFloatStateOf(1f)
+    var appear by mutableFloatStateOf(1f)
+    companion object { @Volatile var played = false }
+}
+
+@Composable
+fun rememberWingIntro(start: Boolean): WingIntro {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val intro = remember {
+        WingIntro().apply {
+            val reduce = runCatching { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
+            if (!WingIntro.played && !reduce) { fly = 0f; reveal = 0f; appear = 0f }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(start) {
+        if (!start || WingIntro.played) return@LaunchedEffect
+        WingIntro.played = true
+        if (intro.appear >= 1f) return@LaunchedEffect
+        kotlinx.coroutines.coroutineScope {
+            launch { androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(1500, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> intro.fly = v } }
+            kotlinx.coroutines.delay(250)
+            androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(1150, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> intro.reveal = v }
+            androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> intro.appear = v }
+        }
+    }
+    return intro
+}
+
+/** De zwaluw met blauw lichtspoor; vliegt laag links binnen en stijgt met de vleugel mee naar de punt. */
+@Composable
+fun WingSwallow(u: Dp, fly: Float) {
+    if (fly <= 0f || fly >= 1f) return
+    val x = -260f + fly * 2120f
+    val y = 190f - fly * 180f
+    val s = 1f - 0.55f * fly
+    val a = when { fly < 0.12f -> fly / 0.12f; fly > 0.85f -> (1f - fly) / 0.15f; else -> 1f }
+    Box(Modifier.fillMaxSize().drawWithContent {
+        val px = u.toPx()
+        val head = Offset(x * px, (y + 30f * s) * px)
+        val tail = Offset((x - 460f) * px, (y + 30f * s + 60f) * px)
+        drawLine(Brush.linearGradient(listOf(Color.Transparent, Wing.Blue.copy(alpha = 0.55f * a)), start = tail, end = head),
+            tail, head, strokeWidth = 10f * px, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Brush.linearGradient(listOf(Color.Transparent, Color(0xFFDCEBFF).copy(alpha = 0.8f * a)), start = tail, end = head),
+            tail, head, strokeWidth = 3f * px, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawContent()
+    }) {
+        // hiru_symbol is het logo-canvas (1125×384) met de zwaluw links (± 570 breed)
+        val iw = 300f * s * (1125f / 570f); val ih = iw / (1125f / 384f)
+        Image(backdropBitmap(R.drawable.hiru_symbol, alpha = true), null,
+            Modifier.offset(u * (x - 150f * s), u * y).size(u * iw, u * ih).graphicsLayer { alpha = a },
+            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
+    }
+}
+
+/** Vleugel-modifier: onthult de balk van links naar rechts volgens [reveal] (0 … 1). */
+fun Modifier.wingReveal(reveal: () -> Float): Modifier = this.drawWithContent {
+    val r = reveal()
+    if (r >= 1f) drawContent()
+    else if (r > 0f) androidx.compose.ui.graphics.drawscope.clipRect(right = (size.width * r * 1.05f).coerceAtMost(size.width)) { this@drawWithContent.drawContent() }
 }

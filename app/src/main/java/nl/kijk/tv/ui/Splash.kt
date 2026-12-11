@@ -67,10 +67,9 @@ class IntroState {
 }
 
 /**
- * HIRU Silver Wing-opstart (storyboard in ontwerp/hiru/silver_wing):
- * 1. een zwaluw vliegt als lichtstreep binnen, 2. zijn spoor vormt de vleugel, 3. de menubalk staat (zachte glans zolang
- * de app laadt), 4. zodra de app echt klaar is verschijnen logo, knoppen en Thuis-achtergrond, 5. interactief.
- * Alles op exact de plekken van het echte menu; geen video en geen minimumduur.
+ * HIRU-laadscherm: rustig donker, het logo in het midden met een zacht ademende blauwe gloed en de echte laadstatus.
+ * Zodra de app klaar is vloeit het weg naar Thuis; daar opent de menubalk met de zwaluw-animatie (WingIntro).
+ * Geen video en geen minimumduur.
  */
 @Composable
 fun SplashScreen(vm: AppViewModel, intro: IntroState) {
@@ -80,43 +79,21 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     val reduce = remember {
         runCatching { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
     }
-    var fly by remember { mutableFloatStateOf(if (reduce) 1f else 0f) }     // zwaluw: 0 links buiten beeld … 1 bij de punt
-    var reveal by remember { mutableFloatStateOf(if (reduce) 1f else 0f) }  // vleugel zichtbaar van links tot …
-    var shine by remember { mutableFloatStateOf(-1f) }                      // glans over de vleugel tijdens het wachten
-    var appear by remember { mutableFloatStateOf(0f) }                      // logo, knoppen, achtergrond
+    var show by remember { mutableFloatStateOf(if (reduce) 1f else 0f) }
+    var t by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
         runCatching { focus.requestFocus() }
         delay(20_000)
         canSkip = true
     }
     LaunchedEffect(Unit) {
-        if (!reduce) {
-            // 1+2: zwaluw vliegt in en trekt de vleugel achter zich aan
-            launch { animate(0f, 1f, animationSpec = tween(1500, easing = FastOutSlowInEasing)) { v, _ -> fly = v } }
-            delay(250)
-            animate(0f, 1f, animationSpec = tween(1250, easing = FastOutSlowInEasing)) { v, _ -> reveal = v }
-            // 3: wachten op de echte gereed-status; intussen glijdt af en toe een zachte glans over de vleugel
-            if (!vm.startupReady) {
-                val loop = launch {
-                    while (true) {
-                        animate(0f, 1f, animationSpec = tween(1800, easing = LinearEasing)) { v, _ -> shine = v }
-                        shine = -1f; delay(1400)
-                    }
-                }
-                snapshotFlow { vm.startupReady }.first { it }
-                loop.cancel(); shine = -1f
-            }
-            // 4: logo, knoppen en achtergrond verschijnen
-            animate(0f, 1f, animationSpec = tween(450, easing = FastOutSlowInEasing)) { v, _ -> appear = v }
-        } else {
-            snapshotFlow { vm.startupReady }.first { it }
-            appear = 1f
-        }
+        if (!reduce) launch { animate(0f, 1f, animationSpec = tween(700, easing = FastOutSlowInEasing)) { v, _ -> show = v } }
+        if (!reduce) launch { val start = withFrameNanos { it }; while (true) { val now = withFrameNanos { it }; t = (now - start) / 1e9f } }
+        snapshotFlow { vm.startupReady }.first { it }
+        if (!reduce) delay(150)
         intro.logoIn = 1f
         intro.released = true
     }
-
-    val u = LocalConfiguration.current.screenWidthDp.dp / 1920f
     Box(
         Modifier.fillMaxSize().background(Color(0xFF0B0B0F)).focusRequester(focus)
             .onKeyEvent { event ->
@@ -124,60 +101,14 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
                 if (event.type == KeyEventType.KeyDown && ok && canSkip) { vm.finishStartup(); true } else false
             }.focusable(),
     ) {
-        // Thuis-achtergrond komt er bij stap 4 onder (net als straks in het menu)
-        Image(backdropBitmap(R.drawable.hamon_thuis_achtergrond, alpha = true), null,
-            Modifier.fillMaxSize().graphicsLayer { alpha = appear }, contentScale = ContentScale.Crop)
-        // de vleugel: van links naar rechts onthuld; daarna eventueel een glans erover
-        Image(backdropBitmap(R.drawable.hiru_wing_bar, alpha = true), null,
-            Modifier.fillMaxWidth().height(u * Wing.BAR_H).drawWithContent {
-                val edge = (size.width * reveal * 1.05f).coerceAtMost(size.width)
-                if (edge > 0f) clipRect(right = edge) { this@drawWithContent.drawContent() }
-                if (shine in 0f..1f) {
-                    val x = -0.1f * size.width + shine * 1.2f * size.width; val band = size.width * 0.06f
-                    drawRect(Brush.linearGradient(listOf(Color.Transparent, Color(0x66CFE6FF), Color.Transparent),
-                        start = Offset(x - band, 0f), end = Offset(x + band, size.height * 0.6f)), blendMode = BlendMode.Plus)
-                }
-            }, contentScale = ContentScale.FillBounds)
-        // de zwaluw als lichtstreep: vliegt laag links binnen en stijgt met de vleugel mee naar de punt
-        if (!reduce && fly < 1f) {
-            val x = -260f + fly * 2120f
-            val y = 190f - fly * 180f
-            val s = 1f - 0.55f * fly
-            val a = when { fly < 0.12f -> fly / 0.12f; fly > 0.85f -> (1f - fly) / 0.15f; else -> 1f }
-            Box(Modifier.fillMaxSize().drawWithContent {
-                // spoor achter de zwaluw
-                val px = u.toPx()
-                val head = Offset(x * px, (y + 30f * s) * px)
-                val tail = Offset((x - 460f) * px, (y + 30f * s + 60f) * px)
-                drawLine(Brush.linearGradient(listOf(Color.Transparent, Wing.Blue.copy(alpha = 0.55f * a)), start = tail, end = head),
-                    tail, head, strokeWidth = 10f * px, cap = StrokeCap.Round)
-                drawLine(Brush.linearGradient(listOf(Color.Transparent, Color(0xFFDCEBFF).copy(alpha = 0.8f * a)), start = tail, end = head),
-                    tail, head, strokeWidth = 3f * px, cap = StrokeCap.Round)
-                drawContent()
-            }) {
-                // hiru_symbol is het logo-canvas (1125×384) met de zwaluw links (± 570 breed)
-                val iw = 300f * s * (1125f / 570f); val ih = iw / (1125f / 384f)
-                Image(backdropBitmap(R.drawable.hiru_symbol, alpha = true), null,
-                    Modifier.offset(u * (x - 150f * s), u * y).size(u * iw, u * ih).graphicsLayer { alpha = a },
-                    contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High)
-            }
-        }
-        // stap 4: logo en knoppen op exact de plekken van het menu
-        Image(backdropBitmap(R.drawable.hiru_logo_menu, alpha = true), "HIRU",
-            Modifier.offset(u * Wing.LOGO_X, u * Wing.LOGO_Y).size(u * Wing.LOGO_W, u * Wing.LOGO_H).graphicsLayer { alpha = appear },
-            contentScale = ContentScale.Fit, filterQuality = FilterQuality.High)
-        WingMenuStatic(u, Modifier.fillMaxSize().graphicsLayer { alpha = appear })
-
+        SplashLogo(show) { t }
         // rustige statusregel onderin (echte laadstap, foutmeldingen)
         val steps = vm.steps
         val failed = steps.firstOrNull { it.state == 4 }
         val cur = steps.indexOfFirst { it.state == 1 }.takeIf { it >= 0 }
             ?: steps.indexOfFirst { it.state == 0 }.takeIf { it >= 0 }
             ?: steps.lastIndex
-        Column(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp).width(560.dp).graphicsLayer { alpha = 1f - appear },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 48.dp).width(560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val title = when {
                 failed != null -> "${failed.label}: ${failed.note ?: "niet gelukt"}"
                 vm.startupReady -> " "
@@ -190,12 +121,31 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     }
 }
 
-/** Overgang: het laadscherm eindigt al in precies het menu en Thuis staat eronder klaar, dus direct doorgeven. */
+/** Gecentreerd HIRU-logo met ademende gloed; [show] = invloeien. */
+@Composable
+private fun SplashLogo(show: Float, time: () -> Float) {
+    val u = LocalConfiguration.current.screenWidthDp.dp / 1920f
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(u * 1100, u * 520).drawWithContent {
+            val breathe = 0.5f - 0.5f * kotlin.math.cos(time() / 4f * 2f * Math.PI.toFloat())
+            drawCircle(Brush.radialGradient(listOf(Wing.Blue.copy(alpha = (0.10f + 0.08f * breathe) * show), Color.Transparent),
+                center = center, radius = size.width * 0.45f), radius = size.width * 0.45f)
+        })
+        Image(backdropBitmap(R.drawable.hiru_logo, alpha = true), "HIRU",
+            Modifier.size(u * 760, u * (760f / (1125f / 384f))).graphicsLayer { alpha = show; val sc = 0.97f + 0.03f * show; scaleX = sc; scaleY = sc },
+            contentScale = ContentScale.Fit, filterQuality = FilterQuality.High)
+    }
+}
+
+/** Overgang: het laadscherm vloeit weg naar Thuis (daar opent daarna de menubalk met de zwaluw). */
 @Composable
 fun SplashExit(vm: AppViewModel, intro: IntroState) {
+    var fade by remember { mutableFloatStateOf(1f) }
     LaunchedEffect(Unit) {
         withFrameNanos { }; withFrameNanos { }
+        animate(1f, 0f, animationSpec = tween(400, easing = LinearEasing)) { v, _ -> fade = v }
         vm.finishStartup()
         intro.clearImages()
     }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade }.background(Color(0xFF0B0B0F))) { SplashLogo(1f) { 0f } }
 }
