@@ -115,6 +115,11 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
         }
         intro.imagesLoaded = true
     }
+    // zachte fade-in vanuit zwart zodra de film echt beeld geeft
+    var veil by remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(intro.firstFrame) {
+        if (intro.firstFrame) animate(1f, 0f, animationSpec = tween(1000, easing = FastOutSlowInEasing)) { v, _ -> veil = v }
+    }
     // logo op het stilstaande eindbeeld laten invloeien
     LaunchedEffect(intro.ended, intro.imagesLoaded) {
         if (!intro.ended || !intro.imagesLoaded || intro.logoIn > 0f) return@LaunchedEffect
@@ -153,6 +158,8 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
                 if (!intro.released) IntroVideo(intro)
                 val start = intro.startImg
                 if (!intro.firstFrame && !intro.ended && start != null) Image(start, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                // zwarte sluier over de film (Compose-laag, niet de alpha van de SurfaceView)
+                if (!intro.ended && veil > 0f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = veil }.background(Color.Black))
                 val end = intro.endImg
                 if (intro.ended && end != null) {
                     Image(end, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
