@@ -173,12 +173,15 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
                         }
                     }
                 }
-                // rechts: melding nieuwe versie op de plek van de klok; anders de klok (niet op Thuis: daar staat de tijd al groot)
-                Box(Modifier.offset(u * 1470, u * 92).height(u * 64), contentAlignment = Alignment.CenterStart) {
-                    val up = vm.update
-                    if (up != null) SmallPill("⬆  Nieuwe versie ${nl.kijk.tv.Versions.name(up.build)}", selected = true) { vm.installUpdate(ctx) }
-                    else if (hs.tab != TAB_HOME) Label(Format.time(vm.now), size = Kijk.Headline, color = Kijk.Secondary)
+                // melding nieuwe versie rechts naast de menu-items
+                vm.update?.let { up ->
+                    Box(Modifier.offset(u * 1470, u * 92).height(u * 64), contentAlignment = Alignment.CenterStart) {
+                        SmallPill("⬆  Nieuwe versie ${nl.kijk.tv.Versions.name(up.build)}", selected = true) { vm.installUpdate(ctx) }
+                    }
                 }
+                // klok helemaal rechts, in de uitsparing onder de punt van het zwaard (niet op Thuis: daar staat de tijd al groot)
+                if (hs.tab != TAB_HOME) Label(Format.time(vm.now), Modifier.align(Alignment.TopEnd).padding(end = u * 96).offset(y = u * 142),
+                    size = Kijk.Headline, color = Kijk.Secondary)
             }
             // Thuis: iets smallere zijmarges, zodat er meer op past
             val side = 28.dp   // op alle tabbladen dezelfde, iets smallere zijmarges als op Thuis
