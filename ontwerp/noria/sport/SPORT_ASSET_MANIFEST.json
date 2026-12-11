@@ -1,0 +1,102 @@
+{
+  "version": "1.0",
+  "backgrounds": [
+    {
+      "id": "eredivisie",
+      "title": "Eredivisie",
+      "asset": "assets/sports/noria_sport_eredivisie.png",
+      "size_px": [
+        960,
+        420
+      ],
+      "mode": "RGB",
+      "frame_style": "compass",
+      "frame_ratio": "wide",
+      "text_and_logos": "runtime only",
+      "artwork_note": "Kampioensschaal • donker perkament"
+    },
+    {
+      "id": "champions_league",
+      "title": "Champions League",
+      "asset": "assets/sports/noria_sport_champions_league.png",
+      "size_px": [
+        960,
+        420
+      ],
+      "mode": "RGB",
+      "frame_style": "compass",
+      "frame_ratio": "wide",
+      "text_and_logos": "runtime only",
+      "artwork_note": "Zilveren beker • nachtstadion"
+    },
+    {
+      "id": "psv",
+      "title": "PSV",
+      "asset": "assets/sports/noria_sport_psv.png",
+      "size_px": [
+        960,
+        420
+      ],
+      "mode": "RGB",
+      "frame_style": "compass",
+      "frame_ratio": "wide",
+      "text_and_logos": "runtime only",
+      "artwork_note": "Stadion • rood-wit"
+    },
+    {
+      "id": "nederlands_elftal",
+      "title": "Nederlands elftal",
+      "asset": "assets/sports/noria_sport_nederlands_elftal.png",
+      "size_px": [
+        960,
+        420
+      ],
+      "mode": "RGB",
+      "frame_style": "compass",
+      "frame_ratio": "wide",
+      "text_and_logos": "runtime only",
+      "artwork_note": "Oranje • heraldische leeuw"
+    },
+    {
+      "id": "f1",
+      "title": "Formule 1",
+      "asset": "assets/sports/noria_sport_f1.png",
+      "size_px": [
+        960,
+        420
+      ],
+      "mode": "RGB",
+      "frame_style": "compass",
+      "frame_ratio": "wide",
+      "text_and_logos": "runtime only",
+      "artwork_note": "Raceauto • chronometer"
+    },
+    {
+      "id": "emk",
+      "title": "EMK jeugdvoetbal",
+      "asset": "assets/sports/noria_sport_emk.png",
+      "size_px": [
+        960,
+        420
+      ],
+      "mode": "RGB",
+      "frame_style": "compass",
+      "frame_ratio": "wide",
+      "text_and_logos": "runtime only",
+      "artwork_note": "Voetbalveld • vintage bal"
+    }
+  ],
+  "tile_frames_manifest": "tile_frames/ASSET_MANIFEST.json",
+  "default_frame": "tile_frames/assets/compass/wide/{state}.png",
+  "content_rect_px": [
+    24,
+    24,
+    960,
+    420
+  ],
+  "frame_canvas_px": [
+    1008,
+    468
+  ],
+  "source_artwork": "references/sport_artwork_master.png"
+}

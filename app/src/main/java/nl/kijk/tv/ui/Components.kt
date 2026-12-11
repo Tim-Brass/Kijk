@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -61,9 +63,36 @@ fun FocusCard(
     focusRing: Boolean = false,   // dun blauw randje om het geselecteerde item (posters)
     darkFocus: Boolean = false,   // tegel blijft donker bij focus, met een wit randje (sporttegels)
     outline: Color? = null,       // dun glazen randje in rust (licht aan de bovenkant), bv. Outline.Steel of Outline.Gold
+    frame: TileFrame? = null,     // NORIA: messing tegelkader (in plaats van de gewone rand), alleen in de NORIA-stijl
+    frameCorner: androidx.compose.ui.unit.Dp = 16.dp,
+    active: Boolean = false,      // NORIA-kader: echte aan-stand (lamp aan), los van focus
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    if (Look.noria && frame != null) {
+        // kader buiten de klikvorm: gloed wordt niet afgesneden; schalen gebeurt op het geheel (kaart + kader), één keer
+        val sc by androidx.compose.animation.core.animateFloatAsState(if (focused) focusedScale else 1f, androidx.compose.animation.core.tween(150), label = "frameScale")
+        Box(
+            modifier.zIndex(if (focused) 1f else 0f).graphicsLayer { scaleX = sc; scaleY = sc }.noriaFrame(frame, frameCorner, focused, active),
+            propagateMinConstraints = true,
+        ) {
+            Surface(
+                onClick = onClick, onLongClick = onLongClick,
+                modifier = Modifier.onFocusChanged {
+                    if (it.isFocused != focused) { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }
+                },
+                shape = ClickableSurfaceDefaults.shape(shape = shape),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                border = ClickableSurfaceDefaults.border(),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = if (selected) Color(0xFF3B2918) else Color(0xFF1C1712), contentColor = Color.White,
+                    focusedContainerColor = if (selected) Color(0xFF4D3218) else Color(0xFF2B2016), focusedContentColor = Color.White,
+                    pressedContainerColor = Color(0xFF5D3919), pressedContentColor = Color.White,
+                ),
+            ) { content(false) }
+        }
+        return
+    }
     // NORIA: nooit witte platen; elke kaart blijft donker en krijgt bij focus een heldere goudrand
     val noria = Look.noria
     val darkFocus = darkFocus || LocalDarkFocus.current || noria

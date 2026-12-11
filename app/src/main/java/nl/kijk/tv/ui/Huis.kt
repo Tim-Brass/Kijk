@@ -112,8 +112,9 @@ fun HuisRow(vm: AppViewModel, nav: Nav) {
 }
 
 @Composable
-private fun HuisCard(modifier: Modifier, onClick: () -> Unit, backdrop: Int? = null, bias: Float = 1f, light: Boolean = false, zoom: Float = 1f, vBias: Float = 0f, edge: Color = Outline.Steel, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = edge) { _ ->
+private fun HuisCard(modifier: Modifier, onClick: () -> Unit, backdrop: Int? = null, bias: Float = 1f, light: Boolean = false, zoom: Float = 1f, vBias: Float = 0f, edge: Color = Outline.Steel, active: Boolean = false, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = edge,
+        frame = TileFrame.LEATHER, active = active) { _ ->
         if (backdrop != null) CardBackdrop(backdrop, bias, light, zoom, vBias)
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 9.dp)) { content() }
     }
@@ -161,7 +162,7 @@ private fun TempCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) 
 private fun LightCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val rooms = vm.hyRooms
     val on = rooms.filter { it.on > 0 }
-    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.huis_licht, edge = LightC) {
+    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.huis_licht, edge = LightC, active = on.isNotEmpty()) {
         CardHead("Verlichting", LightC)
         Row(verticalAlignment = Alignment.Bottom) {
             Label("${on.size}", size = 30.sp, weight = Kijk.Bold, color = Color.White)
@@ -993,7 +994,8 @@ private val RitualsC = Color(0xFFD9B45A)
 private fun RitualsCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val r = vm.hyRituals ?: return
     val sh = androidx.compose.ui.graphics.Shadow(Color(0xE6000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)
-    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = RitualsC) { _ ->
+    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = RitualsC,
+        frame = TileFrame.LEATHER, active = r.on == true) { _ ->
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.huis_rituals_tegel), null, Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop, alignment = Alignment.Center)
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.72f to Color.Transparent, 1f to Color(0xCC000000))))
@@ -1053,7 +1055,8 @@ private fun EnergyCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit
     val sh = androidx.compose.ui.graphics.Shadow(Color(0xE6000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)
     fun st(size: androidx.compose.ui.unit.TextUnit, c: Color, w: androidx.compose.ui.text.font.FontWeight? = null) =
         androidx.compose.ui.text.TextStyle(fontSize = size, color = c, fontWeight = w, shadow = sh)
-    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = EnergyC) { _ ->
+    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = EnergyC,
+        frame = TileFrame.LEATHER) { _ ->
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.huis_energie_tegel), null, Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop, alignment = Alignment.Center)
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) {
