@@ -54,7 +54,7 @@ val ORBIT_TABS = listOf(
     OrbitTab("Series", R.drawable.orbit_ic_series),
 )
 
-private fun navBorder(w: Dp, c: androidx.compose.ui.graphics.Color, shape: Shape) = Border(BorderStroke(w, c), inset = 0.dp, shape = shape)
+private fun navBorder(w: Dp, c: androidx.compose.ui.graphics.Color, shape: Shape) = Border(BorderStroke(w, c), inset = 1.dp, shape = shape)
 
 /**
  * Knop in de menubalk. Rust: alleen icoon + tekst; actief tabblad: blauwe tint met dunne blauwe rand;

@@ -166,7 +166,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
                     Modifier.size(u * OrbitNav.LOGO))
                 Spacer(Modifier.width(u * 60f))
                 // tabbladen krijgen de ruimte die over is; zoeken, instellingen, afsluiten en de klok staan er altijd
-                Row(Modifier.weight(1f).clipToBounds(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
                     ORBIT_TABS.forEachIndexed { i, t ->
                         OrbitNavPill(t.label, t.icon, active = hs.tab == i, u = u, modifier = Modifier.focusRequester(tabFocus[i])) { pick(i) }
                         Spacer(Modifier.width(u * OrbitNav.GAP))
