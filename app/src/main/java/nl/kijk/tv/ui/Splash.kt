@@ -83,6 +83,8 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     }
     var firstFrame by remember { mutableStateOf(false) }
     var introDone by remember { mutableStateOf(reduce) }     // intro uitgespeeld (lus loopt of overgeslagen)
+    var cover by remember { mutableStateOf(false) }
+    val endImg = backdropBitmap(R.drawable.hiru_intro_end)   // al bij de start inlezen, niet pas bij de overgang
     var failedVideo by remember { mutableStateOf(false) }   // film speelt niet: eindbeeld rustig invloeien
     LaunchedEffect(Unit) {
         runCatching { focus.requestFocus() }
@@ -130,6 +132,10 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     LaunchedEffect(Unit) {
         // intro altijd afmaken, en pas door als de app echt gereed is
         snapshotFlow { introDone && vm.startupReady }.first { it }
+        // eerst het eindbeeld als plaatje óver de film leggen en een paar beelden laten staan; pas dan de speler weg.
+        // Zo valt er nooit een zwart gat als de video-laag verdwijnt (sommige tv's tonen dan kort zwart).
+        cover = true
+        repeat(3) { withFrameNanos { } }
         intro.logoIn = 1f
         intro.released = true
     }
@@ -150,9 +156,10 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
             modifier = Modifier.fillMaxSize(),
         )
         // tot het eerste filmbeeld er is: hetzelfde beeld als plaatje (geen zwart scherm); zonder film het eindbeeld
-        if (player == null) Image(backdropBitmap(R.drawable.hiru_intro_end), "HIRU", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (player == null) Image(endImg, "HIRU", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else if (!firstFrame) Image(backdropBitmap(R.drawable.hiru_intro_first), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        if (player != null && failedVideo) Image(backdropBitmap(R.drawable.hiru_intro_end), "HIRU", Modifier.fillMaxSize().graphicsLayer { alpha = endIn }, contentScale = ContentScale.Crop)
+        if (player != null && cover && !failedVideo) Image(endImg, "HIRU", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (player != null && failedVideo) Image(endImg, "HIRU", Modifier.fillMaxSize().graphicsLayer { alpha = endIn }, contentScale = ContentScale.Crop)
         // rustige statusregel onderin (echte laadstap, foutmeldingen)
         val steps = vm.steps
         val failed = steps.firstOrNull { it.state == 4 }
@@ -177,8 +184,8 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
 fun SplashExit(vm: AppViewModel, intro: IntroState) {
     var fade by remember { mutableFloatStateOf(1f) }
     LaunchedEffect(Unit) {
-        withFrameNanos { }; withFrameNanos { }
-        animate(1f, 0f, animationSpec = tween(180, easing = LinearEasing)) { v, _ -> fade = v }
+        withFrameNanos { }
+        animate(1f, 0f, animationSpec = tween(320, easing = FastOutSlowInEasing)) { v, _ -> fade = v }
         vm.finishStartup()
         intro.clearImages()
     }
