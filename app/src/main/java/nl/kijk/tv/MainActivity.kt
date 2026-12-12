@@ -93,7 +93,26 @@ class MainActivity : ComponentActivity() {
     // GitHub: bijwerken bij het openen van Kijk en wegschrijven bij het verlaten (niet tussendoor)
     override fun onStart() { super.onStart(); vm.foreground = true; vm.githubSyncNow(quiet = true) }
     override fun onStop() { super.onStop(); vm.foreground = false; if (!vm.quitting) vm.githubSyncNow(quiet = true) }
+
+    /**
+     * Vangnet: raakt de focus van Compose ooit in een onmogelijke toestand ("ActiveParent must have a focusedChild"),
+     * dan niet crashen maar de focus opnieuw opzetten en de selectie terugzetten op de menubalk.
+     */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean = try {
+        super.dispatchKeyEvent(event)
+    } catch (e: IllegalStateException) {
+        if (e.message?.contains("focusedChild") != true) throw e
+        runCatching {
+            val root = findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+            root.clearFocus(); root.requestFocus()
+        }
+        FocusRescue.count++
+        true
+    }
 }
+
+/** Telt herstelacties van het focus-vangnet; schermen zetten hierop hun selectie terug. */
+object FocusRescue { var count by androidx.compose.runtime.mutableIntStateOf(0) }
 
 /** Alle schermen. Een nieuw scherm komt bovenop de stapel; Terug haalt het eraf. */
 sealed interface Screen {

@@ -96,12 +96,13 @@ fun FadeIn(key: Any?, enabled: Boolean = true, content: @Composable () -> Unit) 
  * Zo is terugkeren naar een tabblad of het menu direct, zonder alles opnieuw op te bouwen.
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-fun Modifier.keptHidden(hidden: Boolean): Modifier = if (!hidden) this else this
-    // ver boven het scherm geplaatst: de D-pad ziet het nooit als kandidaat "eronder" (anders blokkeert het naar beneden gaan)
-    .offset { androidx.compose.ui.unit.IntOffset(0, -100_000) }
-    .graphicsLayer { alpha = 0f }
-    // alleen het binnengaan blokkeren; canFocus = false op een groep die nog focus heeft liet Compose crashen
-    .focusProperties { enter = { androidx.compose.ui.focus.FocusRequester.Cancel } }
+fun Modifier.keptHidden(hidden: Boolean): Modifier = this
+    // Altijd dezelfde keten (alleen de waarden wisselen): toevoegen/weghalen van focus-onderdelen boven een
+    // element dat de focus heeft, bracht Compose in de war ("ActiveParent must have a focusedChild").
+    // Verborgen: ver boven het scherm (de D-pad ziet het nooit als kandidaat), onzichtbaar en niet binnen te gaan.
+    .offset { androidx.compose.ui.unit.IntOffset(0, if (hidden) -100_000 else 0) }
+    .graphicsLayer { alpha = if (hidden) 0f else 1f }
+    .focusProperties { enter = { if (hidden) androidx.compose.ui.focus.FocusRequester.Cancel else androidx.compose.ui.focus.FocusRequester.Default } }
     .focusGroup()
 
 @Composable

@@ -105,6 +105,8 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible
     var digits by remember { mutableStateOf("") }
     // over een zender: de gids pakt zelf de selectie (op de huidige zender)
     LaunchedEffect(visible) { if (visible) runCatching { tabFocus[hs.tab].requestFocus() } }
+    // na een focus-herstel (vangnet in MainActivity): selectie terug op de menubalk
+    LaunchedEffect(nl.kijk.tv.FocusRescue.count) { if (visible && nl.kijk.tv.FocusRescue.count > 0) { kotlinx.coroutines.delay(50); runCatching { tabFocus[hs.tab].requestFocus() } } }
     // menu over een zender: alleen bij het openen pakt de gids de selectie; daarna blijft die op de tabbalk
     var guideGrabsFocus by remember { mutableStateOf(false) }
     fun pick(i: Int) { hs.tab = i; guideGrabsFocus = false; vm.store.lastTab = i }
