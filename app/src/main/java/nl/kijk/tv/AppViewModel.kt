@@ -889,7 +889,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 // testversies (pre-releases) alleen als dit apparaat dat wil; "latest" slaat ze altijd over
                 val j = if (betaUpdates) {
-                    val a = org.json.JSONArray(Net.text("https://api.github.com/repos/Tim-Brass/Kijk/releases?per_page=10"))
+                    val a = org.json.JSONArray(Net.text("https://api.github.com/repos/Tim-Brass/Kijk/releases?per_page=100"))
                     (0 until a.length()).map { a.getJSONObject(it) }.filter { !it.optBoolean("draft") }
                         .maxByOrNull { it.optString("tag_name").removePrefix("build-").toIntOrNull() ?: 0 } ?: JSONObject()
                 } else JSONObject(Net.text("https://api.github.com/repos/Tim-Brass/Kijk/releases/latest"))
