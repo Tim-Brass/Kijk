@@ -625,11 +625,10 @@ fun NewsTicker(vm: AppViewModel) {
         Modifier.fillMaxWidth().background(Color(0xFF0A121B)).drawTopLine().padding(bottom = 14.dp).height(34.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // logo van de NOS uit de nieuwsfeed zelf; lukt dat niet, dan de tekst
+        // krant-icoon in ORBIT-lijnstijl (i.p.v. het NOS-logo)
         Box(Modifier.padding(start = 28.dp)) {
-            // NOS-logo (zelf aangeleverd bestand, meegeleverd in de app)
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.nos_logo), "NOS",
-                Modifier.height(18.dp), contentScale = androidx.compose.ui.layout.ContentScale.FillHeight)
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.orbit_ic_krant), "Nieuws",
+                Modifier.size(22.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Orbit.Text))
         }
         Spacer(Modifier.width(12.dp))
         // scheidingsteken: een blauwe pipe in HIRU-blauw

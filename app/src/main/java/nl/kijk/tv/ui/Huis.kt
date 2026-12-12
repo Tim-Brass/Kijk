@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -139,7 +140,7 @@ private fun CardFoot(text: String, color: Color = GreyH) {
 @Composable
 private fun TempCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val t = vm.hyThermostat
-    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_util_climate, edge = TempC) {
+    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_huis_temperatuur_tegel, bias = 0f, edge = TempC) {
         CardHead("Temperatuur", TempC)
         Row(verticalAlignment = Alignment.Bottom) {
             Label(deg(vm.hyShown(t, "measure_temperature")), size = 30.sp, weight = Kijk.Bold, color = Color.White)
@@ -161,7 +162,7 @@ private fun TempCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) 
 private fun LightCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val rooms = vm.hyRooms
     val on = rooms.filter { it.on > 0 }
-    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_util_lighting, edge = LightC) {
+    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_huis_verlichting_tegel, bias = 0f, edge = LightC) {
         CardHead("Verlichting", LightC)
         Row(verticalAlignment = Alignment.Bottom) {
             Label("${on.size}", size = 30.sp, weight = Kijk.Bold, color = Color.White)
@@ -387,7 +388,7 @@ private fun AfvalCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit)
     val next = items.firstOrNull { it.date != null } ?: items.firstOrNull()
     val same = items.filter { next != null && it.date == next.date }.distinctBy { wasteName(it.type) }.take(3)
     val days = next?.date?.let { ((it - today) / 86_400_000L).toInt() }
-    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_util_waste, edge = AfvalC) {
+    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_huis_afval_tegel, bias = 0f, edge = AfvalC) {
         CardHead("Afval", AfvalC)
         if (next == null) {
             Label(if (vm.hyAfval == null && vm.hyAfvalSettings == null) "Geen afval-app gevonden" else "Geen ophaaldagen", Modifier.padding(top = 8.dp), size = 13.sp, color = GreyH, maxLines = 2)
@@ -467,13 +468,24 @@ private fun AfvalOverview(vm: AppViewModel, onClose: () -> Unit) {
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
         val items = afvalUpcoming(vm)
+        val afvalMenuBg = backdropBitmap(nl.kijk.tv.R.drawable.orbit_huis_afval_menu)
         val today = dayStart(vm.now)
         val nextDate = items.firstOrNull { it.date != null }?.date
         val byType = items.groupBy { wasteName(it.type) }.values.map { it.sortedBy { x -> x.date ?: Long.MAX_VALUE } }
             .sortedBy { it.first().date ?: Long.MAX_VALUE }
-        Box(Modifier.fillMaxSize().background(Color(0xB3000000)).focusRequester(first).focusable(), contentAlignment = Alignment.Center) {
-            Column(Modifier.widthIn(max = 1040.dp).fillMaxWidth(0.88f).background(Color(0xF2121520), RoundedCornerShape(24.dp))
-                .border(1.dp, Color(0xFF262A33), RoundedCornerShape(24.dp)).padding(horizontal = 28.dp, vertical = 24.dp)) {
+        Box(Modifier.fillMaxSize().background(Color(0xB3050A10)).focusRequester(first).focusable(), contentAlignment = Alignment.Center) {
+            val shape = RoundedCornerShape(Orbit.Radius * 2)
+            Column(Modifier.widthIn(max = 1040.dp).fillMaxWidth(0.88f).clip(shape).background(Orbit.Surface)
+                // ORBIT-afvalbeeld: containers links, ophaaldata eroverheen met een rustige donkere scrim
+                .drawBehind {
+                    val img = afvalMenuBg
+                    if (img != null) {
+                        val sc = maxOf(size.width / img.width, size.height / img.height)
+                        drawImage(img, dstSize = androidx.compose.ui.unit.IntSize((img.width * sc).toInt(), (img.height * sc).toInt()))
+                        drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0x99050A10), Color(0xD9050A10), Color(0xE6050A10))))
+                    }
+                }
+                .border(1.dp, Orbit.Border, shape).padding(horizontal = 28.dp, vertical = 24.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).background(AfvalC, RoundedCornerShape(50)))
                     Spacer(Modifier.width(10.dp))
@@ -538,7 +550,7 @@ fun HomeyImage(vm: AppViewModel, d: HDevice?, modifier: Modifier) {
 @Composable
 private fun BellCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val b = vm.hyBell
-    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_util_security, edge = BellC) {
+    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_huis_deurbel_tegel, bias = 0f, edge = BellC) {
         CardHead("Deurbel", BellC)
         HomeyImage(vm, b, Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp, bottom = 5.dp))
         val ring = vm.hyRings.firstOrNull()
@@ -631,13 +643,14 @@ private fun HuisPanel(vm: AppViewModel, kind: String, onClose: () -> Unit) {
             val first = remember { FocusRequester() }
             LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
             // achtergrond van het venster: hetzelfde beeld als de kaart, gedimd zodat de regels leesbaar blijven
-            val (bg, bias) = when (kind) { "temp" -> nl.kijk.tv.R.drawable.orbit_util_climate to 1f; "light" -> nl.kijk.tv.R.drawable.orbit_util_lighting to 1f
-                "auto" -> nl.kijk.tv.R.drawable.orbit_util_cupra to 1f; "rituals" -> nl.kijk.tv.R.drawable.huis_rituals to 0f; "energie" -> nl.kijk.tv.R.drawable.orbit_util_energy to 1f; else -> nl.kijk.tv.R.drawable.orbit_util_waste to 1f }
+            // ORBIT-menubeelden: onderwerp links in beeld, bediening rechts eroverheen
+            val (bg, bias) = when (kind) { "temp" -> nl.kijk.tv.R.drawable.orbit_huis_temperatuur_menu to -1f; "light" -> nl.kijk.tv.R.drawable.orbit_huis_verlichting_menu to -1f
+                "auto" -> nl.kijk.tv.R.drawable.orbit_huis_cupra_menu to -1f; "rituals" -> nl.kijk.tv.R.drawable.huis_rituals to 0f; "energie" -> nl.kijk.tv.R.drawable.orbit_util_energy to 1f; else -> nl.kijk.tv.R.drawable.orbit_huis_afval_menu to -1f }
             Box(Modifier.align(Alignment.CenterEnd).width(480.dp).fillMaxHeight().background(PanelBg)) {
                 androidx.compose.foundation.Image(backdropBitmap(bg), null, Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(bias, 0f))
                 Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xE6050A10), Color(0xB3050A10), Color(0xD9050A10)))))
+                    listOf(Color(0xCC050A10), Color(0x8C050A10), Color(0xCC050A10)))))
             }
             Column(Modifier.align(Alignment.CenterEnd).width(480.dp).fillMaxHeight()
                 .padding(start = 26.dp, end = Kijk.SafeH, top = Kijk.SafeV + 6.dp, bottom = Kijk.SafeV)) {
@@ -934,7 +947,7 @@ fun CupraBattery(percent: Int, charging: Boolean, modifier: Modifier = Modifier)
 private fun CarCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val car = vm.hyCar ?: return
     val bat = car.battery ?: 0
-    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_util_cupra, edge = CupraC) {
+    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_huis_cupra_tegel, bias = 0f, edge = CupraC) {
         // koperen Cupra-logo met woordmerk (aangeleverd), in plaats van tekst + los logo
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.cupra_woordmerk, alpha = true), "Cupra",
             Modifier.height(28.dp).offset(x = (-4).dp), contentScale = ContentScale.FillHeight, alignment = Alignment.CenterStart)   // incl. ingebakken slagschaduw

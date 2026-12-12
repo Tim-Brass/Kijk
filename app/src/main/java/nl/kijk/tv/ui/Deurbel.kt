@@ -210,6 +210,9 @@ fun DoorbellLiveScreen(vm: AppViewModel) {
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         // laatste snapshot erachter tot het live beeld er is
+        // sfeerbeeld eronder (geen status); het echte camerabeeld komt eroverheen zodra het er is
+        if (!playing) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_huis_deurbel_menu), null, Modifier.fillMaxSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.CenterStart)
         if (!playing) HomeyImage(vm, bell, Modifier.fillMaxSize())
         AndroidView({ renderer }, Modifier.fillMaxSize())
         Row(Modifier.align(Alignment.TopStart).padding(start = Kijk.SafeH, top = Kijk.SafeV).background(Color(0xB3000000), RoundedCornerShape(12.dp))
