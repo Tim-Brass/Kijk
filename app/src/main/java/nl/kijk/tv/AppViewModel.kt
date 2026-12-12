@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -329,6 +330,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Opstartwerk op threads met iets lagere prioriteit: het laden gaat net zo goed door, maar de openingsanimatie
+     * krijgt voorrang op de processor (merkbaar op trage tv's zoals de Philips).
+     */
+    private val startupWork = java.util.concurrent.Executors.newFixedThreadPool(2) { r ->
+        Thread({ runCatching { android.os.Process.setThreadPriority(5) }; r.run() }, "hiru-opstart")
+    }.asCoroutineDispatcher()
+
     fun load(forcePlaylist: Boolean = false, forceEpg: Boolean = false, startup: Boolean = false) {
         loadJob = viewModelScope.launch {
             loadLock.withLock {
@@ -339,7 +348,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val background = due && !forcePlaylist && startup && cacheFile.exists()
                 val download = due && !background
                 var downloaded = false
-                val pl: Playlist? = withContext(Dispatchers.IO) {
+                val pl: Playlist? = withContext(if (startup) startupWork else Dispatchers.IO) {
                     try {
                         stepTimes.clear()
                         if (download) {
@@ -366,7 +375,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 // terugkijken (Xtream): alleen opnieuw vragen als de playlist vers is
                 var chans = pl.channels
                 if (xt != null) {
-                    val (arch, off) = withContext(Dispatchers.IO) {
+                    val (arch, off) = withContext(if (startup) startupWork else Dispatchers.IO) {
                         val cached = try { JSONObject(store.archiveJson) } catch (_: Exception) { JSONObject() }
                         if (!downloaded && cached.has("archive")) {
                             step(2) { it.copy(state = 2, note = "Opgeslagen") }
@@ -394,7 +403,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 applyHidden()
                 progress = LoadProgress("Zenders aan de gids koppelen")
                 timeStep("zenders koppelen")
-                epgMatch = try { withContext(Dispatchers.IO) { matchCached(chans, store.epgLinks) } } catch (e: Exception) { status = "Gids koppelen mislukt: ${e.message}"; emptyMap() }
+                epgMatch = try { withContext(if (startup) startupWork else Dispatchers.IO) { matchCached(chans, store.epgLinks) } } catch (e: Exception) { status = "Gids koppelen mislukt: ${e.message}"; emptyMap() }
                 timeStep("zenders samenvoegen")
                 prepareVariants()
                 timeStep(null)

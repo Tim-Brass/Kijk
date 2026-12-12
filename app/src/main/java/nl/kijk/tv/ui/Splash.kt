@@ -97,6 +97,11 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
         delay(20_000)
         canSkip = true
     }
+    // tijdens de intro krijgt de UI-thread voorrang (zelfde idee als bij animaties in de systeem-UI)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY) }
+        onDispose { runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY) } }
+    }
     LaunchedEffect(Unit) {
         if (!reduce) launch { val start = withFrameNanos { it }; while (true) { val now = withFrameNanos { it }; t = (now - start) / 1e9f } }
         // logo altijd afmaken, en pas door als de app echt gereed is
@@ -160,7 +165,11 @@ private fun FlightScene(time: () -> Float, loading: () -> Boolean) {
         // woordmerk: van links naar rechts onthuld met een zachte rand
         Image(backdropBitmap(R.drawable.hiru_flight_wordmark, alpha = true), null,
             Modifier.offset(u * Flight.WM_X, u * Flight.WM_Y).size(u * Flight.WM_W, u * Flight.WM_H)
-                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .graphicsLayer {
+                    // aparte laag alleen tijdens het onthullen (nodig voor de zachte maskerrand), daarna gewoon tekenen
+                    val r = seg(time(), 1.10f, 2.02f)
+                    compositingStrategy = if (r > 0f && r < 1f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto
+                }
                 .drawWithContent {
                     val r = easeInOut(seg(time(), 1.10f, 2.02f))
                     if (r <= 0f) return@drawWithContent
