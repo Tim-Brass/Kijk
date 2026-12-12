@@ -625,12 +625,7 @@ fun NewsTicker(vm: AppViewModel) {
         Modifier.fillMaxWidth().background(Color(0xFF0A121B)).drawTopLine().padding(bottom = 14.dp).height(34.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // krant-icoon in ORBIT-lijnstijl (i.p.v. het NOS-logo)
-        Box(Modifier.padding(start = 28.dp)) {
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.orbit_ic_krant), "Nieuws",
-                Modifier.size(22.dp), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Orbit.Text))
-        }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(28.dp))   // geen icoon: de koppen beginnen direct
         // scheidingsteken: een blauwe pipe in HIRU-blauw
         val pipe = remember { tm.measure("|", TextStyle(color = Orbit.Blue, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) }
         Canvas(Modifier.weight(1f).fillMaxHeight()) {
