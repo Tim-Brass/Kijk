@@ -98,7 +98,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var error by mutableStateOf<String?>(null); private set
     var epgBusy by mutableStateOf(false); private set
     /** Playlist of gids wordt geladen/verwerkt: bijzaken (animatie, TMDB, jeugdvoetbal, meldingen) wachten dan even. */
-    val heavyBusy get() = !startupDone || epgBusy || progress != null
+    /** Menubalk-animatie loopt (eerste opening na het starten): zwaar achtergrondwerk wacht even. */
+    var introBusy by mutableStateOf(false)
+    val heavyBusy get() = !startupDone || introBusy || epgBusy || progress != null
     /** Hoe lang elke stap van de laatste download duurde (zichtbaar in Instellingen). */
     var loadTimes by mutableStateOf(getApplication<Application>().getSharedPreferences("kijk_device", 0).getString("loadTimes", "").orEmpty()); private set
     private val stepTimes = LinkedHashMap<String, Long>()

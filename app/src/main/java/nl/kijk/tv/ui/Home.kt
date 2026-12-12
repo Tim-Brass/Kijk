@@ -156,6 +156,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
         // menubalk: Silver Wing-vleugel over de volle breedte; het verloop naar de rest van het scherm zit in het plaatje.
         // Na het opstarten opent de balk één keer met de zwaluw-animatie (storyboard).
         val wingIntro = rememberWingIntro(start = vm.startupDone)
+        LaunchedEffect(wingIntro.done) { vm.introBusy = !wingIntro.done }   // achtergrondwerk wacht ook even
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hiru_wing_bar, alpha = true), null,
             Modifier.fillMaxWidth().height(u * Wing.BAR_H).wingReveal { wingIntro.reveal }, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
         Column(Modifier.fillMaxSize()) {
@@ -189,7 +190,8 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             Column(Modifier.weight(1f).padding(start = side, end = side, bottom = if (hs.tab == TAB_HOME) 6.dp else Kijk.SafeV)) {
             Spacer(Modifier.height(6.dp))
             Box(Modifier.weight(1f)) {
-                tabStateHolder.SaveableStateProvider(hs.tab) {
+                // eerst de menubalk-animatie, dan pas de inhoud opbouwen (scheelt veel op trage tv's)
+                if (wingIntro.done) tabStateHolder.SaveableStateProvider(hs.tab) {
                     FadeIn(hs.tab) {
                     when (hs.tab) {
                         TAB_HOME -> HomeTab(vm, nav, hs, overlay?.onPlay)

@@ -185,6 +185,8 @@ class WingIntro {
     var fly by mutableFloatStateOf(1f)
     var reveal by mutableFloatStateOf(1f)
     var appear by mutableFloatStateOf(1f)
+    /** Animatie klaar (of overgeslagen): pas dan bouwt Thuis zijn inhoud op, zodat de zwaluw ook op trage tv's vloeiend vliegt. */
+    var done by mutableStateOf(true)
     companion object { @Volatile var played = false }
 }
 
@@ -194,19 +196,20 @@ fun rememberWingIntro(start: Boolean): WingIntro {
     val intro = remember {
         WingIntro().apply {
             val reduce = runCatching { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
-            if (!WingIntro.played && !reduce) { fly = 0f; reveal = 0f; appear = 0f }
+            if (!WingIntro.played && !reduce) { fly = 0f; reveal = 0f; appear = 0f; done = false }
         }
     }
     androidx.compose.runtime.LaunchedEffect(start) {
         if (!start || WingIntro.played) return@LaunchedEffect
         WingIntro.played = true
-        if (intro.appear >= 1f) return@LaunchedEffect
+        if (intro.appear >= 1f) { intro.done = true; return@LaunchedEffect }
         kotlinx.coroutines.coroutineScope {
             launch { androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(1500, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> intro.fly = v } }
             kotlinx.coroutines.delay(250)
             androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(1150, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> intro.reveal = v }
             androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> intro.appear = v }
         }
+        intro.done = true
     }
     return intro
 }
@@ -229,11 +232,11 @@ fun WingSwallow(u: Dp, fly: Float) {
             tail, head, strokeWidth = 3f * px, cap = androidx.compose.ui.graphics.StrokeCap.Round)
         drawContent()
     }) {
-        // hiru_symbol is het logo-canvas (1125×384) met de zwaluw links (± 570 breed)
-        val iw = 300f * s * (1125f / 570f); val ih = iw / (1125f / 384f)
-        Image(backdropBitmap(R.drawable.hiru_symbol, alpha = true), null,
+        // kleine, vooraf verkleinde zwaluw (360 px breed): goedkoop te tekenen, ook op trage tv's
+        val iw = 300f * s; val ih = iw * (235f / 360f)
+        Image(backdropBitmap(R.drawable.hiru_zwaluw_vlucht, alpha = true), null,
             Modifier.offset(u * (x - 150f * s), u * y).size(u * iw, u * ih).graphicsLayer { alpha = a },
-            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
+            contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
     }
 }
 
