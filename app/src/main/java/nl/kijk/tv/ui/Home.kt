@@ -121,6 +121,8 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible
     // Terug: eerst naar de tabbalk, dan naar Live, dan vragen of je wilt afsluiten.
     val activity = LocalContext.current as? android.app.Activity
     var tabsFocused by remember { mutableStateOf(false) }
+    // tabblad gewisseld vanuit de inhoud (bv. Info in de hero): focus eerst naar de menubalk, nooit achterblijven in een verborgen tabblad
+    LaunchedEffect(hs.tab) { if (visible && !tabsFocused) runCatching { tabFocus[hs.tab].requestFocus() } }
     var menuBarPx by remember { mutableStateOf(0) }   // hoogte van de menubalk, voor de achtergrond
     val ctx = LocalContext.current
     // na een herinnering-melding de selectie terugzetten

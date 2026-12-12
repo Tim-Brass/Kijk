@@ -100,7 +100,8 @@ fun Modifier.keptHidden(hidden: Boolean): Modifier = if (!hidden) this else this
     // ver boven het scherm geplaatst: de D-pad ziet het nooit als kandidaat "eronder" (anders blokkeert het naar beneden gaan)
     .offset { androidx.compose.ui.unit.IntOffset(0, -100_000) }
     .graphicsLayer { alpha = 0f }
-    .focusProperties { enter = { androidx.compose.ui.focus.FocusRequester.Cancel }; canFocus = false }
+    // alleen het binnengaan blokkeren; canFocus = false op een groep die nog focus heeft liet Compose crashen
+    .focusProperties { enter = { androidx.compose.ui.focus.FocusRequester.Cancel } }
     .focusGroup()
 
 @Composable
