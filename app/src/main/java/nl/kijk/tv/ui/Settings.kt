@@ -97,7 +97,7 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
     }
     Row(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         // ---- categorieën
-        LazyColumn(Modifier.width(280.dp).fillMaxHeight().dividerRight(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+        LazyColumn(Modifier.width(240.dp).fillMaxHeight().dividerRight(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
             items(SETTING_CATS.size) { i ->
                 SideItem(SETTING_CATS[i], selected = pending == i, onFocus = { pending = i }) { pending = i; cat = i }
             }

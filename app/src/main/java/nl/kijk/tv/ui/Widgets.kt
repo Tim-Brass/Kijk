@@ -303,7 +303,7 @@ fun Modifier.baseline(): Modifier = drawBehind {
 fun SideItem(text: String, selected: Boolean, modifier: Modifier = Modifier, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
     // ORBIT: gekozen groep = blauwe tint met dunne blauwe rand; focus = cyaan rand; los van elkaar zichtbaar
     FocusCard(onClick = onClick, onFocus = onFocus, modifier = modifier.fillMaxWidth(), selected = selected) { _ ->
-        Label(text, Modifier.padding(start = 16.dp, end = 10.dp, top = 9.dp, bottom = 9.dp), size = Kijk.Headline,
+        Label(text, Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), size = 13.sp,
             weight = if (selected) Kijk.Semibold else Kijk.Medium, color = if (selected) Orbit.Text else Orbit.Secondary)
     }
 }

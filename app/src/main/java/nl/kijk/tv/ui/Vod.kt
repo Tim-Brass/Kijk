@@ -145,7 +145,7 @@ fun VodTab(vm: AppViewModel, nav: Nav, series: Boolean, hs: HomeState? = null) {
         cats == null -> EmptyState("Laden…")
         all.isEmpty() -> EmptyState(error ?: "Niets gevonden", if (hiddenCats.isNotEmpty()) "Misschien staan alle categorieën uit bij Instellingen." else "")
         else -> Row(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.width(230.dp).fillMaxHeight().dividerRight(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+            LazyColumn(Modifier.width(200.dp).fillMaxHeight().dividerRight(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                 items(all, key = { it.id }) { cat ->
                     val locked = vm.isLocked(cat.name) && !vm.unlocked
                     SideItem((if (locked) "🔒 " else "") + cat.name, selected = cat.id == catId, onFocus = { catId = cat.id }) {
