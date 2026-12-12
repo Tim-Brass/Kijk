@@ -115,7 +115,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { getApplication<Application>().getSharedPreferences("kijk_device", 0).edit().putString("loadTimes", loadTimes).apply() }
         }
     }
+    /** Trage klok voor schermen: springt bij een programmawissel (of hooguit elke 2 minuten), niet elke 15 s. */
     var now by mutableLongStateOf(System.currentTimeMillis()); private set
+    /** Snelle klok (elke 15 s): alleen voor klokjes, voortgangsbalken en "nog x min" (gelezen in kleine onderdelen). */
+    var tick by mutableLongStateOf(System.currentTimeMillis()); private set
+    private var nowSetAt = 0L
     var favorites by mutableStateOf(store.favorites); private set
     var hidden by mutableStateOf(store.hiddenGroups); private set
     var hiddenMovieCats by mutableStateOf(store.hiddenMovieCats); private set
@@ -1482,7 +1486,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Hooguit eens per minuut (of direct met [force]); alleen aangeroepen terwijl Thuis in beeld is. */
     /** Kijk in beeld? Zo niet: niet pollen (Homey, gids, playlist). Gezet door MainActivity. */
     var foreground = true
-        set(v) { val back = v && !field; field = v; if (back) { viewModelScope.launch { refreshNowNext() }; refreshHomey(); refreshHome() } }
+        set(v) { val back = v && !field; field = v; if (back) { val t = System.currentTimeMillis(); tick = t; now = t; nowSetAt = t; viewModelScope.launch { refreshNowNext() }; refreshHomey(); refreshHome() } }
 
     fun refreshHomey(force: Boolean = false, meta: Boolean = false) {
         if (!homey.configured) return
@@ -1898,7 +1902,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // Pas hier, ná alle velden: Kotlin initialiseert in volgorde, en de lussen hieronder gebruiken velden die
     // verderop in de klasse staan (anders crasht de app bij het opstarten).
     init {
-        viewModelScope.launch { while (true) { now = System.currentTimeMillis(); checkReminders(); delay(15_000) } }
+        viewModelScope.launch { while (true) {
+            val t = System.currentTimeMillis()
+            tick = t
+            // schermen alleen bijwerken als er echt iets wisselt: een programma eindigt, of na 2 minuten (sport, afval, deurbel)
+            if (t >= nowNextUntil + offset || t - nowSetAt >= 120_000L) { now = t; nowSetAt = t }
+            checkReminders(); delay(15_000)
+        } }
         viewModelScope.launch { while (true) { delay(60_000); if (foreground && System.currentTimeMillis() - offset >= nowNextUntil) refreshNowNext() } }
         viewModelScope.launch { while (true) { if (foreground) { pollLiveScore(); checkF1Start() }; delay(60_000) } }
         ambiLoad()

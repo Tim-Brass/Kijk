@@ -185,7 +185,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible
                 OrbitNavPill(null, nl.kijk.tv.R.drawable.orbit_ic_exit, active = false, u = u, contentDescription = "Afsluiten") { askQuit() }
                 OrbitNavDivider(u)
                 val fs = with(androidx.compose.ui.platform.LocalDensity.current) { (u * 34f).toSp() }
-                Label(Format.time(vm.now), size = fs, weight = Kijk.Semibold, color = Orbit.Text)
+                ClockText(vm, size = fs, weight = Kijk.Semibold)
             }
             // Thuis: iets smallere zijmarges, zodat er meer op past
             val side = 28.dp   // op alle tabbladen dezelfde, iets smallere zijmarges als op Thuis
@@ -287,11 +287,9 @@ private fun ChannelRowCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit, o
                         Spacer(Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             // voortgang van wat nu speelt: rood, zoals in de gids
-                            Box(Modifier.width(120.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Orbit.Border)) {
-                                Box(Modifier.fillMaxHeight().fillMaxWidth(cur.progress(vm.now).coerceIn(0f, 1f)).background(Orbit.Blue))
-                            }
+                            LiveProgress({ cur.progress(vm.tick) }, Modifier.width(120.dp), height = 3.dp)
                             Spacer(Modifier.width(8.dp))
-                            Label(Format.minutesLeft(cur.stop, vm.now), size = Kijk.Caption, color = Kijk.Secondary)
+                            TickLabel(vm, { Format.minutesLeft(cur.stop, it) }, size = Kijk.Caption)
                         }
                     } else Label(if (vm.hasEpg(ch)) "Nu geen programma-informatie" else "Geen gidsinformatie", size = Kijk.Caption, color = Kijk.Secondary)
                 }

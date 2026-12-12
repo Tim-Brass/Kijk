@@ -52,6 +52,23 @@ object LogoTone {
         queue.launch { try { measure(url, bmp) } finally { pending.remove(url) } }
     }
 
+    /**
+     * Meet een logo los van het tonen: een eigen piepklein plaatje (48 px, software) op de achtergrondwachtrij.
+     * Het logo zelf wordt zo altijd via de grafische chip getekend (geen groot software-plaatje meer).
+     */
+    fun ensure(ctx: Context, url: String) {
+        if (known(url) || !pending.add(url)) return
+        val app = ctx.applicationContext
+        queue.launch {
+            try {
+                val r = coil.Coil.imageLoader(app).execute(coil.request.ImageRequest.Builder(app).data(url).size(48, 48)
+                    .allowHardware(false).memoryCachePolicy(coil.request.CachePolicy.DISABLED).build())
+                val bmp = (r.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+                if (bmp != null && bmp.config != Bitmap.Config.HARDWARE) measure(url, bmp)
+            } catch (_: Exception) { } finally { pending.remove(url) }
+        }
+    }
+
     fun tone(url: String): Int = tones[url] ?: 0
     fun known(url: String) = url in tones
 

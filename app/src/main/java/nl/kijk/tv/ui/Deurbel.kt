@@ -218,7 +218,7 @@ fun DoorbellLiveScreen(vm: AppViewModel) {
             Spacer(Modifier.width(8.dp))
             Label(if (playing) "${bell?.name ?: "Deurbel"} · live" else bell?.name ?: "Deurbel", size = Kijk.Headline, weight = Kijk.Semibold, color = Color.White)
             Spacer(Modifier.width(12.dp))
-            Label(Format.time(vm.now), size = Kijk.Body, color = Color(0xFFD1D1D6))
+            ClockText(vm, size = Kijk.Body, color = Orbit.Secondary)
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = Kijk.SafeV + 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!playing) Label(state, Modifier.background(Color(0xB3000000), RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 6.dp),

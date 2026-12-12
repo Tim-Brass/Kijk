@@ -73,7 +73,7 @@ class KijkApplication : android.app.Application(), coil.ImageLoaderFactory {
     }
 
     override fun newImageLoader(): coil.ImageLoader =
-        coil.ImageLoader.Builder(this).components { add(coil.decode.SvgDecoder.Factory()) }.crossfade(true)
+        coil.ImageLoader.Builder(this).components { add(coil.decode.SvgDecoder.Factory()) }.crossfade(false)   // plaatjes direct tonen: geen fade per plaatje (scheelt beeldjes op trage tv's)
             // plaatjes op de tv bewaren, maar nooit meer dan 100 MB (oudste eerst weg)
             .diskCache { coil.disk.DiskCache.Builder().directory(cacheDir.resolve("image_cache")).maxSizeBytes(100L * 1024 * 1024).build() }
             .respectCacheHeaders(false)   // ook bewaren als de server "niet bewaren" zegt (grens 100 MB blijft)

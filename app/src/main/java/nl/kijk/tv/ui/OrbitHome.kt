@@ -137,7 +137,7 @@ fun OrbitHero(
             Spacer(Modifier.height(u * 14f))
             Label("${Format.time(prog.start)} – ${Format.time(prog.stop)}", size = px(u, 24f), color = Orbit.Text)
             Spacer(Modifier.height(u * 10f))
-            ProgressBar(prog.progress(vm.now), Modifier.width(u * 500f), height = u * 6f)
+            LiveProgress({ prog.progress(vm.tick) }, Modifier.width(u * 500f), height = u * 6f)
             Spacer(Modifier.height(u * 26f))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OrbitHeroButton(u, R.drawable.orbit_ic_play, "Kijken", primary = true,
@@ -199,7 +199,7 @@ fun OrbitNowCard(vm: AppViewModel, ch: Channel, prog: Programme, u: Dp, onClick:
                 Label("${shortName(ch.name)} · ${Format.time(prog.start)} – ${Format.time(prog.stop)}", Modifier.padding(top = u * 2f),
                     size = px(u, 20f), color = Orbit.Secondary)
                 Spacer(Modifier.height(u * 8f))
-                ProgressBar(prog.progress(vm.now), Modifier.fillMaxWidth(), height = u * 5f)
+                LiveProgress({ prog.progress(vm.tick) }, Modifier.fillMaxWidth(), height = u * 5f)
             }
         }
     }

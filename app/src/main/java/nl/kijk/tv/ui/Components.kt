@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -160,13 +161,12 @@ fun ChannelLogo(url: String?, name: String, modifier: Modifier = Modifier.size(w
         val model = when (step) { 0 -> nice; 1 -> url; else -> null }
         if (model != null) {
             val ctx = androidx.compose.ui.platform.LocalContext.current
-            androidx.compose.runtime.LaunchedEffect(Unit) { nl.kijk.tv.data.LogoTone.init(ctx) }
+            androidx.compose.runtime.LaunchedEffect(model) { nl.kijk.tv.data.LogoTone.init(ctx); nl.kijk.tv.data.LogoTone.ensure(ctx, model) }
             val tone = nl.kijk.tv.data.LogoTone.tone(model)
             val req = androidx.compose.runtime.remember(ctx, model) {
-                // Decodeer logo's maximaal op de kleine TV-weergavegrootte, zonder grote bronbitmaps.
-                // Software-bitmap blijft nodig voor de eenmalige tintanalyse.
-                coil.request.ImageRequest.Builder(ctx).data(model).size(256, 160)
-                    .allowHardware(nl.kijk.tv.data.LogoTone.known(model)).crossfade(false).build()   // na de meting: via de grafische chip
+                // Decodeer logo's op de kleine TV-weergavegrootte, altijd via de grafische chip;
+                // de licht/donker-meting gebeurt apart op een piepklein plaatje (LogoTone.ensure).
+                coil.request.ImageRequest.Builder(ctx).data(model).size(256, 160).crossfade(false).build()
             }
             Box(
                 Modifier.fillMaxSize().padding(horizontal = 3.dp, vertical = 2.dp)
@@ -179,13 +179,6 @@ fun ChannelLogo(url: String?, name: String, modifier: Modifier = Modifier.size(w
                     contentScale = ContentScale.Fit,
                     colorFilter = if (tone == 1) androidx.compose.ui.graphics.ColorFilter.tint(Color.White) else null,
                     onError = { step++ },
-                    onSuccess = { st ->
-                        if (!nl.kijk.tv.data.LogoTone.known(model)) {
-                            val bmp = (st.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
-                            if (bmp != null && bmp.config != android.graphics.Bitmap.Config.HARDWARE)
-                                nl.kijk.tv.data.LogoTone.measureLater(model, bmp)
-                        }
-                    },
                     modifier = Modifier.fillMaxSize().padding(horizontal = if (tone == 2) 5.dp else 2.dp, vertical = if (tone == 2) 3.dp else 2.dp),
                 )
             }
@@ -205,4 +198,25 @@ fun LiveBadge(modifier: Modifier = Modifier) {
     ) {
         Label("NU", size = Kijk.Caption, weight = Kijk.Bold, color = Color.White)
     }
+}
+
+/** Klokje (HH:mm) dat zelf bijwerkt; alleen dit stukje tekent opnieuw. */
+@Composable
+fun ClockText(vm: nl.kijk.tv.AppViewModel, size: TextUnit, weight: FontWeight? = null, color: Color = Orbit.Text) {
+    Label(nl.kijk.tv.Format.time(vm.tick), size = size, weight = weight, color = color)
+}
+
+/** Tekst die met de snelle klok meeloopt (bv. "nog 12 min"); alleen dit stukje wordt opnieuw opgebouwd. */
+@Composable
+fun TickLabel(vm: nl.kijk.tv.AppViewModel, text: (Long) -> String, modifier: Modifier = Modifier, size: TextUnit = Kijk.Body, color: Color = Kijk.Secondary) {
+    Label(text(vm.tick), modifier, size = size, color = color)
+}
+
+/** Voortgangsbalk die de tijd pas bij het tekenen leest: schuift mee zonder dat het scherm opnieuw wordt opgebouwd. */
+@Composable
+fun LiveProgress(fraction: () -> Float, modifier: Modifier = Modifier, height: Dp = 3.dp) {
+    Box(modifier.height(height).clip(RoundedCornerShape(50)).background(Orbit.Border).drawBehind {
+        val f = fraction().let { if (it.isFinite()) it.coerceIn(0f, 1f) else 0f }
+        if (f > 0f) drawRect(Orbit.Blue, size = androidx.compose.ui.geometry.Size(size.width * f, size.height))
+    })
 }

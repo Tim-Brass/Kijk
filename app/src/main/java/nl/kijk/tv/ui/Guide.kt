@@ -2,6 +2,7 @@
 
 package nl.kijk.tv.ui
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -143,17 +144,16 @@ fun GuideGrid(
                     if (p != null && p.isLive(vm.now)) { LiveBadge(); Spacer(Modifier.width(8.dp)) }
                     Label(p?.title ?: shortName(s.first.name), size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
                 }
-                val info = if (p == null) "${vm.shownNumber(s.first)} · ${s.first.name}" else listOfNotNull(
+                TickLabel(vm, { t -> if (p == null) "${vm.shownNumber(s.first)} · ${s.first.name}" else listOfNotNull(
                     "${Format.dayLabel(p.start, vm.now)} ${Format.range(p.start, p.stop)}", shortName(s.first.name),
                     when {
-                        p.isLive(vm.now) -> Format.minutesLeft(p.stop, vm.now)
+                        p.isLive(t) -> Format.minutesLeft(p.stop, t)
                         vm.canCatchup(s.first, p) -> "↺ OK om terug te kijken"
                         p.start > vm.now && onPlay != null -> "OK = naar deze zender · OK lang = herinnering" + if (vm.hasReminder(s.first, p)) " (staat aan 🔔)" else ""
                         p.start > vm.now -> if (vm.hasReminder(s.first, p)) "🔔 Herinnering staat aan · OK = uitzetten" else "OK = herinnering zetten"
                         else -> null
                     },
-                ).joinToString("  ·  ")
-                Label(info, size = Kijk.Caption, color = Kijk.Secondary)
+                ).joinToString("  ·  ") }, size = Kijk.Caption)
                 p?.desc?.let { Label(it, size = Kijk.Caption, color = Orbit.Secondary, maxLines = 2) }
             } else Label("Kies een programma met de pijltjestoetsen", Modifier.align(Alignment.CenterStart), color = Kijk.Secondary)
         }
@@ -316,7 +316,7 @@ private fun GuideRow(
                     current = live, shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1f,
                 ) { f ->
                     // lopend programma: lichter vlak (selected) met onderin een rood lijntje voor het al uitgezonden deel
-                    if (live) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p.progress(vm.now).coerceIn(0f, 1f)).height(3.dp).background(Orbit.Blue))
+                    if (live) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).drawBehind { drawRect(Orbit.Blue, size = androidx.compose.ui.geometry.Size(size.width * p.progress(vm.tick).coerceIn(0f, 1f), size.height)) })
                     Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (catchup) Label("↺ ", size = Kijk.Caption, color = Orbit.Focus, weight = Kijk.Bold)

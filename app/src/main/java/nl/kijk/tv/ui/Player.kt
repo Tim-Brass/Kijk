@@ -481,14 +481,14 @@ private fun InfoOverlay(vm: AppViewModel, ch: Channel, browsing: Boolean, canRes
                         Label(current.title, size = Kijk.Headline, weight = Kijk.Semibold, color = Color.White)
                     }
                 }
-                Label(Format.time(vm.now), size = Kijk.Title, color = Color.White)
+                ClockText(vm, size = Kijk.Title)
             }
             if (current != null) {
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Label(Format.time(current.start), size = Kijk.Caption, color = Kijk.Secondary)
                     Spacer(Modifier.width(10.dp))
-                    ProgressBar(current.progress(vm.now), Modifier.weight(1f), height = 4.dp)
+                    LiveProgress({ current.progress(vm.tick) }, Modifier.weight(1f), height = 4.dp)
                     Spacer(Modifier.width(10.dp))
                     Label(Format.time(current.stop), size = Kijk.Caption, color = Kijk.Secondary)
                 }

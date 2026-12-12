@@ -267,7 +267,7 @@ private fun FavChannelCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit) {
             // geladen: donkere ondergrond, zodat de oude afbeelding niet door doorzichtige randen schemert
             if (logoOk) Box(Modifier.fillMaxSize().background(Color(0xFF12151C)))
             coil.compose.AsyncImage(remember(logo) { coil.request.ImageRequest.Builder(ctx).data(logo).size(16, 10)
-                    .precision(coil.size.Precision.EXACT).crossfade(300).build() }, null,
+                    .precision(coil.size.Precision.EXACT).crossfade(false).build() }, null,
                 Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop, alpha = 0.9f,
                 colorFilter = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(1.6f) }) },
                 filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
@@ -281,7 +281,7 @@ private fun FavChannelCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit) {
             delay(1200); bg = vm.programBackdrop(title) } }
         bg?.let { url ->
             val ctx = androidx.compose.ui.platform.LocalContext.current
-            coil.compose.AsyncImage(remember(url) { coil.request.ImageRequest.Builder(ctx).data(url).size(480, 172).crossfade(400).build() }, null,
+            coil.compose.AsyncImage(remember(url) { coil.request.ImageRequest.Builder(ctx).data(url).size(480, 172).crossfade(false).build() }, null,
                 Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         }
         Box(Modifier.fillMaxSize().background(Color(0x990B0B0F)))
@@ -294,7 +294,7 @@ private fun FavChannelCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit) {
                     style = TextStyle(fontSize = Kijk.Caption, fontWeight = Kijk.Semibold, color = Color.White, shadow = sh))
                 androidx.tv.material3.Text(cur?.title ?: "Geen gidsinformatie", Modifier.padding(top = 2.dp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = TextStyle(fontSize = Kijk.Caption, color = Color(0xFFE5E5EA), shadow = sh))
-                if (cur != null) ProgressBar(cur.progress(vm.now), Modifier.fillMaxWidth().padding(top = 6.dp), focused = false, height = 3.dp)
+                if (cur != null) LiveProgress({ cur.progress(vm.tick) }, Modifier.fillMaxWidth().padding(top = 6.dp), height = 3.dp)
             }
         }
     }

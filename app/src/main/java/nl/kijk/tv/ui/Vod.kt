@@ -190,7 +190,7 @@ fun VodTab(vm: AppViewModel, nav: Nav, series: Boolean, hs: HomeState? = null) {
 /** Gedimde achtergrondfoto achter Films/Series (kleine afbeelding + verloop i.p.v. zware blur). */
 @Composable
 fun VodBackdrop(url: String?) {
-    androidx.compose.animation.Crossfade(url, animationSpec = androidx.compose.animation.core.tween(400), label = "backdrop") { u ->
+    androidx.compose.animation.Crossfade(url, animationSpec = androidx.compose.animation.core.snap(), label = "backdrop") { u ->
         if (u == null) Box(Modifier.fillMaxSize()) {
             // geen fanart: rustige ORBIT-catalogusachtergrond
             androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_catalog), null, Modifier.fillMaxSize().alpha(0.55f), contentScale = ContentScale.Crop)
