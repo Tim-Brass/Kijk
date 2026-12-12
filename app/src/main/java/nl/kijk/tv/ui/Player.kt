@@ -406,9 +406,12 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
                 GuideGrid(vm, nav, ghs, focusChannel = channel, onPlay = switchFromOverlay, onBeforeCatchup = { player.stop() })
             }
         }
-        if (showMenu) {
-            // Terug: het hoofdmenu halfdoorzichtig over de zender, selectie op de tabbalk
-            HomeScreen(vm, nav, HomeOverlay(channel, onPlay = switchFromOverlay, onClose = { showMenu = false }, onBeforeCatchup = { player.stop() }))
+        // Terug: het hoofdmenu halfdoorzichtig over de zender, selectie op de tabbalk.
+        // Na de eerste keer blijft het opgebouwd (onzichtbaar), zodat het daarna meteen verschijnt.
+        var menuBuilt by remember { mutableStateOf(false) }
+        if (showMenu) menuBuilt = true
+        if (menuBuilt) Box(Modifier.fillMaxSize().keptHidden(!showMenu)) {
+            HomeScreen(vm, nav, HomeOverlay(channel, onPlay = switchFromOverlay, onClose = { showMenu = false }, onBeforeCatchup = { player.stop() }), visible = showMenu)
         }
         AnimatedVisibility(showOptions, enter = slideInHorizontally { it } + fadeIn(), exit = slideOutHorizontally { it } + fadeOut(), modifier = Modifier.align(Alignment.CenterEnd)) {
             val subs = trackOptions(tracks, C.TRACK_TYPE_TEXT)

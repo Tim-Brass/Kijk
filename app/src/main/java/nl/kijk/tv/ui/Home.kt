@@ -73,6 +73,7 @@ const val TAB_FILMS = 3
 const val TAB_SERIES = 4
 const val TAB_SEARCH = 5
 const val TAB_SETTINGS = 6
+private val KEEP_TABS = setOf(0, 1, 2)   // Thuis, Live, Gids
 
 /** Gedeelde keuze van de zendergroep (Live en Gids gebruiken dezelfde). */
 class HomeState(tab: Int) {
@@ -92,7 +93,7 @@ fun groupLabel(g: String) = when (g) {
 class HomeOverlay(val channel: Channel, val onPlay: (List<Channel>, Int) -> Unit, val onClose: () -> Unit, val onBeforeCatchup: (() -> Unit)? = null)
 
 @Composable
-fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
+fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible: Boolean = true) {
     // Kijk opent altijd op Thuis; het menu over een zender opent op het laatst gekozen tabblad (Thuis → Live)
     // onthouden (ook na een film of detailpagina): bij Terug kom je op hetzelfde tabblad en dezelfde groep terug
     val hs = androidx.compose.runtime.saveable.rememberSaveable(saver = androidx.compose.runtime.saveable.Saver<HomeState, List<Any>>(
@@ -103,7 +104,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
     val tabStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var digits by remember { mutableStateOf("") }
     // over een zender: de gids pakt zelf de selectie (op de huidige zender)
-    LaunchedEffect(Unit) { runCatching { tabFocus[hs.tab].requestFocus() } }
+    LaunchedEffect(visible) { if (visible) runCatching { tabFocus[hs.tab].requestFocus() } }
     // menu over een zender: alleen bij het openen pakt de gids de selectie; daarna blijft die op de tabbalk
     var guideGrabsFocus by remember { mutableStateOf(false) }
     fun pick(i: Int) { hs.tab = i; guideGrabsFocus = false; vm.store.lastTab = i }
@@ -126,9 +127,9 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
     var hadReminder by remember { mutableStateOf(false) }
     LaunchedEffect(vm.dueReminder) {
         if (vm.dueReminder != null) hadReminder = true
-        else if (hadReminder) { hadReminder = false; delay(100); runCatching { tabFocus[hs.tab].requestFocus() } }
+        else if (hadReminder) { hadReminder = false; if (visible) { delay(100); runCatching { tabFocus[hs.tab].requestFocus() } } }
     }
-    BackHandler {
+    BackHandler(enabled = visible) {
         when {
             // eerst altijd terug naar de menubalk, ook als het menu over een zender ligt
             !tabsFocused -> { if (hs.tab == TAB_GUIDE && overlay == null) hs.guideTop++; runCatching { tabFocus[hs.tab].requestFocus() } }
@@ -191,9 +192,14 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             Column(Modifier.weight(1f).padding(start = side, end = side, bottom = if (hs.tab == TAB_HOME) 6.dp else Kijk.SafeV)) {
             Spacer(Modifier.height(6.dp))
             Box(Modifier.weight(1f)) {
-                tabStateHolder.SaveableStateProvider(hs.tab) {
-                    FadeIn(hs.tab) {
-                    when (hs.tab) {
+                // Thuis, Live en Gids blijven na het eerste bezoek opgebouwd (onzichtbaar); terugwisselen is dan direct
+                val kept = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
+                if (hs.tab in KEEP_TABS && hs.tab !in kept) kept.add(hs.tab)
+                (kept + hs.tab).distinct().forEach { t -> androidx.compose.runtime.key(t) {
+                Box(Modifier.fillMaxSize().keptHidden(t != hs.tab)) {
+                tabStateHolder.SaveableStateProvider(t) {
+                    FadeIn(t) {
+                    when (t) {
                         TAB_HOME -> HomeTab(vm, nav, hs, overlay?.onPlay)
                         TAB_LIVE -> androidx.compose.runtime.CompositionLocalProvider(LocalDarkFocus provides true) { LiveTab(vm, nav, hs, overlay?.onPlay) }
                         TAB_GUIDE -> androidx.compose.runtime.CompositionLocalProvider(LocalDarkFocus provides true) { GuideGrid(vm, nav, hs, focusChannel = overlay?.channel, autoFocus = guideGrabsFocus, onPlay = overlay?.onPlay, onBeforeCatchup = overlay?.onBeforeCatchup) }
@@ -204,6 +210,8 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
                     }
                     }
                 }
+                }
+                } }
             }
             }
             // Thuis: lichtkrant over de volle breedte, altijd in beeld

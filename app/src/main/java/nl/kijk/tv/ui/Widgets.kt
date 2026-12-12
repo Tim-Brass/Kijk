@@ -2,6 +2,8 @@
 
 package nl.kijk.tv.ui
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -84,11 +86,19 @@ fun SmallPill(text: String, modifier: Modifier = Modifier, selected: Boolean = f
 /** Zachte fade-in (0,15 s) bij een nieuw scherm of tab; goedkoop via graphicsLayer. */
 @Composable
 fun FadeIn(key: Any?, enabled: Boolean = true, content: @Composable () -> Unit) {
-    // Kortere fade: nieuwe tab is direct zichtbaar en voelt minder vertraagd aan.
-    val a = androidx.compose.runtime.remember(key) { androidx.compose.animation.core.Animatable(if (enabled) 0.65f else 1f) }
-    androidx.compose.runtime.LaunchedEffect(key) { if (enabled) a.animateTo(1f, androidx.compose.animation.core.tween(85)) }
-    androidx.compose.foundation.layout.Box(Modifier.graphicsLayer { alpha = a.value }) { content() }
+    // ORBIT: geen schermovergang (scheelt een extra tekenlaag op het drukste moment); nieuw scherm staat er meteen
+    content()
 }
+
+/**
+ * Laat inhoud opgebouwd staan maar onzichtbaar en onbereikbaar: niets getekend (alpha 0) en de D-pad kan er niet in.
+ * Zo is terugkeren naar een tabblad of het menu direct, zonder alles opnieuw op te bouwen.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+fun Modifier.keptHidden(hidden: Boolean): Modifier = if (!hidden) this else this
+    .graphicsLayer { alpha = 0f }
+    .focusProperties { enter = { androidx.compose.ui.focus.FocusRequester.Cancel }; canFocus = false }
+    .focusGroup()
 
 @Composable
 fun Section(title: String) {

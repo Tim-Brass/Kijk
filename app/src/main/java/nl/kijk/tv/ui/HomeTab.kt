@@ -90,8 +90,6 @@ private val NL = Locale("nl", "NL")
 fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, Int) -> Unit)? = null) {
     LaunchedEffect(Unit) { while (true) { vm.refreshHome(); delay(5 * 60_000L) } }
     // één frameklok voor alles wat beweegt (alleen gelezen tijdens het tekenen)
-    val frame = remember { mutableLongStateOf(0L) }
-    LaunchedEffect(vm.heavyBusy) { if (!vm.heavyBusy) while (true) withFrameNanos { frame.longValue = it } }   // animaties stil tijdens laden
 
     val favs = remember(vm.channels, vm.favorites) { vm.channels.filter { it.key in vm.favorites && !vm.isAdult(it.group) && !vm.isAdult(it.name) } }   // nooit volwassen zenders op Thuis
     val newest = vm.newest   // één keer berekend en bewaard in het ViewModel
@@ -147,16 +145,7 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
         Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides keepClear, LocalRowSpec provides rowSpec) {
         LazyColumn(
-            Modifier.fillMaxSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    val fade = 22.dp.toPx()
-                    if (listState.canScrollBackward) drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = fade),
-                        size = Size(size.width, fade), blendMode = BlendMode.DstIn)
-                    if (listState.canScrollForward) drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - fade, endY = size.height),
-                        topLeft = Offset(0f, size.height - fade), size = Size(size.width, fade), blendMode = BlendMode.DstIn)
-                },
+            Modifier.fillMaxSize(),
             state = listState, contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             item(key = "hero") {
@@ -251,15 +240,8 @@ private fun HomeRow(title: String, center: Boolean = false, content: androidx.co
         val side = LocalRowSpec.current ?: androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides side) {
         LazyRow(
-            Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-                drawContent()
-                val fade = 28.dp.toPx()
-                if (st.canScrollBackward) drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = fade),
-                    size = Size(fade, size.height), blendMode = BlendMode.DstIn)
-                if (st.canScrollForward) drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - fade, endX = size.width),
-                    topLeft = Offset(size.width - fade, 0f), size = Size(fade, size.height), blendMode = BlendMode.DstIn)
-            },
-            state = st, horizontalArrangement = if (center) Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp), content = content,
+            Modifier,
+state = st, horizontalArrangement = if (center) Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp), content = content,
         )
         }
     }
@@ -652,7 +634,7 @@ fun NewsTicker(vm: AppViewModel) {
         Spacer(Modifier.width(12.dp))
         // scheidingsteken: een blauwe pipe in HIRU-blauw
         val pipe = remember { tm.measure("|", TextStyle(color = Orbit.Blue, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) }
-        Canvas(Modifier.weight(1f).fillMaxHeight().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+        Canvas(Modifier.weight(1f).fillMaxHeight()) {
             val gap = 18.dp.toPx(); val eyeW = pipe.size.width.toFloat()
             val item = layouts.map { it.size.width + gap * 2 + eyeW }
             val total = item.sum()
@@ -672,8 +654,9 @@ fun NewsTicker(vm: AppViewModel) {
             }
             // zachte randen
             val fade = 28.dp.toPx()
-            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = fade), size = Size(fade, size.height), blendMode = BlendMode.DstIn)
-            drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - fade, endX = size.width), topLeft = Offset(size.width - fade, 0f), size = Size(fade, size.height), blendMode = BlendMode.DstIn)
+            val bg = Color(0xFF0A121B)
+            drawRect(Brush.horizontalGradient(listOf(bg, Color.Transparent), startX = 0f, endX = fade), size = Size(fade, size.height))
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, bg), startX = size.width - fade, endX = size.width), topLeft = Offset(size.width - fade, 0f), size = Size(fade, size.height))
         }
     }
 }
