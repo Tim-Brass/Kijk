@@ -72,6 +72,7 @@ class IntroState {
  * naadloos over in de laadlus (1,8 s, herhaalt). Eerste beeld staat als plaatje klaar (geen zwart vóór de film);
  * het eindbeeld blijft als plaatje staan voor de overgang naar Thuis, zodra de speler vrij is gegeven.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     val ctx = LocalContext.current
@@ -82,6 +83,7 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     }
     var firstFrame by remember { mutableStateOf(false) }
     var introDone by remember { mutableStateOf(reduce) }     // intro uitgespeeld (lus loopt of overgeslagen)
+    var failedVideo by remember { mutableStateOf(false) }   // film speelt niet: eindbeeld rustig invloeien
     LaunchedEffect(Unit) {
         runCatching { focus.requestFocus() }
         delay(20_000)
@@ -93,7 +95,7 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
     }
     val player = remember {
         if (reduce) null else runCatching {
-            fun raw(id: Int) = androidx.media3.common.MediaItem.fromUri(android.net.Uri.parse("android.resource://${ctx.packageName}/$id"))
+            fun raw(id: Int) = androidx.media3.common.MediaItem.fromUri(androidx.media3.datasource.RawResourceDataSource.buildRawResourceUri(id))
             androidx.media3.exoplayer.ExoPlayer.Builder(ctx).build().apply {
                 volume = 0f
                 setMediaItems(listOf(raw(R.raw.hiru_intro), raw(R.raw.hiru_loading_loop)))
@@ -107,14 +109,21 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
                         }
                     }
                     override fun onPlaybackStateChanged(state: Int) { if (state == androidx.media3.common.Player.STATE_ENDED) introDone = true }
-                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) { introDone = true }
+                    override fun onPlayerError(error: androidx.media3.common.PlaybackException) { failedVideo = true; introDone = true }
                 })
                 playWhenReady = true
                 prepare()
             }
         }.getOrNull()
     }
-    LaunchedEffect(player) { if (player == null) introDone = true }
+    LaunchedEffect(player) {
+        if (player == null) { introDone = true; return@LaunchedEffect }
+        // vangnet: na 3 s nog geen filmbeeld, dan het eindbeeld laten invloeien in plaats van te blijven wachten
+        delay(3_000)
+        if (!firstFrame) { failedVideo = true; introDone = true }
+    }
+    var endIn by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(failedVideo) { if (failedVideo) animate(0f, 1f, animationSpec = tween(500, easing = LinearEasing)) { v, _ -> endIn = v } }
     androidx.compose.runtime.DisposableEffect(player) {
         onDispose { runCatching { player?.clearVideoSurface(); player?.release() } }
     }
@@ -143,6 +152,7 @@ fun SplashScreen(vm: AppViewModel, intro: IntroState) {
         // tot het eerste filmbeeld er is: hetzelfde beeld als plaatje (geen zwart scherm); zonder film het eindbeeld
         if (player == null) Image(backdropBitmap(R.drawable.hiru_intro_end), "HIRU", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else if (!firstFrame) Image(backdropBitmap(R.drawable.hiru_intro_first), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        if (player != null && failedVideo) Image(backdropBitmap(R.drawable.hiru_intro_end), "HIRU", Modifier.fillMaxSize().graphicsLayer { alpha = endIn }, contentScale = ContentScale.Crop)
         // rustige statusregel onderin (echte laadstap, foutmeldingen)
         val steps = vm.steps
         val failed = steps.firstOrNull { it.state == 4 }
