@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -85,8 +86,9 @@ fun OrbitNavPill(
             pressedContainerColor = Orbit.Background, pressedContentColor = Orbit.Text,
         ),
     ) {
+        // breedte volgt de inhoud (fillMaxSize zou de pil de hele balk laten vullen)
         Row(
-            Modifier.fillMaxSize().padding(horizontal = if (label == null) 0.dp else u * 22f),
+            (if (label == null) Modifier.fillMaxSize() else Modifier.fillMaxHeight()).padding(horizontal = if (label == null) 0.dp else u * 22f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (label == null) Arrangement.Center else Arrangement.Start,
         ) {

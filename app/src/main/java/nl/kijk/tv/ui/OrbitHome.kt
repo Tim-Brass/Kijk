@@ -92,7 +92,7 @@ fun OrbitHeroButton(
             pressedContainerColor = if (primary) Color(0xFFD7E0EA) else Orbit.Background, pressedContentColor = fg,
         ),
     ) {
-        Row(Modifier.fillMaxSize().padding(horizontal = if (label == null) 0.dp else u * 30f),
+        Row((if (label == null) Modifier.fillMaxSize() else Modifier.fillMaxHeight()).padding(horizontal = if (label == null) 0.dp else u * 30f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = if (label == null) Arrangement.Center else Arrangement.Start) {
             Image(painterResource(icon), contentDescription, Modifier.size(u * 30f), colorFilter = ColorFilter.tint(fg))
