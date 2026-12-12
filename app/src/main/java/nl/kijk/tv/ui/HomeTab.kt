@@ -649,8 +649,10 @@ fun NewsTicker(vm: AppViewModel) {
             // zachte randen
             val fade = 28.dp.toPx()
             val bg = Color(0xFF0A121B)
-            drawRect(Brush.horizontalGradient(listOf(bg, Color.Transparent), startX = 0f, endX = fade), size = Size(fade, size.height))
-            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, bg), startX = size.width - fade, endX = size.width), topLeft = Offset(size.width - fade, 0f), size = Size(fade, size.height))
+            // naar dezelfde kleur met alpha 0 (Color.Transparent is zwart en gaf een zwart verloopje)
+            val clear = bg.copy(alpha = 0f)
+            drawRect(Brush.horizontalGradient(listOf(bg, clear), startX = 0f, endX = fade), size = Size(fade, size.height))
+            drawRect(Brush.horizontalGradient(listOf(clear, bg), startX = size.width - fade, endX = size.width), topLeft = Offset(size.width - fade, 0f), size = Size(fade, size.height))
         }
     }
 }
