@@ -59,7 +59,7 @@ fun EmptyState(title: String, subtitle: String = "") {
 
 @Composable
 fun PillButton(text: String, modifier: Modifier = Modifier, selected: Boolean = false, onClick: () -> Unit) {
-    FocusCard(onClick = onClick, modifier = modifier, selected = selected, shape = RoundedCornerShape(12.dp), focusedScale = 1.06f) {
+    FocusCard(onClick = onClick, modifier = modifier, selected = selected, shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.06f) {
         Label(text, Modifier.padding(horizontal = 22.dp, vertical = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = if (selected) Kijk.Accent else Color.Unspecified)
     }
 }

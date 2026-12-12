@@ -112,9 +112,20 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
     }
     fun openShow(s: Show) { vm.addRecentShow(s); nav.push(Screen.ShowDetail(s)) }
 
+    val u = orbitU()
+    // hero: laatst bekeken favoriet die nu iets uitzendt, anders de eerste favoriet met een lopend programma
+    val heroPick = remember(favs, vm.recentChannels, vm.now / 60_000L, vm.epgMatch) {
+        val order = vm.recentChannels.mapNotNull { k -> favs.firstOrNull { it.key == k } } + favs
+        order.asSequence().mapNotNull { ch -> vm.nowNext(ch).firstOrNull()?.takeIf { it.isLive(vm.now) }?.let { ch to it } }.firstOrNull()
+    }
+    val nowOnTv = remember(favs, vm.now / 60_000L, vm.epgMatch) {
+        favs.mapNotNull { ch -> vm.nowNext(ch).firstOrNull()?.takeIf { it.isLive(vm.now) }?.let { ch to it } }
+    }
+    fun playChannel(ch: Channel) {
+        val idx = vm.channels.indexOf(ch).coerceAtLeast(0)
+        if (onPlay != null) onPlay(vm.channels, idx) else nav.push(Screen.Live(vm.channels, idx))
+    }
     Column(Modifier.fillMaxSize()) {
-        // ---- groet + tijd links, weer rechts
-        GreetingBar(vm, frame, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp))
         // ---- rijen
         // zacht verloop aan boven- en onderrand zodra er iets onder het welkomstblok of de lichtkrant verdwijnt
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -126,6 +137,13 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
         val tallPx = with(dens) { 160.dp.toPx() }; val liftPx = with(dens) { 24.dp.toPx() }; val headPx = with(dens) { 30.dp.toPx() }
         val keepClear = remember(edgePx) { PivotBottomSpec(edgePx, tallPx, liftPx, headPx) }
         val rowSpec = androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current   // standaard tv-gedrag voor opzij
+        // aarde-hero (in de shell) vervaagt zodra de hero uit beeld schuift; alleen in de tekenfase gelezen
+        val heroPx = with(dens) { (u * 400f).toPx() }
+        LaunchedEffect(listState) {
+            androidx.compose.runtime.snapshotFlow { if (listState.firstVisibleItemIndex > 0) 0f else (1f - listState.firstVisibleItemScrollOffset / heroPx).coerceIn(0f, 1f) }
+                .collect { hs.heroAlpha = it }
+        }
+        androidx.compose.runtime.DisposableEffect(Unit) { onDispose { hs.heroAlpha = 1f } }
         Box(Modifier.weight(1f)) { androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides keepClear, LocalRowSpec provides rowSpec) {
         LazyColumn(
@@ -141,14 +159,28 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
                 },
             state = listState, contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            item(key = "hero") {
+                val p = heroPick
+                OrbitHero(vm, p?.first, p?.second, u,
+                    onWatch = { p?.first?.let { playChannel(it) } },
+                    onInfo = { p?.first?.let { hs.jump = it; hs.tab = TAB_GUIDE } },
+                    onFav = { p?.first?.let { vm.toggleFavorite(it) } },
+                    onLive = { hs.tab = TAB_LIVE })
+            }
             if (favs.isNotEmpty()) item(key = "favorites") {
-                HomeRow("Nu op je favorieten") {
-                    items(favs, key = { it.key }) { ch ->
-                        FavChannelCard(vm, ch) {
-                            val idx = vm.channels.indexOf(ch).coerceAtLeast(0)
-                            if (onPlay != null) onPlay(vm.channels, idx) else nav.push(Screen.Live(vm.channels, idx))
-                        }
-                    }
+                HomeRow("Favorieten") {
+                    items(favs, key = { it.key }) { ch -> OrbitFavoriteCard(ch, u, onClick = { playChannel(ch) }) }
+                }
+            }
+            if (nowOnTv.isNotEmpty()) item(key = "nowtv") {
+                HomeRow("Nu op TV") {
+                    items(nowOnTv, key = { "now:" + it.first.key }) { (ch, prog) -> OrbitNowCard(vm, ch, prog, u) { playChannel(ch) } }
+                }
+            }
+            item(key = "welcome") {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    Label("Welkom thuis", Modifier.padding(bottom = 10.dp), size = px(u, 32f), weight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Orbit.Text)
+                    OrbitWelcomeCard(vm, u)
                 }
             }
             val f1 = vm.f1; val psv = vm.psvMatch; val table = vm.eredivisie
@@ -189,7 +221,7 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
                     }
                 }
             }
-            if (favs.isEmpty() && newest.isEmpty()) item(key = "empty") {
+            if (false) item(key = "empty") {
                 Label(if (vm.progress != null) "Even geduld, de lijsten worden geladen…" else "Kies Live, Gids, Films of Series in het menu.",
                     Modifier.padding(12.dp), color = Kijk.Secondary)
             }
@@ -202,7 +234,7 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
 @Composable
 private fun SportRow(content: @Composable androidx.compose.foundation.layout.RowScope.(Modifier) -> Unit) {
     Column {
-        Label("Sport", Modifier.padding(start = 12.dp, bottom = 0.dp), size = Kijk.Body, weight = Kijk.Semibold, color = Color(0xFFD1D1D6))
+        OrbitSection("Sport", orbitU())
         // vaste kaartbreedte (3 in beeld, zoals altijd); meer kaarten → de rij schuift, met hetzelfde gedrag als de andere rijen
         val side = LocalRowSpec.current ?: androidx.compose.foundation.gestures.LocalBringIntoViewSpec.current
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides side) {
@@ -218,7 +250,7 @@ private fun SportRow(content: @Composable androidx.compose.foundation.layout.Row
 @Composable
 private fun HomeRow(title: String, center: Boolean = false, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) {
     Column {
-        Label(title, Modifier.padding(start = 12.dp, bottom = 0.dp), size = Kijk.Body, weight = Kijk.Semibold, color = Color(0xFFD1D1D6))
+        OrbitSection(title, orbitU())
         // zacht verloop links/rechts zodra er kaarten buiten beeld schuiven (net als boven/onder)
         val st = androidx.compose.foundation.lazy.rememberLazyListState()
         // opzij: het oorspronkelijke tv-gedrag (geselecteerde kaart schuift naar dezelfde plek in de rij)
@@ -608,13 +640,13 @@ fun NewsTicker(vm: AppViewModel) {
     val frame = remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) { while (true) withFrameNanos { frame.longValue = it } }   // lichtkrant blijft lopen
     val tm = rememberTextMeasurer()
-    val style = TextStyle(color = Color(0xFFE5E5EA), fontSize = 14.sp)
+    val style = TextStyle(color = Orbit.Text, fontSize = 14.sp)
     val layouts = remember(news) { news.headlines.map { tm.measure(it, style) } }
     // zonder lezen-registratie: anders bouwt de lichtkrant zich elk frame opnieuw op
     val start = remember(news) { androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { frame.longValue } }
     Row(
         // strook loopt door tot de onderrand, maar de tekst staat iets hoger: valt ook op tv's met overscan (Xiaomi) niet weg
-        Modifier.fillMaxWidth().background(Color(0xFF141419)).drawTopLine().padding(bottom = 14.dp).height(34.dp),
+        Modifier.fillMaxWidth().background(Color(0xFF0A121B)).drawTopLine().padding(bottom = 14.dp).height(34.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // logo van de NOS uit de nieuwsfeed zelf; lukt dat niet, dan de tekst
@@ -625,7 +657,7 @@ fun NewsTicker(vm: AppViewModel) {
         }
         Spacer(Modifier.width(12.dp))
         // scheidingsteken: een blauwe pipe in HIRU-blauw
-        val pipe = remember { tm.measure("|", TextStyle(color = Color(0xFF40A0FF), fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) }
+        val pipe = remember { tm.measure("|", TextStyle(color = Orbit.Blue, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) }
         Canvas(Modifier.weight(1f).fillMaxHeight().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
             val gap = 18.dp.toPx(); val eyeW = pipe.size.width.toFloat()
             val item = layouts.map { it.size.width + gap * 2 + eyeW }
@@ -653,7 +685,7 @@ fun NewsTicker(vm: AppViewModel) {
 }
 
 private fun Modifier.drawTopLine(): Modifier = this.drawBehind {
-    drawRect(Color(0xFF2A2A31), size = Size(size.width, 1.dp.toPx()))
+    drawRect(Orbit.Border, size = Size(size.width, 1.dp.toPx()))
 }
 
 
@@ -754,8 +786,8 @@ internal fun CardBackdrop(res: Int, bias: Float = 1f, light: Boolean = false, zo
     androidx.compose.foundation.Image(backdropBitmap(res), null, Modifier.fillMaxSize(),
         contentScale = scale, alignment = androidx.compose.ui.BiasAlignment(bias, vBias))
     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(
-        if (light) listOf(Color(0xA60B0B0F), Color(0x400B0B0F), Color(0x0D0B0B0F))
-        else listOf(Color(0xD90B0B0F), Color(0x800B0B0F), Color(0x1A0B0B0F)))))
+        if (light) listOf(Color(0xA6050A10), Color(0x40050A10), Color(0x0D050A10))
+        else listOf(Color(0xD9050A10), Color(0x80050A10), Color(0x1A050A10)))))
 }
 private val F1Red = Color(0xFFE10600)
 private val PsvRed = Color(0xFFED1C24)
@@ -765,8 +797,8 @@ private val KnvbOrange = Color(0xFFFF7A00)
 private fun F1Card(vm: AppViewModel, w: nl.kijk.tv.data.F1Weekend, tv: nl.kijk.tv.SportTv?, modifier: Modifier, onClick: () -> Unit) {
     val now = vm.now
     val next = w.sessions.firstOrNull { it.start + 2 * 3600_000L > now }
-    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = F1Red) { _ ->
-        CardBackdrop(nl.kijk.tv.R.drawable.sport_f1)
+    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.04f, darkFocus = true, outline = F1Red) { _ ->
+        CardBackdrop(nl.kijk.tv.R.drawable.orbit_sport_formula1)
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoOr(nl.kijk.tv.data.Sports.F1_LOGO, Modifier.height(26.dp).width(52.dp)) {
@@ -818,8 +850,8 @@ private fun TableCard(t: nl.kijk.tv.data.Table, modifier: Modifier) {
     val psv = t.rows.firstOrNull { it.isPsv }
     val shown = if (psv == null || psv.rank <= 5) t.rows.take(5) else t.rows.take(4) + psv
     val round = t.rows.maxOfOrNull { it.played } ?: 0
-    FocusCard(onClick = {}, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = Color(0xFF5AB4E6)) { _ ->
-        CardBackdrop(nl.kijk.tv.R.drawable.sport_eredivisie)
+    FocusCard(onClick = {}, modifier = modifier.height(CardH), shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.04f, darkFocus = true, outline = Color(0xFF5AB4E6)) { _ ->
+        CardBackdrop(nl.kijk.tv.R.drawable.orbit_sport_eredivisie)
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoOr(t.logo, Modifier.size(26.dp)) { }
@@ -871,8 +903,8 @@ private fun TableCard(t: nl.kijk.tv.data.Table, modifier: Modifier) {
 private fun MatchCard(vm: AppViewModel, m: nl.kijk.tv.data.Match, tv: nl.kijk.tv.SportTv?, modifier: Modifier, onClick: () -> Unit) {
     val now = vm.now
     val accent = if (m.team == "PSV") PsvRed else KnvbOrange
-    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = if (m.team == "Oranje") KnvbOrange else PsvRed) { _ ->
-        CardBackdrop(if (m.team == "Oranje") nl.kijk.tv.R.drawable.sport_oranje else nl.kijk.tv.R.drawable.sport_psv)
+    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.04f, darkFocus = true, outline = if (m.team == "Oranje") KnvbOrange else PsvRed) { _ ->
+        CardBackdrop(when { m.team == "Oranje" -> nl.kijk.tv.R.drawable.orbit_sport_netherlands; m.competition.contains("Champions", true) -> nl.kijk.tv.R.drawable.orbit_sport_champions_league; else -> nl.kijk.tv.R.drawable.orbit_sport_psv })
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoOr(m.competitionLogo, Modifier.size(26.dp)) { }

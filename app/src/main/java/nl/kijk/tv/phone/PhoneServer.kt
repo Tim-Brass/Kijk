@@ -129,14 +129,14 @@ object PhoneServer {
             method == "GET" && path == "/log" -> send("200 OK", "text/plain; charset=utf-8", nl.kijk.tv.data.ImageLog.text().toByteArray())
             (method == "GET" || method == "POST") && path == "/homey/deurbel" -> {
                 val h = doorbellHandler
-                if (h == null) json("503 Service Unavailable", JSONObject().put("error", "HIRU staat niet open"))
+                if (h == null) json("503 Service Unavailable", JSONObject().put("error", "De app staat niet open"))
                 else { h(); json("200 OK", JSONObject().put("ok", true)) }
             }
-            method == "GET" && path == "/homey" -> send("200 OK", "text/plain; charset=utf-8", (homeyDump?.invoke() ?: "HIRU staat niet open").toByteArray())
+            method == "GET" && path == "/homey" -> send("200 OK", "text/plain; charset=utf-8", (homeyDump?.invoke() ?: "De app staat niet open").toByteArray())
             method == "GET" && path == "/status" -> json("200 OK", JSONObject().put("app", "Kijk").put("ok", true).put("open", listener != null))
             method == "POST" && path.startsWith("/sync/") -> {
                 val o = try { JSONObject(String(body, Charsets.UTF_8).ifBlank { "{}" }) } catch (_: Exception) { JSONObject() }
-                val h = syncHandler ?: return json("503 Service Unavailable", JSONObject().put("error", "HIRU staat niet open"))
+                val h = syncHandler ?: return json("503 Service Unavailable", JSONObject().put("error", "De app staat niet open"))
                 val r = try { h(path, o, c.inetAddress.hostAddress ?: "") } catch (e: Exception) { JSONObject().put("_status", 500).put("error", e.message ?: "fout") }
                 when (r.optInt("_status", 200)) {
                     200 -> json("200 OK", r)
@@ -155,7 +155,7 @@ object PhoneServer {
                 }
                 badCodes = 0
                 o.remove("code")
-                val l = listener ?: return json("503 Service Unavailable", JSONObject().put("error", "HIRU staat niet open op de tv. Open de app en probeer het opnieuw."))
+                val l = listener ?: return json("503 Service Unavailable", JSONObject().put("error", "De app staat niet open op de tv. Open de app en probeer het opnieuw."))
                 main.post { try { l(o) } catch (e: Exception) { nl.kijk.tv.data.ImageLog.add("PhoneServer.kt:149: ${e.message ?: e.javaClass.simpleName}") } }
                 json("200 OK", JSONObject().put("ok", true))
             }
@@ -197,7 +197,7 @@ try{const r=await fetch('/import?t='+Date.now(),{method:'POST',headers:{'Content
 msg.textContent=j.ok?'✓ Verstuurd. Bovenin de tv verschijnt een bevestiging.':'✕ '+(j.error||'Mislukt')}
 catch(e){msg.textContent='✕ Geen antwoord van de tv. Staat HIRU open op de tv en zit je telefoon op hetzelfde wifi-netwerk (niet op 4G/5G of een gastnetwerk)?'}finally{clearTimeout(t)}}
 async function check(){try{const ac=new AbortController();setTimeout(()=>ac.abort(),4000);const j=await (await fetch('/status?t='+Date.now(),{signal:ac.signal,cache:'no-store'})).json();
-st.textContent=j.open?'● Verbonden met de tv':'● De tv is bereikbaar, maar HIRU staat niet open';st.style.color=j.open?'#30d158':'#ff9f0a'}catch(e){st.textContent='● Geen verbinding met de tv';st.style.color='#ff453a'}}
+st.textContent=j.open?'● Verbonden met de tv':'● De tv is bereikbaar, maar De app staat niet open';st.style.color=j.open?'#30d158':'#ff9f0a'}catch(e){st.textContent='● Geen verbinding met de tv';st.style.color='#ff453a'}}
 check();setInterval(check,5000);
 </script></body></html>"""
 }

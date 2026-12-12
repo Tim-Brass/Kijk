@@ -68,7 +68,7 @@ private val BellC = Color(0xFF64D2FF)
 private val CupraC = Color(0xFFC8865A)
 private val GreyH = Color(0xFF8E8E93)
 private val LineH = Color(0xFF2A2A31)
-private val PanelBg = Color(0xFF16161C)
+private val PanelBg = Orbit.Surface
 
 private fun deg(v: Double?) = v?.let { String.format(Locale("nl"), "%.1f°", it) } ?: "–"
 private fun degShort(v: Double?) = v?.let { if (it % 1.0 == 0.0) "${it.toInt()}°" else String.format(Locale("nl"), "%.1f°", it) } ?: "–"
@@ -113,7 +113,7 @@ fun HuisRow(vm: AppViewModel, nav: Nav) {
 
 @Composable
 private fun HuisCard(modifier: Modifier, onClick: () -> Unit, backdrop: Int? = null, bias: Float = 1f, light: Boolean = false, zoom: Float = 1f, vBias: Float = 0f, edge: Color = Outline.Steel, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = edge) { _ ->
+    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.04f, darkFocus = true, outline = edge) { _ ->
         if (backdrop != null) CardBackdrop(backdrop, bias, light, zoom, vBias)
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 9.dp)) { content() }
     }
@@ -139,7 +139,7 @@ private fun CardFoot(text: String, color: Color = GreyH) {
 @Composable
 private fun TempCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val t = vm.hyThermostat
-    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.huis_temp, edge = TempC) {
+    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_util_climate, edge = TempC) {
         CardHead("Temperatuur", TempC)
         Row(verticalAlignment = Alignment.Bottom) {
             Label(deg(vm.hyShown(t, "measure_temperature")), size = 30.sp, weight = Kijk.Bold, color = Color.White)
@@ -161,7 +161,7 @@ private fun TempCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) 
 private fun LightCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val rooms = vm.hyRooms
     val on = rooms.filter { it.on > 0 }
-    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.huis_licht, edge = LightC) {
+    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_util_lighting, edge = LightC) {
         CardHead("Verlichting", LightC)
         Row(verticalAlignment = Alignment.Bottom) {
             Label("${on.size}", size = 30.sp, weight = Kijk.Bold, color = Color.White)
@@ -387,7 +387,7 @@ private fun AfvalCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit)
     val next = items.firstOrNull { it.date != null } ?: items.firstOrNull()
     val same = items.filter { next != null && it.date == next.date }.distinctBy { wasteName(it.type) }.take(3)
     val days = next?.date?.let { ((it - today) / 86_400_000L).toInt() }
-    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.huis_afval, edge = AfvalC) {
+    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_util_waste, edge = AfvalC) {
         CardHead("Afval", AfvalC)
         if (next == null) {
             Label(if (vm.hyAfval == null && vm.hyAfvalSettings == null) "Geen afval-app gevonden" else "Geen ophaaldagen", Modifier.padding(top = 8.dp), size = 13.sp, color = GreyH, maxLines = 2)
@@ -538,7 +538,7 @@ fun HomeyImage(vm: AppViewModel, d: HDevice?, modifier: Modifier) {
 @Composable
 private fun BellCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val b = vm.hyBell
-    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.huis_bel, edge = BellC) {
+    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_util_security, edge = BellC) {
         CardHead("Deurbel", BellC)
         HomeyImage(vm, b, Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp, bottom = 5.dp))
         val ring = vm.hyRings.firstOrNull()
@@ -631,13 +631,13 @@ private fun HuisPanel(vm: AppViewModel, kind: String, onClose: () -> Unit) {
             val first = remember { FocusRequester() }
             LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
             // achtergrond van het venster: hetzelfde beeld als de kaart, gedimd zodat de regels leesbaar blijven
-            val (bg, bias) = when (kind) { "temp" -> nl.kijk.tv.R.drawable.huis_temp to 1f; "light" -> nl.kijk.tv.R.drawable.huis_licht to 1f
-                "auto" -> nl.kijk.tv.R.drawable.huis_cupra to 0.88f; "rituals" -> nl.kijk.tv.R.drawable.huis_rituals to 0f; "energie" -> nl.kijk.tv.R.drawable.huis_energie to 0f; else -> nl.kijk.tv.R.drawable.huis_afval to 0.95f }
+            val (bg, bias) = when (kind) { "temp" -> nl.kijk.tv.R.drawable.orbit_util_climate to 1f; "light" -> nl.kijk.tv.R.drawable.orbit_util_lighting to 1f
+                "auto" -> nl.kijk.tv.R.drawable.orbit_util_cupra to 1f; "rituals" -> nl.kijk.tv.R.drawable.huis_rituals to 0f; "energie" -> nl.kijk.tv.R.drawable.orbit_util_energy to 1f; else -> nl.kijk.tv.R.drawable.orbit_util_waste to 1f }
             Box(Modifier.align(Alignment.CenterEnd).width(480.dp).fillMaxHeight().background(PanelBg)) {
                 androidx.compose.foundation.Image(backdropBitmap(bg), null, Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(bias, 0f))
                 Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xE60B0B0F), Color(0xB30B0B0F), Color(0xD90B0B0F)))))
+                    listOf(Color(0xE6050A10), Color(0xB3050A10), Color(0xD9050A10)))))
             }
             Column(Modifier.align(Alignment.CenterEnd).width(480.dp).fillMaxHeight()
                 .padding(start = 26.dp, end = Kijk.SafeH, top = Kijk.SafeV + 6.dp, bottom = Kijk.SafeV)) {
@@ -934,7 +934,7 @@ fun CupraBattery(percent: Int, charging: Boolean, modifier: Modifier = Modifier)
 private fun CarCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val car = vm.hyCar ?: return
     val bat = car.battery ?: 0
-    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.huis_cupra, bias = 0.8f, light = true, zoom = 1.2f, vBias = 1f, edge = CupraC) {
+    HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_util_cupra, edge = CupraC) {
         // koperen Cupra-logo met woordmerk (aangeleverd), in plaats van tekst + los logo
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.cupra_woordmerk, alpha = true), "Cupra",
             Modifier.height(28.dp).offset(x = (-4).dp), contentScale = ContentScale.FillHeight, alignment = Alignment.CenterStart)   // incl. ingebakken slagschaduw
@@ -993,7 +993,7 @@ private val RitualsC = Color(0xFFD9B45A)
 private fun RitualsCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val r = vm.hyRituals ?: return
     val sh = androidx.compose.ui.graphics.Shadow(Color(0xE6000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)
-    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = RitualsC) { _ ->
+    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.04f, darkFocus = true, outline = RitualsC) { _ ->
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.huis_rituals_tegel), null, Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop, alignment = Alignment.Center)
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.72f to Color.Transparent, 1f to Color(0xCC000000))))
@@ -1053,8 +1053,8 @@ private fun EnergyCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit
     val sh = androidx.compose.ui.graphics.Shadow(Color(0xE6000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)
     fun st(size: androidx.compose.ui.unit.TextUnit, c: Color, w: androidx.compose.ui.text.font.FontWeight? = null) =
         androidx.compose.ui.text.TextStyle(fontSize = size, color = c, fontWeight = w, shadow = sh)
-    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = EnergyC) { _ ->
-        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.huis_energie_tegel), null, Modifier.fillMaxSize(),
+    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.04f, darkFocus = true, outline = EnergyC) { _ ->
+        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_util_energy), null, Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop, alignment = Alignment.Center)
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) {
             Spacer(Modifier.weight(1f))

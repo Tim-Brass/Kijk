@@ -80,6 +80,7 @@ class HomeState(tab: Int) {
     var jump by mutableStateOf<Channel?>(null)   // zendernummer ingetypt: gids springt hierheen
     var guideTop by mutableStateOf(0)            // terug naar het menu: gids naar boven
     var backdrop by mutableStateOf<String?>(null) // achtergrondfoto bij Films/Series
+    var heroAlpha by androidx.compose.runtime.mutableFloatStateOf(1f)   // Thuis: aarde-hero zichtbaar (vervaagt bij scrollen)
 }
 
 fun groupLabel(g: String) = when (g) {
@@ -132,66 +133,62 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             !tabsFocused -> { if (hs.tab == TAB_GUIDE && overlay == null) hs.guideTop++; runCatching { tabFocus[hs.tab].requestFocus() } }
             overlay != null -> overlay.onClose()
             hs.tab != TAB_HOME -> { hs.tab = TAB_HOME; runCatching { tabFocus[TAB_HOME].requestFocus() } }
-            else -> nav.confirm("HIRU afsluiten?", "HIRU wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
+            else -> nav.confirm("Afsluiten?", "De app wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
                 quitApp(activity, vm)
             }
         }
     }
 
     Box(
-        Modifier.fillMaxSize().background(if (overlay != null) Color(0xD90B0B0F) else Kijk.Background)
+        Modifier.fillMaxSize().background(if (overlay != null) Color(0xD9050A10) else Orbit.Background)
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown || hs.tab >= TAB_SEARCH) return@onPreviewKeyEvent false  // in zoeken/instellingen zijn cijfers tekst
                 val d = digitOf(e) ?: return@onPreviewKeyEvent false
                 digits = (digits + d).take(5); true
             },
     ) {
-        // Hamon-huisstijl: alle maten in pixels van het 1920×1080-ontwerp, omgerekend naar de echte schermbreedte
+        // ORBIT: alle maten in pixels van het 1920×1080-ontwerp, omgerekend naar de echte schermbreedte
         val u = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp / 1920f
-        // Thuis zonder lopende zender: vaste achtergrond (32 bits, anders streperig verloop)
-        if (overlay == null && hs.tab == TAB_HOME) androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hiru_thuis_achtergrond, alpha = true), null,
-            Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        // Films/Series: grote achtergrondfoto van het gekozen item; Thuis houdt altijd zijn eigen achtergrond
+        // Thuis: één statische aarde-hero bovenin (ook achter de menubalk); vervaagt zodra je naar beneden scrolt
+        if (overlay == null && hs.tab == TAB_HOME) Box(Modifier.fillMaxWidth().height(u * 720f).graphicsLayer { alpha = hs.heroAlpha }) {
+            androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_hero), null, Modifier.fillMaxSize(),
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.TopEnd)
+        }
+        // Films/Series: grote achtergrondfoto van het gekozen item
         if (overlay == null && (hs.tab == TAB_FILMS || hs.tab == TAB_SERIES)) VodBackdrop(hs.backdrop)
-        // menubalk: Silver Wing-vleugel over de volle breedte; het verloop naar de rest van het scherm zit in het plaatje.
-        // Na het opstarten opent de balk één keer met de zwaluw-animatie (storyboard).
-        val wingIntro = rememberWingIntro(start = vm.startupDone)
-        LaunchedEffect(wingIntro.done) { vm.introBusy = !wingIntro.done }   // achtergrondwerk wacht ook even
-        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hiru_wing_bar, alpha = true), null,
-            Modifier.fillMaxWidth().height(u * Wing.BAR_H).wingReveal { wingIntro.reveal }, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+        fun askQuit() = nav.confirm("Afsluiten?", "De app wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") { quitApp(activity, vm) }
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxWidth().height(u * Wing.CONTENT_TOP).graphicsLayer { alpha = wingIntro.appear }) {
-                androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.hiru_logo_menu, alpha = true), "HIRU",
-                    Modifier.offset(u * Wing.LOGO_X, u * Wing.LOGO_Y).size(u * Wing.LOGO_W, u * Wing.LOGO_H),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Fit, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
-                // acht knoppen; wisselen pas bij OK, niet bij alleen erlangs bewegen
-                Box(Modifier.fillMaxSize().onFocusChanged { tabsFocused = it.hasFocus }) {
-                    WING_MENU.forEachIndexed { i, item ->
-                        val isTab = i < TABS.size
-                        WingButton(item, active = isTab && hs.tab == i, u = u,
-                            modifier = Modifier.offset(u * wingItemX(i), u * Wing.PILL_Y).then(if (isTab) Modifier.focusRequester(tabFocus[i]) else Modifier)) {
-                            if (isTab) pick(i)
-                            else nav.confirm("HIRU afsluiten?", "HIRU wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") {
-                                quitApp(activity, vm)
-                            }
-                        }
-                    }
+            // menubalk: logo links, tabbladen, rechts zoeken/instellingen/afsluiten en de klok. Wisselen pas bij OK.
+            Row(Modifier.fillMaxWidth().height(u * OrbitNav.BAR_H).padding(start = u * OrbitNav.LOGO_X, end = u * 72f)
+                .onFocusChanged { tabsFocused = it.hasFocus }, verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.orbit_play_mark), null,
+                    Modifier.size(u * OrbitNav.LOGO))
+                Spacer(Modifier.width(u * 92f))
+                ORBIT_TABS.forEachIndexed { i, t ->
+                    OrbitNavPill(t.label, t.icon, active = hs.tab == i, u = u, modifier = Modifier.focusRequester(tabFocus[i])) { pick(i) }
+                    Spacer(Modifier.width(u * OrbitNav.GAP))
                 }
-                // rechts, links van de icoonknoppen: melding nieuwe versie, anders de klok (niet op Thuis: daar staat de tijd al groot)
-                Box(Modifier.fillMaxWidth().padding(end = u * (1920f - Wing.CLOCK_END)).offset(y = u * Wing.PILL_Y).height(u * Wing.PILL_H),
-                    contentAlignment = Alignment.CenterEnd) {
-                    val up = vm.update
-                    if (up != null) SmallPill("⬆  Update ${nl.kijk.tv.Versions.name(up.build)}", selected = true) { vm.installUpdate(ctx) }
-                    else if (hs.tab != TAB_HOME) Label(Format.time(vm.now), size = Kijk.Headline, color = Wing.Text)
-                }
+                Spacer(Modifier.weight(1f))
+                val up = vm.update
+                if (up != null) { SmallPill("Update ${nl.kijk.tv.Versions.name(up.build)}", selected = true) { vm.installUpdate(ctx) }; Spacer(Modifier.width(u * 18f)) }
+                OrbitNavDivider(u)
+                OrbitNavPill(null, nl.kijk.tv.R.drawable.orbit_ic_search, active = hs.tab == TAB_SEARCH, u = u, contentDescription = "Zoeken",
+                    modifier = Modifier.focusRequester(tabFocus[TAB_SEARCH])) { pick(TAB_SEARCH) }
+                Spacer(Modifier.width(u * 14f))
+                OrbitNavPill(null, nl.kijk.tv.R.drawable.orbit_ic_settings, active = hs.tab == TAB_SETTINGS, u = u, contentDescription = "Instellingen",
+                    modifier = Modifier.focusRequester(tabFocus[TAB_SETTINGS])) { pick(TAB_SETTINGS) }
+                Spacer(Modifier.width(u * 14f))
+                OrbitNavPill(null, nl.kijk.tv.R.drawable.orbit_ic_exit, active = false, u = u, contentDescription = "Afsluiten") { askQuit() }
+                OrbitNavDivider(u)
+                val fs = with(androidx.compose.ui.platform.LocalDensity.current) { (u * 34f).toSp() }
+                Label(Format.time(vm.now), size = fs, weight = Kijk.Semibold, color = Orbit.Text)
             }
             // Thuis: iets smallere zijmarges, zodat er meer op past
             val side = 28.dp   // op alle tabbladen dezelfde, iets smallere zijmarges als op Thuis
             Column(Modifier.weight(1f).padding(start = side, end = side, bottom = if (hs.tab == TAB_HOME) 6.dp else Kijk.SafeV)) {
             Spacer(Modifier.height(6.dp))
             Box(Modifier.weight(1f)) {
-                // eerst de menubalk-animatie, dan pas de inhoud opbouwen (scheelt veel op trage tv's)
-                if (wingIntro.done) tabStateHolder.SaveableStateProvider(hs.tab) {
+                tabStateHolder.SaveableStateProvider(hs.tab) {
                     FadeIn(hs.tab) {
                     when (hs.tab) {
                         TAB_HOME -> HomeTab(vm, nav, hs, overlay?.onPlay)
@@ -209,12 +206,11 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
             // Thuis: lichtkrant over de volle breedte, altijd in beeld
             if (hs.tab == TAB_HOME) NewsTicker(vm)
         }
-        WingSwallow(u, wingIntro.fly)
         NumberOverlay(digits, vm, Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = Kijk.SafeH))
         // voortgang en meldingen: klein zwevend labeltje linksboven, over alles heen (neemt geen ruimte in)
         MenuStatus(vm.progress, vm.error ?: vm.status, vm.error != null,
             Modifier.align(Alignment.TopStart).padding(top = 6.dp, start = 12.dp)
-                .background(Color(0xE6202026), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 5.dp))
+                .background(Orbit.Scrim, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 5.dp))
     }
 }
 
@@ -322,12 +318,12 @@ fun quitApp(activity: android.app.Activity?, vm: nl.kijk.tv.AppViewModel) {
 /** Afscheid bij het afsluiten. */
 @Composable
 fun GoodbyeScreen() {
-    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Orbit.Background), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.hiru_logo), "HIRU",
-                Modifier.width(405.dp).height(138.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.orbit_play_mark), null,
+                Modifier.size(120.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
             Spacer(Modifier.height(18.dp))
-            Label("Tot ziens", size = Kijk.LargeTitle, color = Color.White)
+            Label("Tot ziens", size = Kijk.LargeTitle, color = Orbit.Text)
         }
     }
 }

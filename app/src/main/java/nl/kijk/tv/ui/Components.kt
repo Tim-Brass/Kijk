@@ -45,10 +45,15 @@ val LocalDarkFocus = androidx.compose.runtime.staticCompositionLocalOf { true } 
 
 /** Kleuren voor het rustrandje van kaarten. */
 object Outline {
-    val Steel = Color(0xFF9FB8DA)   // koel staal/blauw: standaard
-    val Gold = Color(0xFFD9B26A)    // goud: uitgelichte kaart (volgende wedstrijd)
+    val Steel = Orbit.Border
+    val Gold = Color(0xFFD9B26A)    // uitgelichte kaart (volgende wedstrijd)
 }
 
+/**
+ * ORBIT-kaart: één focusdoel, geen schaal, geen gloed. Rust = donker vlak met subtiele rand;
+ * actief (selected) = blauwe tint + dunne blauwe rand; focus = cyaan rand; indrukken = donkerder vlak.
+ * Actief en focus zijn onafhankelijk: actief blijft zichtbaar als de focus ergens anders staat.
+ */
 @Composable
 fun FocusCard(
     onClick: () -> Unit,
@@ -56,26 +61,27 @@ fun FocusCard(
     onLongClick: (() -> Unit)? = null,
     onFocus: (() -> Unit)? = null,
     selected: Boolean = false,
-    shape: Shape = RoundedCornerShape(Kijk.Corner),
-    focusedScale: Float = 1.03f,
-    focusRing: Boolean = false,   // dun blauw randje om het geselecteerde item (posters)
-    darkFocus: Boolean = false,   // tegel blijft donker bij focus, met een wit randje (sporttegels)
-    outline: Color? = null,       // dun glazen randje in rust (licht aan de bovenkant), bv. Outline.Steel of Outline.Gold
+    shape: Shape = RoundedCornerShape(Orbit.Radius),
+    focusedScale: Float = 1f,     // (oud) ORBIT schaalt niet
+    focusRing: Boolean = false,   // (oud)
+    darkFocus: Boolean = false,   // (oud)
+    outline: Color? = null,       // alleen Outline.Gold blijft als uitgelichte rand
+    enabled: Boolean = true,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val darkFocus = darkFocus || LocalDarkFocus.current
+    val rest = if (outline == Outline.Gold) outline else if (selected) Orbit.Blue else Orbit.Border.copy(alpha = 0.7f)
+    fun b(w: Dp, c: Color) = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(w, c), inset = 0.dp, shape = shape)
     Surface(
-        // sporttegels en posters: hetzelfde dunne blauwe randje met een beetje ruimte eromheen
-        border = if (focusRing || darkFocus) ClickableSurfaceDefaults.border(
-            // rust: dun lichtrandje, bovenaan het helderst (als glas dat licht vangt)
-            border = outline?.let { o -> androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(1.dp,
-                androidx.compose.ui.graphics.Brush.verticalGradient(listOf(o.copy(alpha = 0.75f), o.copy(alpha = 0.22f), o.copy(alpha = 0.40f)))), inset = 0.dp, shape = shape) }
-                ?: androidx.tv.material3.Border.None,
-            focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Kijk.Accent), inset = 3.dp, shape = shape),
-        ) else ClickableSurfaceDefaults.border(),
+        border = ClickableSurfaceDefaults.border(
+            border = b(1.dp, rest),
+            focusedBorder = b(Orbit.FocusWidth, Orbit.Focus),
+            pressedBorder = b(Orbit.FocusWidth, Orbit.Focus),
+            disabledBorder = b(1.dp, Orbit.Border.copy(alpha = 0.4f)),
+        ),
         onClick = onClick,
         onLongClick = onLongClick,
+        enabled = enabled,
         modifier = modifier.onFocusChanged {
             if (it.isFocused != focused) {
                 focused = it.isFocused
@@ -83,19 +89,17 @@ fun FocusCard(
             }
         },
         shape = ClickableSurfaceDefaults.shape(shape = shape),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = focusedScale),
+        scale = ClickableSurfaceDefaults.scale(scale = 1f, focusedScale = 1f, pressedScale = 1f),
+        glow = ClickableSurfaceDefaults.glow(),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (darkFocus) (if (selected) Color(0xFF2A2A33) else Color(0xFF16161C)) else if (selected) Kijk.FillSelected else Kijk.Fill,
-            contentColor = Color.White,
-            focusedContainerColor = if (darkFocus) (if (selected) Color(0xFF2E2E38) else Color(0xFF1B1B23)) else Kijk.Focused,
-            focusedContentColor = if (darkFocus) Color.White else Color.Black,
-            // indrukken: heel even een fractie lichter, nooit wit (zoals bij de posters)
-            pressedContainerColor = if (darkFocus) Color(0xFF2C2C36) else Color(0xFFD1D1D6),
-            pressedContentColor = if (darkFocus) Color.White else Color.Black,
+            containerColor = if (selected) Orbit.FocusFill else Orbit.Surface, contentColor = Orbit.Text,
+            focusedContainerColor = if (selected) Orbit.FocusFill else Orbit.Surface, focusedContentColor = Orbit.Text,
+            pressedContainerColor = Orbit.Background, pressedContentColor = Orbit.Text,
+            disabledContainerColor = Orbit.Surface, disabledContentColor = Orbit.Disabled,
         ),
     ) {
-        // donkere stijl: de inhoud blijft er bij focus hetzelfde uitzien (wit op donker), alleen het randje verandert
-        content(focused && !darkFocus)
+        // inhoud blijft licht op donker; alleen de rand verandert
+        content(false)
     }
 }
 
@@ -130,7 +134,7 @@ fun ProgressBar(fraction: Float, modifier: Modifier = Modifier, focused: Boolean
         modifier
             .height(height)
             .clip(RoundedCornerShape(50))
-            .background(if (focused) Color(0x26000000) else Color(0x33FFFFFF)),
+            .background(Orbit.Border),
     ) {
         Box(
             Modifier
