@@ -142,7 +142,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible
     }
 
     Box(
-        Modifier.fillMaxSize().background(if (overlay != null) Color(0xD9050A10) else Orbit.Background)
+        Modifier.fillMaxSize().background(if (overlay != null && hs.tab != TAB_HOME) Color(0xD9050A10) else Orbit.Background)   // Thuis altijd dicht (eigen achtergrond), ook over een zender
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown || hs.tab >= TAB_SEARCH) return@onPreviewKeyEvent false  // in zoeken/instellingen zijn cijfers tekst
                 val d = digitOf(e) ?: return@onPreviewKeyEvent false
@@ -152,7 +152,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible
         // ORBIT: alle maten in pixels van het 1920×1080-ontwerp, omgerekend naar de echte schermbreedte
         val u = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp / 1920f
         // Thuis: één statische aarde-hero bovenin (ook achter de menubalk); vervaagt zodra je naar beneden scrolt
-        if (overlay == null && hs.tab == TAB_HOME) Box(Modifier.fillMaxWidth().height(u * 720f).graphicsLayer { alpha = hs.heroAlpha }) {
+        if (hs.tab == TAB_HOME) Box(Modifier.fillMaxWidth().height(u * 720f).graphicsLayer { alpha = hs.heroAlpha }) {
             androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_hero), null, Modifier.fillMaxSize(),
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.TopEnd)
         }
