@@ -203,12 +203,10 @@ fun rememberWingIntro(start: Boolean): WingIntro {
         if (!start || WingIntro.played) return@LaunchedEffect
         WingIntro.played = true
         if (intro.appear >= 1f) { intro.done = true; return@LaunchedEffect }
-        kotlinx.coroutines.coroutineScope {
-            launch { androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(1500, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> intro.fly = v } }
-            kotlinx.coroutines.delay(250)
-            androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(1150, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> intro.reveal = v }
-            androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> intro.appear = v }
-        }
+        // na de Silver Flight-intro: geen tweede zwaluw; de vleugel komt op, daarna logo en knoppen
+        intro.fly = 1f
+        androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(900, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> intro.reveal = v }
+        androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(400, easing = androidx.compose.animation.core.FastOutSlowInEasing)) { v, _ -> intro.appear = v }
         intro.done = true
     }
     return intro

@@ -1,0 +1,88 @@
+{
+  "name": "HIRU Silver Flight",
+  "version": "1.0",
+  "intro_seconds": 3.2,
+  "loading_loop_seconds": 1.8,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "fps": 30,
+  "audio": false,
+  "files": [
+    {
+      "path": "OPDRACHT_VOOR_CLAUDE.md",
+      "bytes": 591
+    },
+    {
+      "path": "README_CLAUDE.md",
+      "bytes": 3824
+    },
+    {
+      "path": "hiru_background.png",
+      "bytes": 720098,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "hiru_intro_1080p.mp4",
+      "bytes": 704734
+    },
+    {
+      "path": "hiru_intro_preview.gif",
+      "bytes": 1437067
+    },
+    {
+      "path": "hiru_loading_loop_1080p.mp4",
+      "bytes": 262984
+    },
+    {
+      "path": "hiru_loading_still.png",
+      "bytes": 845847,
+      "size": [
+        1920,
+        1080
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "hiru_logo.png",
+      "bytes": 181293,
+      "size": [
+        986,
+        365
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "hiru_swallow_layer.png",
+      "bytes": 97597,
+      "size": [
+        489,
+        338
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "hiru_tagline_layer.png",
+      "bytes": 11651,
+      "size": [
+        986,
+        27
+      ],
+      "mode": "RGBA"
+    },
+    {
+      "path": "hiru_wordmark_layer.png",
+      "bytes": 68618,
+      "size": [
+        497,
+        338
+      ],
+      "mode": "RGBA"
+    }
+  ]
+}
