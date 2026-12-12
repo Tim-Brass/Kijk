@@ -624,9 +624,9 @@ fun NewsTicker(vm: AppViewModel) {
                 Modifier.height(18.dp), contentScale = androidx.compose.ui.layout.ContentScale.FillHeight)
         }
         Spacer(Modifier.width(12.dp))
-        val swallow = backdropBitmap(nl.kijk.tv.R.drawable.hiru_zwaluw_klein, alpha = true)
+        val swallow = backdropBitmap(nl.kijk.tv.R.drawable.hiru_lichtkrant_teken, alpha = true)
         Canvas(Modifier.weight(1f).fillMaxHeight().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
-            val gap = 18.dp.toPx(); val eyeW = 24.dp.toPx()
+            val gap = 18.dp.toPx(); val eyeW = 26.dp.toPx()
             val item = layouts.map { it.size.width + gap * 2 + eyeW }
             val total = item.sum()
             if (total <= 0f) return@Canvas
@@ -651,10 +651,10 @@ fun NewsTicker(vm: AppViewModel) {
     }
 }
 
-/** HIRU-zwaluwtje tussen de koppen: zweeft heel licht op en neer, elk in een eigen ritme. */
+/** HIRU-scheidingsteken (zilveren vleugels) tussen de koppen. */
 private fun DrawScope.miniSwallow(img: androidx.compose.ui.graphics.ImageBitmap, x: Float, cy: Float, t: Float, seed: Int) {
     val h = 16.dp.toPx(); val w = h * img.width / img.height
-    val bob = sin(t * 1.6f + seed * 1.3f) * 1.5.dp.toPx()
+    val bob = 0f
     drawImage(img, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(img.width, img.height),
         dstOffset = androidx.compose.ui.unit.IntOffset(x.toInt(), (cy - h / 2 + bob).toInt()),
         dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
