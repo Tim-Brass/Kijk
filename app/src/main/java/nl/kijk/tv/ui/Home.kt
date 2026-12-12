@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
@@ -163,12 +164,14 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null) {
                 .onFocusChanged { tabsFocused = it.hasFocus }, verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(nl.kijk.tv.R.drawable.orbit_play_mark), null,
                     Modifier.size(u * OrbitNav.LOGO))
-                Spacer(Modifier.width(u * 92f))
-                ORBIT_TABS.forEachIndexed { i, t ->
-                    OrbitNavPill(t.label, t.icon, active = hs.tab == i, u = u, modifier = Modifier.focusRequester(tabFocus[i])) { pick(i) }
-                    Spacer(Modifier.width(u * OrbitNav.GAP))
+                Spacer(Modifier.width(u * 60f))
+                // tabbladen krijgen de ruimte die over is; zoeken, instellingen, afsluiten en de klok staan er altijd
+                Row(Modifier.weight(1f).clipToBounds(), verticalAlignment = Alignment.CenterVertically) {
+                    ORBIT_TABS.forEachIndexed { i, t ->
+                        OrbitNavPill(t.label, t.icon, active = hs.tab == i, u = u, modifier = Modifier.focusRequester(tabFocus[i])) { pick(i) }
+                        Spacer(Modifier.width(u * OrbitNav.GAP))
+                    }
                 }
-                Spacer(Modifier.weight(1f))
                 val up = vm.update
                 if (up != null) { SmallPill("Update ${nl.kijk.tv.Versions.name(up.build)}", selected = true) { vm.installUpdate(ctx) }; Spacer(Modifier.width(u * 18f)) }
                 OrbitNavDivider(u)
