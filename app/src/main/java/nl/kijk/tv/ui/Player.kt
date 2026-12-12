@@ -181,7 +181,7 @@ fun VideoSurface(player: ExoPlayer, style: SubStyle, aboveInfo: Boolean) {
 
 @Composable
 fun StatusBubble(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.background(Color(0xB3000000), RoundedCornerShape(Kijk.Corner)).padding(horizontal = 22.dp, vertical = 12.dp)) {
+    Box(modifier.background(Orbit.Scrim, RoundedCornerShape(Orbit.Radius)).padding(horizontal = 22.dp, vertical = 12.dp)) {
         Label(text, size = Kijk.Headline, color = Color.White, maxLines = 2)
     }
 }
@@ -192,7 +192,7 @@ fun SidePanel(refocus: Any? = null, content: LazyListScope.(first: FocusRequeste
     val first = remember { FocusRequester() }
     // ook opnieuw als de lijst verandert (bijv. sporen geladen): anders raakt de selectie kwijt en reageert niets meer
     LaunchedEffect(refocus) { delay(60); runCatching { first.requestFocus() } }
-    Box(Modifier.fillMaxHeight().width(360.dp).background(Color(0xF21C1C22))) {
+    Box(Modifier.fillMaxHeight().width(360.dp).background(Orbit.Panel)) {
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = Kijk.SafeV + 4.dp)) {
             content(first)
         }
@@ -208,7 +208,7 @@ fun PanelHeader(title: String) {
 fun OptionRow(label: String, checked: Boolean, modifier: Modifier = Modifier, sub: String? = null, onClick: () -> Unit) {
     FocusCard(onClick = onClick, modifier = modifier.fillMaxWidth(), focusedScale = 1.02f) { focused ->
         Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label(if (checked) "✓" else "", Modifier.width(22.dp), size = Kijk.Body, weight = Kijk.Bold, color = if (focused) Color.Black else Kijk.Accent)
+            Label(if (checked) "✓" else "", Modifier.width(22.dp), size = Kijk.Body, weight = Kijk.Bold, color = Orbit.Focus)
             Column {
                 Label(label, size = Kijk.Body, weight = if (checked) Kijk.Semibold else Kijk.Medium, maxLines = 2)
                 // originele naam uit de playlist, zodat je ziet welke stream het is
@@ -456,11 +456,11 @@ private fun InfoOverlay(vm: AppViewModel, ch: Channel, browsing: Boolean, canRes
     Box(
         // verloop begint hoger en is achter de tekst al half donker: leesbaar, ook op een licht beeld
         Modifier.fillMaxWidth().background(Brush.verticalGradient(
-            0f to Color.Transparent, 0.28f to Color(0x8C000000), 0.55f to Color(0xC7000000), 1f to Color(0xEB000000),
+            0f to Color.Transparent, 0.28f to Color(0x8C050A10), 0.55f to Color(0xC7050A10), 1f to Color(0xEB050A10),
         )).padding(start = Kijk.SafeH, end = Kijk.SafeH, bottom = Kijk.SafeV, top = 110.dp),
     ) {
         Column {
-            if (browsing) Label("▲▼ andere zenders · OK = overschakelen · Terug = annuleren", Modifier.padding(bottom = 6.dp), size = Kijk.Caption, color = Kijk.Accent)
+            if (browsing) Label("▲▼ andere zenders · OK = overschakelen · Terug = annuleren", Modifier.padding(bottom = 6.dp), size = Kijk.Caption, color = Orbit.Focus)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ChannelLogo(ch.logo, ch.name, Modifier.size(width = 96.dp, height = 60.dp))
                 Spacer(Modifier.width(18.dp))
@@ -470,8 +470,8 @@ private fun InfoOverlay(vm: AppViewModel, ch: Channel, browsing: Boolean, canRes
                         Spacer(Modifier.width(10.dp))
                         Label(shortName(ch.name), size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
                         vm.variantLabel(ch).takeIf { it.isNotEmpty() }?.let { Label("  · $it", size = Kijk.Headline, color = Kijk.Secondary) }
-                        if (ch.key in vm.favorites) Label("  ★", size = Kijk.Title, color = Color(0xFFFFD60A))
-                        if (ch.archiveDays > 0) Label("  ↺", size = Kijk.Title, color = Kijk.Accent)
+                        if (ch.key in vm.favorites) Label("  ★", size = Kijk.Title, color = Orbit.Blue)
+                        if (ch.archiveDays > 0) Label("  ↺", size = Kijk.Title, color = Orbit.Focus)
                     }
                     if (current != null) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         LiveBadge(); Spacer(Modifier.width(8.dp))
@@ -489,7 +489,7 @@ private fun InfoOverlay(vm: AppViewModel, ch: Channel, browsing: Boolean, canRes
                     Spacer(Modifier.width(10.dp))
                     Label(Format.time(current.stop), size = Kijk.Caption, color = Kijk.Secondary)
                 }
-                current.desc?.let { Spacer(Modifier.height(8.dp)); Label(it, size = Kijk.Body, color = Color(0xFFD1D1D6), maxLines = 2) }
+                current.desc?.let { Spacer(Modifier.height(8.dp)); Label(it, size = Kijk.Body, color = Orbit.Secondary, maxLines = 2) }
             } else Label(if (vm.hasEpg(ch)) "Nu geen programma-informatie" else "Geen gidsinformatie voor deze zender", Modifier.padding(top = 8.dp), color = Kijk.Secondary)
             Spacer(Modifier.height(10.dp))
             Row {

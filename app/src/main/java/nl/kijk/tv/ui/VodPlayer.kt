@@ -372,7 +372,7 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
 
         countdown?.let { s ->
             Box(Modifier.align(Alignment.BottomEnd).padding(end = Kijk.SafeH, bottom = Kijk.SafeV + 40.dp)
-                .background(Color(0xF21B1B23), RoundedCornerShape(Kijk.Corner)).border(2.dp, Kijk.Accent, RoundedCornerShape(Kijk.Corner)).padding(horizontal = 22.dp, vertical = 14.dp)) {
+                .background(Orbit.Panel, RoundedCornerShape(Orbit.Radius)).border(Orbit.FocusWidth, Orbit.Focus, RoundedCornerShape(Orbit.Radius)).padding(horizontal = 22.dp, vertical = 14.dp)) {
                 Column {
                     Label("Volgende aflevering over $s s", size = Kijk.Headline, weight = Kijk.Semibold, color = Color.White)
                     items.getOrNull(index + 1)?.subtitle?.let { Label(it, size = Kijk.Body, color = Kijk.Secondary) }
@@ -412,8 +412,8 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
                                 "audio" -> "🔊  Audio"
                                 else -> "⏭  Volgende"
                             }
-                            Box(Modifier.background(Color(0x66000000), RoundedCornerShape(12.dp))
-                                .border(2.dp, if (sel) Kijk.Accent else Color(0x33FFFFFF), RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 9.dp)) {
+                            Box(Modifier.background(if (sel) Orbit.FocusFill else Orbit.Scrim, RoundedCornerShape(50))
+                                .border(if (sel) Orbit.FocusWidth else 1.dp, if (sel) Orbit.Focus else Orbit.Border, RoundedCornerShape(50)).padding(horizontal = 22.dp, vertical = 9.dp)) {
                                 Label(label, size = Kijk.Body, weight = Kijk.Semibold, color = Color.White)
                             }
                         }
@@ -481,7 +481,7 @@ private fun Timeline(pos: Long, dur: Long, scrub: Long?, focused: Boolean) {
         ProgressBar(frac, Modifier.fillMaxWidth(), height = if (focused) 7.dp else 5.dp)
         if (scrub != null && dur > 0) {
             val s = (scrub.toFloat() / dur).coerceIn(0f, 1f)
-            Box(Modifier.offset(x = maxWidth * s - 8.dp).size(16.dp).background(Color.White, CircleShape).border(2.dp, Kijk.Accent, CircleShape))
+            Box(Modifier.offset(x = maxWidth * s - 8.dp).size(16.dp).background(Orbit.Text, CircleShape).border(2.dp, Orbit.Focus, CircleShape))
         }
     }
 }

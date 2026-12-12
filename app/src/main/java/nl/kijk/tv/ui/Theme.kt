@@ -27,6 +27,8 @@ object Orbit {
     val Warning = Color(0xFFFFC766)
     val Disabled = Color(0xFF647282)
     val Scrim = Color(0xE6050A10)
+    val CurrentFill = Color(0xFF13263A)   // gids: wat nu loopt
+    val Panel = Color(0xF20A121B)         // zijpanelen in de speler
     val Radius = 8.dp
     val FocusWidth = 2.dp
 }

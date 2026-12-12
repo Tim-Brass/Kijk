@@ -177,12 +177,6 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
                     items(nowOnTv, key = { "now:" + it.first.key }) { (ch, prog) -> OrbitNowCard(vm, ch, prog, u) { playChannel(ch) } }
                 }
             }
-            item(key = "welcome") {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    Label("Welkom thuis", Modifier.padding(bottom = 10.dp), size = px(u, 32f), weight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Orbit.Text)
-                    OrbitWelcomeCard(vm, u)
-                }
-            }
             val f1 = vm.f1; val psv = vm.psvMatch; val table = vm.eredivisie
             if (f1 != null || psv != null || table != null || vm.youthTeams.isNotEmpty()) item(key = "sports") {
                 SportRow { cardM ->

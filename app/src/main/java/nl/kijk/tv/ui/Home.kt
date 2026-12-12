@@ -272,12 +272,12 @@ private fun ChannelRowCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit, o
                         if (ch.archiveDays > 0) Label("  ↺", color = Kijk.Accent, weight = Kijk.Bold)
                     }
                     if (cur != null) {
-                        Label(cur.title, color = Color.White)
+                        Label(cur.title, color = Orbit.Text)
                         Spacer(Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             // voortgang van wat nu speelt: rood, zoals in de gids
-                            Box(Modifier.width(120.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x33FFFFFF))) {
-                                Box(Modifier.fillMaxHeight().fillMaxWidth(cur.progress(vm.now).coerceIn(0f, 1f)).background(Kijk.Live))
+                            Box(Modifier.width(120.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Orbit.Border)) {
+                                Box(Modifier.fillMaxHeight().fillMaxWidth(cur.progress(vm.now).coerceIn(0f, 1f)).background(Orbit.Blue))
                             }
                             Spacer(Modifier.width(8.dp))
                             Label(Format.minutesLeft(cur.stop, vm.now), size = Kijk.Caption, color = Kijk.Secondary)
@@ -293,7 +293,7 @@ private fun ChannelRowCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit, o
                 }
             }
             // favoriet: sterretje rechtsboven in de hoek
-            if (ch.key in vm.favorites) Label("★", Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 8.dp), size = 14.sp, color = Color(0xFFFFD60A))
+            if (ch.key in vm.favorites) Label("★", Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 8.dp), size = 14.sp, color = Orbit.Blue)
         }
     }
 }

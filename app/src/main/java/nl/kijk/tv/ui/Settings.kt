@@ -318,7 +318,7 @@ fun GroupsScreen(vm: AppViewModel, nav: Nav, kind: String) {
                 val on = c.id !in hidden
                 FocusCard(onClick = { set(if (on) hidden + c.id else hidden - c.id) }, modifier = Modifier.fillMaxWidth(), focusedScale = 1.01f) { f ->
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Label(if (on) "☑" else "☐", Modifier.width(32.dp), size = Kijk.Headline, color = if (on) (if (f) Color(0xFF0050A0) else Kijk.Accent) else secondary(f))
+                        Label(if (on) "☑" else "☐", Modifier.width(32.dp), size = Kijk.Headline, color = if (on) Orbit.Blue else secondary(f))
                         Label((if (vm.isLocked(c.name)) "🔒 " else "") + c.name, Modifier.weight(1f), weight = Kijk.Medium)
                         if (kind == "live") Label("${perGroup[c.id] ?: 0} zenders", size = Kijk.Caption, color = secondary(f))
                     }

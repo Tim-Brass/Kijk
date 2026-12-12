@@ -67,6 +67,7 @@ fun FocusCard(
     darkFocus: Boolean = false,   // (oud)
     outline: Color? = null,       // alleen Outline.Gold blijft als uitgelichte rand
     enabled: Boolean = true,
+    current: Boolean = false,     // gids: lopend programma = subtiele tint, geen rand
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -92,8 +93,8 @@ fun FocusCard(
         scale = ClickableSurfaceDefaults.scale(scale = 1f, focusedScale = 1f, pressedScale = 1f),
         glow = ClickableSurfaceDefaults.glow(),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) Orbit.FocusFill else Orbit.Surface, contentColor = Orbit.Text,
-            focusedContainerColor = if (selected) Orbit.FocusFill else Orbit.Surface, focusedContentColor = Orbit.Text,
+            containerColor = if (selected) Orbit.FocusFill else if (current) Orbit.CurrentFill else Orbit.Surface, contentColor = Orbit.Text,
+            focusedContainerColor = if (selected) Orbit.FocusFill else if (current) Orbit.CurrentFill else Orbit.Surface, focusedContentColor = Orbit.Text,
             pressedContainerColor = Orbit.Background, pressedContentColor = Orbit.Text,
             disabledContainerColor = Orbit.Surface, disabledContentColor = Orbit.Disabled,
         ),

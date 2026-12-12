@@ -154,7 +154,7 @@ fun GuideGrid(
                     },
                 ).joinToString("  ·  ")
                 Label(info, size = Kijk.Caption, color = Kijk.Secondary)
-                p?.desc?.let { Label(it, size = Kijk.Caption, color = Color(0xFFD1D1D6), maxLines = 2) }
+                p?.desc?.let { Label(it, size = Kijk.Caption, color = Orbit.Secondary, maxLines = 2) }
             } else Label("Kies een programma met de pijltjestoetsen", Modifier.align(Alignment.CenterStart), color = Kijk.Secondary)
         }
         // ---- werkbalk
@@ -197,7 +197,7 @@ fun GuideGrid(
                     // nu-lijn
                     val now = vm.now
                     if (now in winStart until winStart + WINDOW) {
-                        Box(Modifier.offset(x = CHAN_W + 8.dp + perMin * ((now - winStart) / MINUTE).toFloat()).width(2.dp).fillMaxHeight().background(Kijk.Live.copy(alpha = 0.8f)))
+                        Box(Modifier.offset(x = CHAN_W + 8.dp + perMin * ((now - winStart) / MINUTE).toFloat()).width(2.dp).fillMaxHeight().background(Orbit.Blue))
                     }
                 }
             }
@@ -249,12 +249,12 @@ private fun GuideRow(
                         ChannelLogo(ch.logo, ch.name, Modifier.size(width = 108.dp, height = 32.dp), plate = false)
                         Row(Modifier.padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                             Label(shortName(ch.name), Modifier.weight(1f, fill = false), size = 11.sp, weight = Kijk.Semibold, maxLines = 1)
-                            if (ch.archiveDays > 0) Label(" ↺${ch.archiveDays}d", size = 11.sp, color = Kijk.Accent)
+                            if (ch.archiveDays > 0) Label(" ↺${ch.archiveDays}d", size = 11.sp, color = Orbit.Focus)
                         }
                     }
                 }
                 // favoriet: sterretje rechtsboven in de hoek, de rest blijft staan
-                if (ch.key in vm.favorites) Label("★", Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 6.dp), size = 12.sp, color = Color(0xFFFFD60A))
+                if (ch.key in vm.favorites) Label("★", Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 6.dp), size = 12.sp, color = Orbit.Blue)
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -313,13 +313,13 @@ private fun GuideRow(
                         .onFocusChanged { hasFocus = it.hasFocus }
                         .focusRequester(reqs.getOrPut(p.start) { FocusRequester() })
                         .onPreviewKeyEvent { e -> move(p, e) },
-                    selected = live, shape = RoundedCornerShape(8.dp), focusedScale = 1f,
+                    current = live, shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1f,
                 ) { f ->
                     // lopend programma: lichter vlak (selected) met onderin een rood lijntje voor het al uitgezonden deel
-                    if (live) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p.progress(vm.now).coerceIn(0f, 1f)).height(3.dp).background(Kijk.Live))
+                    if (live) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p.progress(vm.now).coerceIn(0f, 1f)).height(3.dp).background(Orbit.Blue))
                     Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (catchup) Label("↺ ", size = Kijk.Caption, color = if (f) Color(0xFF0050A0) else Kijk.Accent, weight = Kijk.Bold)
+                            if (catchup) Label("↺ ", size = Kijk.Caption, color = Orbit.Focus, weight = Kijk.Bold)
                             if (vm.hasReminder(ch, p)) Label("🔔 ", size = Kijk.Caption)
                             Label(p.title, size = Kijk.Caption, weight = Kijk.Semibold, color = if (past && !catchup && !f) Kijk.Secondary else Color.Unspecified)
                         }

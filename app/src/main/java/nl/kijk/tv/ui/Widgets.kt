@@ -120,14 +120,14 @@ fun Field(
         BasicTextField(
             value = value, onValueChange = onChange, singleLine = true,
             textStyle = TextStyle(color = Color.White, fontSize = Kijk.Headline),
-            cursorBrush = SolidColor(Kijk.Accent),
+            cursorBrush = SolidColor(Orbit.Focus),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (last) ImeAction.Done else ImeAction.Next, autoCorrectEnabled = false),
             keyboardActions = KeyboardActions(onAny = { onDone?.invoke() ?: fm.moveFocus(FocusDirection.Down) }),
             modifier = Modifier.fillMaxWidth()
                 .onFocusChanged { focused = it.isFocused }
-                .background(if (focused) Color(0xFF1B1B23) else Kijk.Fill, RoundedCornerShape(Kijk.Corner))
-                .border(2.dp, if (focused) Kijk.Accent else Color.Transparent, RoundedCornerShape(Kijk.Corner))
+                .background(Kijk.Fill, RoundedCornerShape(Kijk.Corner))
+                .border(if (focused) Orbit.FocusWidth else 1.dp, if (focused) Orbit.Focus else Orbit.Border, RoundedCornerShape(Kijk.Corner))
                 .padding(horizontal = 16.dp, vertical = 11.dp),
             decorationBox = { inner ->
                 Box { if (value.isEmpty()) Label(placeholder, size = Kijk.Headline, color = Kijk.Secondary); inner() }
@@ -172,7 +172,7 @@ fun shortName(n: String) = nl.kijk.tv.data.ChannelNames.clean(n)
 fun NumberOverlay(digits: String, vm: AppViewModel, modifier: Modifier = Modifier) {
     if (digits.isEmpty()) return
     val ch = vm.channels.firstOrNull { it.number.toString() == digits }
-    Column(modifier.background(Color(0xCC000000), RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 10.dp), horizontalAlignment = Alignment.End) {
+    Column(modifier.background(Orbit.Scrim, RoundedCornerShape(Orbit.Radius)).padding(horizontal = 18.dp, vertical = 10.dp), horizontalAlignment = Alignment.End) {
         Label(digits, size = Kijk.LargeTitle, weight = Kijk.Bold, color = Color.White)
         Label(ch?.name?.let { shortName(it) } ?: "…", size = Kijk.Caption, color = Color(0xFFD1D1D6))
     }
@@ -191,7 +191,7 @@ fun LineItem(
     content: @Composable (color: Color) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val line = when { active -> Kijk.Accent; focused -> Color.White; else -> Color.Transparent }
+    val line = when { focused -> Orbit.Focus; active -> Orbit.Blue; else -> Color.Transparent }
     val lineH = if (active) 3.dp else 2.dp
     androidx.tv.material3.Surface(
         onClick = onClick,
@@ -227,7 +227,7 @@ fun LineToggle(text: String, checked: Boolean, modifier: Modifier = Modifier, on
             androidx.compose.foundation.Canvas(Modifier.size(15.dp)) {
                 val r = size.minDimension / 2
                 if (checked) {
-                    drawCircle(Kijk.Accent, r)
+                    drawCircle(Orbit.Blue, r)
                     val p = androidx.compose.ui.graphics.Path().apply {
                         moveTo(size.width * 0.28f, size.height * 0.52f)
                         lineTo(size.width * 0.44f, size.height * 0.68f)
@@ -296,35 +296,10 @@ fun Modifier.baseline(): Modifier = drawBehind {
  */
 @Composable
 fun SideItem(text: String, selected: Boolean, modifier: Modifier = Modifier, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val bar = when { focused -> Color.White; selected -> Kijk.Accent; else -> Color.Transparent }
-    val barW = if (focused) 2.dp else 3.dp
-    androidx.tv.material3.Surface(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().onFocusChanged {
-            if (it.isFocused != focused) { focused = it.isFocused; if (it.isFocused) onFocus?.invoke() }
-        },
-        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(0.dp)),
-        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent, contentColor = Color.White,
-            focusedContainerColor = Color.Transparent, focusedContentColor = Color.White,
-            pressedContainerColor = Color.Transparent, pressedContentColor = Color.White,
-        ),
-    ) {
-        Box(
-            Modifier.fillMaxWidth()
-                .drawBehind {
-                    if (bar != Color.Transparent) {
-                        val w = barW.toPx(); val inset = 7.dp.toPx()
-                        drawRoundRect(bar, androidx.compose.ui.geometry.Offset(0f, inset), androidx.compose.ui.geometry.Size(w, size.height - inset * 2), androidx.compose.ui.geometry.CornerRadius(w / 2))
-                    }
-                }
-                .padding(start = 16.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
-        ) {
-            Label(text, size = if (focused) Kijk.Headline else Kijk.Body, weight = if (focused || selected) Kijk.Semibold else Kijk.Medium,
-                color = if (focused || selected) Color.White else Kijk.Secondary, maxLines = 1)
-        }
+    // ORBIT: gekozen groep = blauwe tint met dunne blauwe rand; focus = cyaan rand; los van elkaar zichtbaar
+    FocusCard(onClick = onClick, onFocus = onFocus, modifier = modifier.fillMaxWidth(), selected = selected) { _ ->
+        Label(text, Modifier.padding(start = 16.dp, end = 10.dp, top = 9.dp, bottom = 9.dp), size = Kijk.Headline,
+            weight = if (selected) Kijk.Semibold else Kijk.Medium, color = if (selected) Orbit.Text else Orbit.Secondary)
     }
 }
 
