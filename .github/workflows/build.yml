@@ -38,6 +38,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}   # tag op de gebouwde commit (anders telt de datum van main en staat een testversie te laag in de lijst)
           name: Kijk ${{ env.KIJK_VERSION }}${{ github.ref_name == 'test' && ' (test)' || '' }}
           prerelease: ${{ github.ref_name == 'test' }}
           files: Kijk.apk
