@@ -614,7 +614,7 @@ fun NewsTicker(vm: AppViewModel) {
     val start = remember(news) { androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { frame.longValue } }
     Row(
         // strook loopt door tot de onderrand, maar de tekst staat iets hoger: valt ook op tv's met overscan (Xiaomi) niet weg
-        Modifier.fillMaxWidth().background(Color(0xFF141419)).drawTopLine().padding(bottom = 14.dp).height(34.dp),
+        Modifier.fillMaxWidth().background(Color(0xFF0E131A)).drawTopLine().padding(bottom = 14.dp).height(34.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // logo van de NOS uit de nieuwsfeed zelf; lukt dat niet, dan de tekst
@@ -661,7 +661,7 @@ private fun DrawScope.miniSwallow(img: androidx.compose.ui.graphics.ImageBitmap,
 }
 
 private fun Modifier.drawTopLine(): Modifier = this.drawBehind {
-    drawRect(Color(0xFF2A2A31), size = Size(size.width, 1.dp.toPx()))
+    drawRect(Hiru.Silver.copy(alpha = 0.45f), size = Size(size.width, 1.dp.toPx()))
 }
 
 
@@ -773,7 +773,7 @@ private val KnvbOrange = Color(0xFFFF7A00)
 private fun F1Card(vm: AppViewModel, w: nl.kijk.tv.data.F1Weekend, tv: nl.kijk.tv.SportTv?, modifier: Modifier, onClick: () -> Unit) {
     val now = vm.now
     val next = w.sessions.firstOrNull { it.start + 2 * 3600_000L > now }
-    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = F1Red) { _ ->
+    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(Hiru.RadiusTile), focusedScale = 1.04f, darkFocus = true, outline = F1Red) { _ ->
         CardBackdrop(nl.kijk.tv.R.drawable.sport_f1)
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -826,7 +826,7 @@ private fun TableCard(t: nl.kijk.tv.data.Table, modifier: Modifier) {
     val psv = t.rows.firstOrNull { it.isPsv }
     val shown = if (psv == null || psv.rank <= 5) t.rows.take(5) else t.rows.take(4) + psv
     val round = t.rows.maxOfOrNull { it.played } ?: 0
-    FocusCard(onClick = {}, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = Color(0xFF5AB4E6)) { _ ->
+    FocusCard(onClick = {}, modifier = modifier.height(CardH), shape = RoundedCornerShape(Hiru.RadiusTile), focusedScale = 1.04f, darkFocus = true, outline = Color(0xFF5AB4E6)) { _ ->
         CardBackdrop(nl.kijk.tv.R.drawable.sport_eredivisie)
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -879,7 +879,7 @@ private fun TableCard(t: nl.kijk.tv.data.Table, modifier: Modifier) {
 private fun MatchCard(vm: AppViewModel, m: nl.kijk.tv.data.Match, tv: nl.kijk.tv.SportTv?, modifier: Modifier, onClick: () -> Unit) {
     val now = vm.now
     val accent = if (m.team == "PSV") PsvRed else KnvbOrange
-    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = if (m.team == "Oranje") KnvbOrange else PsvRed) { _ ->
+    FocusCard(onClick = onClick, modifier = modifier.height(CardH), shape = RoundedCornerShape(Hiru.RadiusTile), focusedScale = 1.04f, darkFocus = true, outline = if (m.team == "Oranje") KnvbOrange else PsvRed) { _ ->
         CardBackdrop(if (m.team == "Oranje") nl.kijk.tv.R.drawable.sport_oranje else nl.kijk.tv.R.drawable.sport_psv)
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

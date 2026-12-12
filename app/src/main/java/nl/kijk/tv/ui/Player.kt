@@ -44,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -181,7 +183,7 @@ fun VideoSurface(player: ExoPlayer, style: SubStyle, aboveInfo: Boolean) {
 
 @Composable
 fun StatusBubble(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.background(Color(0xB3000000), RoundedCornerShape(Kijk.Corner)).padding(horizontal = 22.dp, vertical = 12.dp)) {
+    Box(modifier.background(Hiru.Glass, RoundedCornerShape(Hiru.RadiusDialog)).border(1.dp, Hiru.Border, RoundedCornerShape(Hiru.RadiusDialog)).padding(horizontal = 22.dp, vertical = 12.dp)) {
         Label(text, size = Kijk.Headline, color = Color.White, maxLines = 2)
     }
 }
@@ -192,7 +194,7 @@ fun SidePanel(refocus: Any? = null, content: LazyListScope.(first: FocusRequeste
     val first = remember { FocusRequester() }
     // ook opnieuw als de lijst verandert (bijv. sporen geladen): anders raakt de selectie kwijt en reageert niets meer
     LaunchedEffect(refocus) { delay(60); runCatching { first.requestFocus() } }
-    Box(Modifier.fillMaxHeight().width(360.dp).background(Color(0xF21C1C22))) {
+    Box(Modifier.fillMaxHeight().width(360.dp).background(Color(0xF20B1017)).drawBehind { drawLine(Hiru.Border, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, size.height), 1.dp.toPx()) }) {
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = Kijk.SafeV + 4.dp)) {
             content(first)
         }
@@ -208,11 +210,11 @@ fun PanelHeader(title: String) {
 fun OptionRow(label: String, checked: Boolean, modifier: Modifier = Modifier, sub: String? = null, onClick: () -> Unit) {
     FocusCard(onClick = onClick, modifier = modifier.fillMaxWidth(), focusedScale = 1.02f) { focused ->
         Row(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label(if (checked) "✓" else "", Modifier.width(22.dp), size = Kijk.Body, weight = Kijk.Bold, color = if (focused) Color.Black else Kijk.Accent)
+            Label(if (checked) "✓" else "", Modifier.width(22.dp), size = Kijk.Body, weight = Kijk.Bold, color = Hiru.Highlight)
             Column {
                 Label(label, size = Kijk.Body, weight = if (checked) Kijk.Semibold else Kijk.Medium, maxLines = 2)
                 // originele naam uit de playlist, zodat je ziet welke stream het is
-                if (sub != null) Label(sub, size = Kijk.Caption, color = if (focused) Color(0xFF3A3A3C) else Kijk.Secondary, maxLines = 1)
+                if (sub != null) Label(sub, size = Kijk.Caption, color = Kijk.Secondary, maxLines = 1)
             }
         }
     }
@@ -401,7 +403,7 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
         }
         if (showGuide) {
             // ▶: alleen de gids, halfdoorzichtig over de zender; het beeld loopt door
-            Box(Modifier.fillMaxSize().background(Color(0xD90B0B0F)).padding(horizontal = Kijk.SafeH, vertical = Kijk.SafeV)) {
+            Box(Modifier.fillMaxSize().background(Color(0xD9080B0F)).padding(horizontal = Kijk.SafeH, vertical = Kijk.SafeV)) {
                 val ghs = remember { HomeState(TAB_GUIDE) }
                 GuideGrid(vm, nav, ghs, focusChannel = channel, onPlay = switchFromOverlay, onBeforeCatchup = { player.stop() })
             }
@@ -456,11 +458,11 @@ private fun InfoOverlay(vm: AppViewModel, ch: Channel, browsing: Boolean, canRes
     Box(
         // verloop begint hoger en is achter de tekst al half donker: leesbaar, ook op een licht beeld
         Modifier.fillMaxWidth().background(Brush.verticalGradient(
-            0f to Color.Transparent, 0.28f to Color(0x8C000000), 0.55f to Color(0xC7000000), 1f to Color(0xEB000000),
+            0f to Color.Transparent, 0.28f to Color(0x8C05080C), 0.55f to Color(0xC705080C), 1f to Color(0xEB05080C),
         )).padding(start = Kijk.SafeH, end = Kijk.SafeH, bottom = Kijk.SafeV, top = 110.dp),
     ) {
         Column {
-            if (browsing) Label("▲▼ andere zenders · OK = overschakelen · Terug = annuleren", Modifier.padding(bottom = 6.dp), size = Kijk.Caption, color = Kijk.Accent)
+            if (browsing) Label("▲▼ andere zenders · OK = overschakelen · Terug = annuleren", Modifier.padding(bottom = 6.dp), size = Kijk.Caption, color = Hiru.Highlight)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ChannelLogo(ch.logo, ch.name, Modifier.size(width = 96.dp, height = 60.dp))
                 Spacer(Modifier.width(18.dp))
@@ -470,8 +472,8 @@ private fun InfoOverlay(vm: AppViewModel, ch: Channel, browsing: Boolean, canRes
                         Spacer(Modifier.width(10.dp))
                         Label(shortName(ch.name), size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
                         vm.variantLabel(ch).takeIf { it.isNotEmpty() }?.let { Label("  · $it", size = Kijk.Headline, color = Kijk.Secondary) }
-                        if (ch.key in vm.favorites) Label("  ★", size = Kijk.Title, color = Color(0xFFFFD60A))
-                        if (ch.archiveDays > 0) Label("  ↺", size = Kijk.Title, color = Kijk.Accent)
+                        if (ch.key in vm.favorites) Label("  ★", size = Kijk.Title, color = Hiru.Highlight)
+                        if (ch.archiveDays > 0) Label("  ↺", size = Kijk.Title, color = Hiru.Highlight)
                     }
                     if (current != null) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         LiveBadge(); Spacer(Modifier.width(8.dp))

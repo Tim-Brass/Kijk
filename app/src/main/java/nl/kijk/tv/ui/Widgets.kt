@@ -59,24 +59,24 @@ fun EmptyState(title: String, subtitle: String = "") {
 
 @Composable
 fun PillButton(text: String, modifier: Modifier = Modifier, selected: Boolean = false, onClick: () -> Unit) {
-    FocusCard(onClick = onClick, modifier = modifier, selected = selected, shape = RoundedCornerShape(12.dp), focusedScale = 1.06f) {
-        Label(text, Modifier.padding(horizontal = 22.dp, vertical = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = if (selected) Kijk.Accent else Color.Unspecified)
+    FocusCard(onClick = onClick, modifier = modifier, selected = selected, shape = RoundedCornerShape(50), focusedScale = Hiru.TILE_SCALE) {
+        Label(text, Modifier.padding(horizontal = 24.dp, vertical = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = Color.Unspecified)
     }
 }
 
 /** Ronde knop met alleen een symbool (bv. ☆/★ voor favoriet), zelfde hoogte als PillButton. */
 @Composable
 fun IconPill(symbol: String, modifier: Modifier = Modifier, selected: Boolean = false, onClick: () -> Unit) {
-    FocusCard(onClick = onClick, modifier = modifier, selected = selected, shape = androidx.compose.foundation.shape.CircleShape, focusedScale = 1.08f) {
-        Label(symbol, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = if (selected) Kijk.Accent else Color.Unspecified)
+    FocusCard(onClick = onClick, modifier = modifier, selected = selected, shape = androidx.compose.foundation.shape.CircleShape, focusedScale = Hiru.TILE_SCALE) {
+        Label(symbol, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = if (selected) Hiru.Highlight else Color.Unspecified)
     }
 }
 
 @Composable
 fun SmallPill(text: String, modifier: Modifier = Modifier, selected: Boolean = false, highlight: Color? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
-    FocusCard(onClick = onClick, onFocus = onFocus, modifier = modifier, selected = selected, shape = RoundedCornerShape(50), focusedScale = 1.06f) { f ->
+    FocusCard(onClick = onClick, onFocus = onFocus, modifier = modifier, selected = selected, shape = RoundedCornerShape(50), focusedScale = Hiru.TILE_SCALE, marker = false) { f ->
         Box(if (highlight != null && !f) Modifier.background(highlight) else Modifier) {
-            Label(text, Modifier.padding(horizontal = 14.dp, vertical = 5.dp), size = Kijk.Caption, weight = Kijk.Semibold, color = if (selected) Kijk.Accent else Color.Unspecified)
+            Label(text, Modifier.padding(horizontal = 14.dp, vertical = 5.dp), size = Kijk.Caption, weight = Kijk.Semibold, color = if (selected) Hiru.Highlight else Color.Unspecified)
         }
     }
 }
@@ -97,11 +97,16 @@ fun Section(title: String) {
 
 @Composable
 fun SettingRow(title: String, value: String, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
-    FocusCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), focusedScale = 1.02f, onLongClick = onLongClick) { focused ->
+    // aan/uit-instellingen krijgen een schakelaar (alleen weergave; de bestaande OK-actie wisselt de waarde)
+    val on = remember(value) { Regex("^(Aan|Uit)(?![a-zA-Z])").find(value)?.groupValues?.get(1)?.let { it == "Aan" } }
+    FocusCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), focusedScale = 1f, onLongClick = onLongClick, marker = false) { focused ->
         // titel boven, waarde eronder: past ook in de smallere rechterkant van Instellingen
-        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp)) {
-            Label(title, size = Kijk.Headline, weight = Kijk.Medium, maxLines = 2)
-            if (value.isNotBlank()) Label(value, Modifier.padding(top = 2.dp), size = Kijk.Body, color = secondary(focused), maxLines = 3)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Label(title, size = Kijk.Headline, weight = Kijk.Medium, maxLines = 2)
+                if (value.isNotBlank()) Label(value, Modifier.padding(top = 2.dp), size = Kijk.Body, color = secondary(focused), maxLines = 3)
+            }
+            if (on != null) { Spacer(Modifier.width(14.dp)); HiruSwitch(on) }
         }
     }
 }
@@ -120,14 +125,14 @@ fun Field(
         BasicTextField(
             value = value, onValueChange = onChange, singleLine = true,
             textStyle = TextStyle(color = Color.White, fontSize = Kijk.Headline),
-            cursorBrush = SolidColor(Kijk.Accent),
+            cursorBrush = SolidColor(Hiru.Highlight),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (last) ImeAction.Done else ImeAction.Next, autoCorrectEnabled = false),
             keyboardActions = KeyboardActions(onAny = { onDone?.invoke() ?: fm.moveFocus(FocusDirection.Down) }),
             modifier = Modifier.fillMaxWidth()
                 .onFocusChanged { focused = it.isFocused }
-                .background(if (focused) Color(0xFF1B1B23) else Kijk.Fill, RoundedCornerShape(Kijk.Corner))
-                .border(2.dp, if (focused) Kijk.Accent else Color.Transparent, RoundedCornerShape(Kijk.Corner))
+                .background(if (focused) Hiru.SurfaceFocus else Kijk.Fill, RoundedCornerShape(Kijk.Corner))
+                .border(if (focused) 2.dp else 1.dp, if (focused) Hiru.FocusEdge else Hiru.Border, RoundedCornerShape(Kijk.Corner))
                 .padding(horizontal = 16.dp, vertical = 11.dp),
             decorationBox = { inner ->
                 Box { if (value.isEmpty()) Label(placeholder, size = Kijk.Headline, color = Kijk.Secondary); inner() }
@@ -144,8 +149,8 @@ fun ProgressLine(p: LoadProgress?, message: String?, error: Boolean) {
                 Label(p.label + "…", size = Kijk.Caption, color = Kijk.Secondary)
                 Spacer(Modifier.width(12.dp))
                 val frac = if (p.total > 0) (p.done.toFloat() / p.total).coerceIn(0f, 1f) else null
-                Box(Modifier.width(360.dp).height(5.dp).background(Color(0x24FFFFFF), RoundedCornerShape(50))) {
-                    Box(Modifier.fillMaxWidth(frac ?: 0.3f).height(5.dp).background(Kijk.Accent, RoundedCornerShape(50)))
+                Box(Modifier.width(360.dp).height(5.dp).background(Hiru.BorderSubtle, RoundedCornerShape(50))) {
+                    Box(Modifier.fillMaxWidth(frac ?: 0.3f).height(5.dp).background(Hiru.Highlight, RoundedCornerShape(50)))
                 }
                 Spacer(Modifier.width(12.dp))
                 val mb = if (p.done > 0) "%.1f MB".format(p.done / 1048576f) else ""
@@ -172,7 +177,7 @@ fun shortName(n: String) = nl.kijk.tv.data.ChannelNames.clean(n)
 fun NumberOverlay(digits: String, vm: AppViewModel, modifier: Modifier = Modifier) {
     if (digits.isEmpty()) return
     val ch = vm.channels.firstOrNull { it.number.toString() == digits }
-    Column(modifier.background(Color(0xCC000000), RoundedCornerShape(14.dp)).padding(horizontal = 18.dp, vertical = 10.dp), horizontalAlignment = Alignment.End) {
+    Column(modifier.background(Hiru.Glass, RoundedCornerShape(Hiru.RadiusDialog)).border(1.dp, Hiru.Border, RoundedCornerShape(Hiru.RadiusDialog)).padding(horizontal = 18.dp, vertical = 10.dp), horizontalAlignment = Alignment.End) {
         Label(digits, size = Kijk.LargeTitle, weight = Kijk.Bold, color = Color.White)
         Label(ch?.name?.let { shortName(it) } ?: "…", size = Kijk.Caption, color = Color(0xFFD1D1D6))
     }
@@ -191,7 +196,7 @@ fun LineItem(
     content: @Composable (color: Color) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
-    val line = when { active -> Kijk.Accent; focused -> Color.White; else -> Color.Transparent }
+    val line = when { focused -> Hiru.FocusEdge; active -> Hiru.Highlight; else -> Color.Transparent }
     val lineH = if (active) 3.dp else 2.dp
     androidx.tv.material3.Surface(
         onClick = onClick,
@@ -227,7 +232,7 @@ fun LineToggle(text: String, checked: Boolean, modifier: Modifier = Modifier, on
             androidx.compose.foundation.Canvas(Modifier.size(15.dp)) {
                 val r = size.minDimension / 2
                 if (checked) {
-                    drawCircle(Kijk.Accent, r)
+                    drawCircle(Hiru.Highlight, r)
                     val p = androidx.compose.ui.graphics.Path().apply {
                         moveTo(size.width * 0.28f, size.height * 0.52f)
                         lineTo(size.width * 0.44f, size.height * 0.68f)
@@ -287,7 +292,7 @@ fun LineIcon(kind: LineIconKind, color: Color, modifier: Modifier = Modifier.siz
 /** Dunne grijze lijn onder een balk. */
 fun Modifier.baseline(): Modifier = drawBehind {
     val h = 1.dp.toPx()
-    drawRect(Color(0xFF2A2A31), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h))
+    drawRect(Hiru.BorderSubtle, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h))
 }
 
 /**
@@ -297,7 +302,7 @@ fun Modifier.baseline(): Modifier = drawBehind {
 @Composable
 fun SideItem(text: String, selected: Boolean, modifier: Modifier = Modifier, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val bar = when { focused -> Color.White; selected -> Kijk.Accent; else -> Color.Transparent }
+    val bar = when { focused -> Hiru.FocusEdge; selected -> Hiru.Highlight; else -> Color.Transparent }
     val barW = if (focused) 2.dp else 3.dp
     androidx.tv.material3.Surface(
         onClick = onClick,
@@ -331,7 +336,7 @@ fun SideItem(text: String, selected: Boolean, modifier: Modifier = Modifier, onF
 /** Dunne grijze scheidingslijn rechts van een lijst. */
 fun Modifier.dividerRight(): Modifier = drawBehind {
     val w = 1.dp.toPx()
-    drawRect(Color(0xFF2A2A31), topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height))
+    drawRect(Hiru.BorderSubtle, topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height))
 }
 
 
@@ -344,11 +349,22 @@ fun MenuStatus(p: LoadProgress?, message: String?, error: Boolean, modifier: Mod
             val frac = if (p.total > 0) (p.done.toFloat() / p.total).coerceIn(0f, 1f) else null
             Label(p.label + (frac?.let { "… ${(it * 100).toInt()}%" } ?: "…"), size = 12.sp, color = Kijk.Secondary, maxLines = 1)
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.width(90.dp).height(3.dp).background(Color(0x24FFFFFF), RoundedCornerShape(50))) {
-                Box(Modifier.fillMaxWidth(frac ?: 0.3f).height(3.dp).background(Kijk.Accent, RoundedCornerShape(50)))
+            Box(Modifier.width(90.dp).height(3.dp).background(Hiru.BorderSubtle, RoundedCornerShape(50))) {
+                Box(Modifier.fillMaxWidth(frac ?: 0.3f).height(3.dp).background(Hiru.Highlight, RoundedCornerShape(50)))
             }
         } else if (message != null) {
             Label(message, Modifier.widthIn(max = 520.dp), size = 12.sp, color = if (error) Kijk.Live else Kijk.Secondary, maxLines = 1)
         }
+    }
+}
+
+/** HIRU-schakelaar: uit = donkergrijze baan met grijze knop links, aan = blauwe baan met lichte knop rechts. */
+@Composable
+fun HiruSwitch(on: Boolean, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.size(width = 44.dp, height = 24.dp)) {
+        val h = size.height; val r = h / 2
+        drawRoundRect(if (on) Color(0xFF1E5A94) else Color(0xFF283240), cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+        val k = r - 3.dp.toPx()
+        drawCircle(if (on) Color(0xFFDCEEFF) else Color(0xFF8A96A6), k, androidx.compose.ui.geometry.Offset(if (on) size.width - r else r, r))
     }
 }

@@ -197,7 +197,7 @@ fun GuideGrid(
                     // nu-lijn
                     val now = vm.now
                     if (now in winStart until winStart + WINDOW) {
-                        Box(Modifier.offset(x = CHAN_W + 8.dp + perMin * ((now - winStart) / MINUTE).toFloat()).width(2.dp).fillMaxHeight().background(Kijk.Live.copy(alpha = 0.8f)))
+                        Box(Modifier.offset(x = CHAN_W + 8.dp + perMin * ((now - winStart) / MINUTE).toFloat()).width(2.dp).fillMaxHeight().background(Hiru.Highlight))
                     }
                 }
             }
@@ -239,7 +239,7 @@ private fun GuideRow(
         onAutoFocused()
     }
     Row(Modifier.fillMaxWidth().height(ROW_H)) {
-        FocusCard(onClick = onPlayLive, onLongClick = { vm.toggleFavorite(ch) }, onFocus = { onFocus(null) }, modifier = Modifier.width(CHAN_W).fillMaxHeight().focusRequester(chanFocus), focusedScale = 1.02f, darkFocus = true) { _ ->
+        FocusCard(onClick = onPlayLive, onLongClick = { vm.toggleFavorite(ch) }, onFocus = { onFocus(null) }, modifier = Modifier.width(CHAN_W).fillMaxHeight().focusRequester(chanFocus), focusedScale = 1f, grid = true, shape = RoundedCornerShape(Hiru.RadiusEpg)) { _ ->
             Box(Modifier.fillMaxSize()) {
                 // groot logo met de naam eronder, in hetzelfde vak; donker blijven met blauw randje bij selectie (zoals op Thuis)
                 Row(Modifier.fillMaxSize().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -254,7 +254,7 @@ private fun GuideRow(
                     }
                 }
                 // favoriet: sterretje rechtsboven in de hoek, de rest blijft staan
-                if (ch.key in vm.favorites) Label("★", Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 6.dp), size = 12.sp, color = Color(0xFFFFD60A))
+                if (ch.key in vm.favorites) Label("★", Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 6.dp), size = 12.sp, color = Hiru.Highlight)
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -291,7 +291,7 @@ private fun GuideRow(
             }
             if (progs != null && inWin.isEmpty()) {
                 FocusCard(onClick = onPlayLive, onFocus = { onFocus(null) }, modifier = Modifier.fillMaxSize()
-                    .onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && onShift(1).let { true } }, focusedScale = 1f) { f ->
+                    .onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && onShift(1).let { true } }, focusedScale = 1f, grid = true, shape = RoundedCornerShape(Hiru.RadiusEpg)) { f ->
                     Label(if (vm.hasEpg(ch)) "Geen programma-informatie" else "Geen gidsinformatie", Modifier.align(Alignment.CenterStart).padding(horizontal = 12.dp), size = Kijk.Caption, color = secondary(f))
                 }
             }
@@ -313,13 +313,13 @@ private fun GuideRow(
                         .onFocusChanged { hasFocus = it.hasFocus }
                         .focusRequester(reqs.getOrPut(p.start) { FocusRequester() })
                         .onPreviewKeyEvent { e -> move(p, e) },
-                    selected = live, shape = RoundedCornerShape(8.dp), focusedScale = 1f,
+                    selected = live, shape = RoundedCornerShape(Hiru.RadiusEpg), focusedScale = 1f, grid = true, dim = past && !catchup,
                 ) { f ->
                     // lopend programma: lichter vlak (selected) met onderin een rood lijntje voor het al uitgezonden deel
                     if (live) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p.progress(vm.now).coerceIn(0f, 1f)).height(3.dp).background(Kijk.Live))
                     Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (catchup) Label("↺ ", size = Kijk.Caption, color = if (f) Color(0xFF0050A0) else Kijk.Accent, weight = Kijk.Bold)
+                            if (catchup) Label("↺ ", size = Kijk.Caption, color = Hiru.Highlight, weight = Kijk.Bold)
                             if (vm.hasReminder(ch, p)) Label("🔔 ", size = Kijk.Caption)
                             Label(p.title, size = Kijk.Caption, weight = Kijk.Semibold, color = if (past && !catchup && !f) Kijk.Secondary else Color.Unspecified)
                         }

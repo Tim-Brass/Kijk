@@ -2,6 +2,8 @@
 
 package nl.kijk.tv.ui
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.border
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -493,7 +495,9 @@ fun PinScreen(screen: Screen.Pin) {
         val d = digitOf(e) ?: return@onPreviewKeyEvent false
         press(d); true
     }, contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.widthIn(min = 420.dp, max = 760.dp).background(Hiru.Glass, RoundedCornerShape(Hiru.RadiusDialog))
+            .border(1.dp, Hiru.Border, RoundedCornerShape(Hiru.RadiusDialog)).padding(horizontal = 40.dp, vertical = 30.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Label(screen.title, size = Kijk.LargeTitle, weight = Kijk.Bold)
             Label(if (wrong) "Onjuiste code, probeer het opnieuw." else screen.sub, size = Kijk.Body, color = if (wrong) Kijk.Live else Kijk.Secondary)
             Spacer(Modifier.height(18.dp))
@@ -521,7 +525,9 @@ fun ConfirmScreen(screen: Screen.Confirm) {
     val no = remember { FocusRequester() }
     LaunchedEffect(screen) { delay(60); runCatching { no.requestFocus() } }
     Box(Modifier.fillMaxSize().background(Kijk.Background), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.widthIn(min = 420.dp, max = 760.dp).background(Hiru.Glass, RoundedCornerShape(Hiru.RadiusDialog))
+            .border(1.dp, Hiru.Border, RoundedCornerShape(Hiru.RadiusDialog)).padding(horizontal = 40.dp, vertical = 30.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Label(screen.title, size = Kijk.LargeTitle, weight = Kijk.Bold)
             Spacer(Modifier.height(8.dp))
             Label(screen.text, size = Kijk.Body, color = Kijk.Secondary, maxLines = 3)

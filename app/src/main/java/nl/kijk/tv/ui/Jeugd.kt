@@ -85,7 +85,7 @@ private fun OpponentBadge(name: String, size: androidx.compose.ui.unit.Dp) {
 fun YouthCard(vm: AppViewModel, teams: List<String>, modifier: Modifier, onClick: () -> Unit) {
     val now = vm.now
     val sh = androidx.compose.ui.graphics.Shadow(Color(0xF2000000), androidx.compose.ui.geometry.Offset(0f, 2f), 10f)
-    FocusCard(onClick = onClick, modifier = modifier.height(186.dp), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = EmkYellow) { _ ->
+    FocusCard(onClick = onClick, modifier = modifier.height(186.dp), shape = RoundedCornerShape(Hiru.RadiusTile), focusedScale = 1.04f, darkFocus = true, outline = EmkYellow) { _ ->
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.jeugd_emk), null, Modifier.fillMaxSize(),
             contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.Center)
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 76.dp, top = 10.dp, bottom = 10.dp)) {   // rechts: logo uit de afbeelding vrij
@@ -153,9 +153,9 @@ fun YouthDetail(vm: AppViewModel, teams: List<String>, onClose: () -> Unit) {
         LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
         val now = vm.now
         val st = vm.youth
-        Box(Modifier.fillMaxSize().background(Color(0xB3000000)).focusRequester(first).focusable(), contentAlignment = Alignment.Center) {
-            Column(Modifier.widthIn(max = 820.dp).fillMaxWidth(0.78f).verticalScroll(androidx.compose.foundation.rememberScrollState()).background(Color(0xF2121218), RoundedCornerShape(24.dp))
-                .border(1.dp, EmkYellow.copy(alpha = 0.6f), RoundedCornerShape(24.dp)).padding(horizontal = 26.dp, vertical = 22.dp)) {
+        Box(Modifier.fillMaxSize().background(Color(0xB3080B0F)).focusRequester(first).focusable(), contentAlignment = Alignment.Center) {
+            Column(Modifier.widthIn(max = 820.dp).fillMaxWidth(0.78f).verticalScroll(androidx.compose.foundation.rememberScrollState()).background(Hiru.Glass, RoundedCornerShape(Hiru.RadiusDialog))
+                .border(1.dp, EmkYellow.copy(alpha = 0.6f), RoundedCornerShape(Hiru.RadiusDialog)).padding(horizontal = 26.dp, vertical = 22.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     EmkBadge(40.dp)
                     Spacer(Modifier.width(12.dp))

@@ -21,6 +21,11 @@ import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -45,10 +50,46 @@ val LocalDarkFocus = androidx.compose.runtime.staticCompositionLocalOf { true } 
 
 /** Kleuren voor het rustrandje van kaarten. */
 object Outline {
-    val Steel = Color(0xFF9FB8DA)   // koel staal/blauw: standaard
+    val Steel = Hiru.Border         // titanium: standaard
     val Gold = Color(0xFFD9B26A)    // goud: uitgelichte kaart (volgende wedstrijd)
 }
 
+/** Titanium Edge-toestand: disabled > pressed > active_focused > focused > active > normal. */
+enum class EdgeState { Normal, Active, Focused, ActiveFocused, Pressed, Disabled }
+
+fun resolveEdge(enabled: Boolean, focused: Boolean, active: Boolean, pressed: Boolean) = when {
+    !enabled -> EdgeState.Disabled
+    pressed -> EdgeState.Pressed
+    focused && active -> EdgeState.ActiveFocused
+    focused -> EdgeState.Focused
+    active -> EdgeState.Active
+    else -> EdgeState.Normal
+}
+
+/** Zachte blauwe gloed buiten de rand: een paar goedkope lijnen, geen blur. Alleen voor de ene gefocuste kaart. */
+fun Modifier.edgeGlow(radius: Dp, alpha: () -> Float): Modifier = this.drawBehind {
+    val a = alpha()
+    if (a <= 0.01f) return@drawBehind
+    val r = radius.toPx()
+    val steps = 4
+    for (i in 1..steps) {
+        val g = i * 2.2f * density / 1.5f
+        drawRoundRect(
+            color = Hiru.Highlight.copy(alpha = a * 0.20f * (1f - (i - 1) / steps.toFloat())),
+            topLeft = androidx.compose.ui.geometry.Offset(-g, -g),
+            size = androidx.compose.ui.geometry.Size(size.width + 2 * g, size.height + 2 * g),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + g),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.4f * density / 1.5f),
+        )
+    }
+}
+
+/**
+ * Titanium Edge-tegel (HIRU Silver Wing). Donker titanium vlak met dunne rand;
+ * focus = heldere zilverblauwe rand + kleine gloed (+1.03 schaal), actief = korte blauwe lijn onderin,
+ * indrukken = blauwe rand, iets donkerder. Geen layoutverschuiving.
+ * [grid] = Silver Grid-cel voor de gids: kleine radius, geen gloed/schaal/marker, lopend = lichter vlak.
+ */
 @Composable
 fun FocusCard(
     onClick: () -> Unit,
@@ -56,46 +97,88 @@ fun FocusCard(
     onLongClick: (() -> Unit)? = null,
     onFocus: (() -> Unit)? = null,
     selected: Boolean = false,
-    shape: Shape = RoundedCornerShape(Kijk.Corner),
-    focusedScale: Float = 1.03f,
-    focusRing: Boolean = false,   // dun blauw randje om het geselecteerde item (posters)
-    darkFocus: Boolean = false,   // tegel blijft donker bij focus, met een wit randje (sporttegels)
-    outline: Color? = null,       // dun glazen randje in rust (licht aan de bovenkant), bv. Outline.Steel of Outline.Gold
+    shape: Shape = RoundedCornerShape(Hiru.RadiusTile),
+    focusedScale: Float = Hiru.TILE_SCALE,
+    focusRing: Boolean = false,   // (oud) behouden voor bestaande aanroepen
+    darkFocus: Boolean = false,   // (oud) alle tegels gebruiken nu de donkere Titanium Edge-stijl
+    outline: Color? = null,       // randkleur in rust, bv. Outline.Gold voor een uitgelichte kaart
+    enabled: Boolean = true,
+    grid: Boolean = false,
+    dim: Boolean = false,         // gids: verleden programma subtiel donkerder
+    marker: Boolean = !grid,      // actief tonen als blauwe lijn
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
+    // uniform Titanium Edge: één tegelschaal (1.03) en één titanium rand; alleen de uitgelichte (gouden) kaart houdt zijn kleur
+    val focusedScale = if (focusedScale > 1f) Hiru.TILE_SCALE else 1f
+    val outline = outline?.takeIf { it == Outline.Gold }
     var focused by remember { mutableStateOf(false) }
-    val darkFocus = darkFocus || LocalDarkFocus.current
+    val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val state = resolveEdge(enabled, focused, selected, pressed)
+    val glows = !grid && focusedScale > 1f
+    val lit by animateFloatAsState(if (focused && glows) 1f else 0f, tween(Hiru.FOCUS_MS), label = "glow")
+    val scale by animateFloatAsState(
+        when { !focused -> 1f; pressed -> 1f + (focusedScale - 1f) * 0.4f; else -> focusedScale },
+        tween(if (pressed) Hiru.PRESS_MS else Hiru.FOCUS_MS), label = "scale")
+    val radius = if (grid) Hiru.RadiusEpg else Hiru.RadiusTile
+    val rest = outline ?: if (grid) Hiru.BorderSubtle else Hiru.Border
+    val edge = when (state) {
+        EdgeState.Focused, EdgeState.ActiveFocused -> Hiru.FocusEdge
+        EdgeState.Pressed -> Hiru.Highlight.copy(alpha = 0.8f)
+        EdgeState.Active -> if (outline != null) outline else Color(0xFF55687D)
+        EdgeState.Disabled -> Hiru.BorderSubtle
+        EdgeState.Normal -> rest
+    }
+    val edgeW = if (state == EdgeState.Focused || state == EdgeState.ActiveFocused) 2.dp else 1.dp
+    val fill = when {
+        grid -> when {
+            focused -> Hiru.SurfaceFocus
+            selected -> Hiru.SurfaceCurrent
+            dim -> Hiru.SurfacePast
+            else -> Hiru.SurfaceRaised
+        }
+        state == EdgeState.Pressed -> Color(0xFF0E141B)
+        state == EdgeState.ActiveFocused -> Hiru.SurfaceCurrent
+        state == EdgeState.Focused -> Color(0xFF131C27)
+        state == EdgeState.Active -> Hiru.SurfaceCurrent
+        else -> Hiru.Surface
+    }
     Surface(
-        // sporttegels en posters: hetzelfde dunne blauwe randje met een beetje ruimte eromheen
-        border = if (focusRing || darkFocus) ClickableSurfaceDefaults.border(
-            // rust: dun lichtrandje, bovenaan het helderst (als glas dat licht vangt)
-            border = outline?.let { o -> androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(1.dp,
-                androidx.compose.ui.graphics.Brush.verticalGradient(listOf(o.copy(alpha = 0.75f), o.copy(alpha = 0.22f), o.copy(alpha = 0.40f)))), inset = 0.dp, shape = shape) }
-                ?: androidx.tv.material3.Border.None,
-            focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(2.dp, Kijk.Accent), inset = 3.dp, shape = shape),
-        ) else ClickableSurfaceDefaults.border(),
+        border = ClickableSurfaceDefaults.border(
+            border = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(edgeW, edge), shape = shape),
+            focusedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(edgeW, edge), shape = shape),
+            pressedBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(edgeW, edge), shape = shape),
+            disabledBorder = androidx.tv.material3.Border(androidx.compose.foundation.BorderStroke(1.dp, Hiru.BorderSubtle), shape = shape),
+        ),
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = modifier.onFocusChanged {
-            if (it.isFocused != focused) {
-                focused = it.isFocused
-                if (it.isFocused) onFocus?.invoke()
-            }
-        },
+        enabled = enabled,
+        interactionSource = source,
+        modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .then(if (glows) Modifier.edgeGlow(radius) { lit } else Modifier)
+            .onFocusChanged {
+                if (it.isFocused != focused) {
+                    focused = it.isFocused
+                    if (it.isFocused) onFocus?.invoke()
+                }
+            },
         shape = ClickableSurfaceDefaults.shape(shape = shape),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = focusedScale),
+        scale = ClickableSurfaceDefaults.scale(scale = 1f, focusedScale = 1f, pressedScale = 1f),
+        glow = ClickableSurfaceDefaults.glow(),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (darkFocus) (if (selected) Color(0xFF2A2A33) else Color(0xFF16161C)) else if (selected) Kijk.FillSelected else Kijk.Fill,
-            contentColor = Color.White,
-            focusedContainerColor = if (darkFocus) (if (selected) Color(0xFF2E2E38) else Color(0xFF1B1B23)) else Kijk.Focused,
-            focusedContentColor = if (darkFocus) Color.White else Color.Black,
-            // indrukken: heel even een fractie lichter, nooit wit (zoals bij de posters)
-            pressedContainerColor = if (darkFocus) Color(0xFF2C2C36) else Color(0xFFD1D1D6),
-            pressedContentColor = if (darkFocus) Color.White else Color.Black,
+            containerColor = fill, contentColor = Hiru.Text,
+            focusedContainerColor = fill, focusedContentColor = Hiru.Text,
+            pressedContainerColor = fill, pressedContentColor = Hiru.Text,
+            disabledContainerColor = Hiru.Surface.copy(alpha = 0.6f), disabledContentColor = Hiru.TextMuted,
         ),
     ) {
-        // donkere stijl: de inhoud blijft er bij focus hetzelfde uitzien (wit op donker), alleen het randje verandert
-        content(focused && !darkFocus)
+        // inhoud blijft er bij focus hetzelfde uitzien (licht op donker); alleen rand/gloed veranderen
+        content(false)
+        if (marker && selected) Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp)
+                .fillMaxWidth(0.28f).height(2.dp).clip(RoundedCornerShape(50)).background(Hiru.Highlight),
+        )
     }
 }
 
@@ -130,13 +213,13 @@ fun ProgressBar(fraction: Float, modifier: Modifier = Modifier, focused: Boolean
         modifier
             .height(height)
             .clip(RoundedCornerShape(50))
-            .background(if (focused) Color(0x26000000) else Color(0x33FFFFFF)),
+            .background(Hiru.BorderSubtle),
     ) {
         Box(
             Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                .background(Kijk.Accent),
+                .background(Hiru.Highlight),
         )
     }
 }

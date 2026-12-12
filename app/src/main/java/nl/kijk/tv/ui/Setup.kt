@@ -243,7 +243,7 @@ fun SearchTab(vm: AppViewModel, nav: Nav) {
                                     Column(Modifier.weight(1f)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             if (live) { LiveBadge(); Spacer(Modifier.width(6.dp)) }
-                                            if (back) Label("↺ ", color = if (f) Color(0xFF0050A0) else Kijk.Accent, weight = Kijk.Bold)
+                                            if (back) Label("↺ ", color = Hiru.Highlight, weight = Kijk.Bold)
                                             Label(p.title, size = Kijk.Headline, weight = Kijk.Semibold)
                                         }
                                         Label("${shortName(ch.name)} · ${Format.dayLabel(p.start, vm.now)} ${Format.range(p.start, p.stop)}", size = Kijk.Caption, color = secondary(f))

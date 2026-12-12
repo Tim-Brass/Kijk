@@ -113,7 +113,7 @@ fun HuisRow(vm: AppViewModel, nav: Nav) {
 
 @Composable
 private fun HuisCard(modifier: Modifier, onClick: () -> Unit, backdrop: Int? = null, bias: Float = 1f, light: Boolean = false, zoom: Float = 1f, vBias: Float = 0f, edge: Color = Outline.Steel, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = edge) { _ ->
+    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(Hiru.RadiusTile), focusedScale = 1.04f, darkFocus = true, outline = edge) { _ ->
         if (backdrop != null) CardBackdrop(backdrop, bias, light, zoom, vBias)
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 9.dp)) { content() }
     }
@@ -471,9 +471,9 @@ private fun AfvalOverview(vm: AppViewModel, onClose: () -> Unit) {
         val nextDate = items.firstOrNull { it.date != null }?.date
         val byType = items.groupBy { wasteName(it.type) }.values.map { it.sortedBy { x -> x.date ?: Long.MAX_VALUE } }
             .sortedBy { it.first().date ?: Long.MAX_VALUE }
-        Box(Modifier.fillMaxSize().background(Color(0xB3000000)).focusRequester(first).focusable(), contentAlignment = Alignment.Center) {
-            Column(Modifier.widthIn(max = 1040.dp).fillMaxWidth(0.88f).background(Color(0xF2121520), RoundedCornerShape(24.dp))
-                .border(1.dp, Color(0xFF262A33), RoundedCornerShape(24.dp)).padding(horizontal = 28.dp, vertical = 24.dp)) {
+        Box(Modifier.fillMaxSize().background(Color(0xB3080B0F)).focusRequester(first).focusable(), contentAlignment = Alignment.Center) {
+            Column(Modifier.widthIn(max = 1040.dp).fillMaxWidth(0.88f).background(Hiru.Glass, RoundedCornerShape(Hiru.RadiusDialog))
+                .border(1.dp, Hiru.Border, RoundedCornerShape(Hiru.RadiusDialog)).padding(horizontal = 28.dp, vertical = 24.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(10.dp).background(AfvalC, RoundedCornerShape(50)))
                     Spacer(Modifier.width(10.dp))
@@ -993,7 +993,7 @@ private val RitualsC = Color(0xFFD9B45A)
 private fun RitualsCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val r = vm.hyRituals ?: return
     val sh = androidx.compose.ui.graphics.Shadow(Color(0xE6000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)
-    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = RitualsC) { _ ->
+    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(Hiru.RadiusTile), focusedScale = 1.04f, darkFocus = true, outline = RitualsC) { _ ->
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.huis_rituals_tegel), null, Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop, alignment = Alignment.Center)
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.72f to Color.Transparent, 1f to Color(0xCC000000))))
@@ -1053,7 +1053,7 @@ private fun EnergyCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit
     val sh = androidx.compose.ui.graphics.Shadow(Color(0xE6000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)
     fun st(size: androidx.compose.ui.unit.TextUnit, c: Color, w: androidx.compose.ui.text.font.FontWeight? = null) =
         androidx.compose.ui.text.TextStyle(fontSize = size, color = c, fontWeight = w, shadow = sh)
-    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(16.dp), focusedScale = 1.04f, darkFocus = true, outline = EnergyC) { _ ->
+    FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(Hiru.RadiusTile), focusedScale = 1.04f, darkFocus = true, outline = EnergyC) { _ ->
         androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.huis_energie_tegel), null, Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop, alignment = Alignment.Center)
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) {

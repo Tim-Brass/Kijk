@@ -1,5 +1,6 @@
 package nl.kijk.tv
 
+import androidx.compose.foundation.border
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -233,7 +234,7 @@ private fun KijkApp(vm: AppViewModel) {
     }
     crash?.let { c ->
         BackHandler { crash = null }
-        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Color(0xFA101014)).padding(48.dp)) {
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Color(0xFA080B0F)).padding(48.dp)) {
             nl.kijk.tv.ui.Label("Kijk is de vorige keer onverwacht gestopt", size = nl.kijk.tv.ui.Kijk.Title, weight = nl.kijk.tv.ui.Kijk.Bold)
             nl.kijk.tv.ui.Label("Maak een foto van dit scherm, of open op je laptop http://${PhoneServer.address() ?: "<tv>:8080"}/crash en kopieer de tekst. Druk op Terug om verder te gaan.",
                 size = nl.kijk.tv.ui.Kijk.Body, color = nl.kijk.tv.ui.Kijk.Secondary, maxLines = 2)
@@ -267,7 +268,7 @@ private fun KijkApp(vm: AppViewModel) {
     // sport: rechtsboven; staat de deurbel er al, dan eronder
     nl.kijk.tv.ui.SportAlertBox(vm, Modifier.align(Alignment.TopEnd).padding(top = if (vm.bellAlert != null) 330.dp else 24.dp, end = 40.dp))
     vm.notice?.let { n ->
-        Box(Modifier.align(Alignment.TopCenter).padding(top = 24.dp).background(Color(0xF21C1C22), RoundedCornerShape(14.dp)).padding(horizontal = 24.dp, vertical = 12.dp)) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 24.dp).background(nl.kijk.tv.ui.Hiru.Glass, RoundedCornerShape(16.dp)).border(1.dp, nl.kijk.tv.ui.Hiru.Border, RoundedCornerShape(16.dp)).padding(horizontal = 24.dp, vertical = 12.dp)) {
             nl.kijk.tv.ui.Label(n, size = nl.kijk.tv.ui.Kijk.Headline, weight = nl.kijk.tv.ui.Kijk.Semibold, color = if (n.startsWith("✕")) nl.kijk.tv.ui.Kijk.Live else Color.White)
         }
     }

@@ -364,7 +364,7 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
 
         if ((buffering && !playing) || error != null) StatusBubble(error?.let { if (retries < 8) "Verbinding verbroken, opnieuw verbinden…" else it } ?: "Laden…", Modifier.align(Alignment.Center))
         else if (!playing && countdown == null && !ended && scrub == null) {
-            Box(Modifier.align(Alignment.Center).size(96.dp).background(Color(0x99000000), CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.align(Alignment.Center).size(96.dp).background(Color(0x99080B0F), CircleShape), contentAlignment = Alignment.Center) {
                 Label("❚❚", size = 34.sp, weight = Kijk.Bold, color = Color.White)
             }
         }
@@ -372,7 +372,7 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
 
         countdown?.let { s ->
             Box(Modifier.align(Alignment.BottomEnd).padding(end = Kijk.SafeH, bottom = Kijk.SafeV + 40.dp)
-                .background(Color(0xF21B1B23), RoundedCornerShape(Kijk.Corner)).border(2.dp, Kijk.Accent, RoundedCornerShape(Kijk.Corner)).padding(horizontal = 22.dp, vertical = 14.dp)) {
+                .background(Hiru.Glass, RoundedCornerShape(Hiru.RadiusDialog)).border(2.dp, Hiru.FocusEdge, RoundedCornerShape(Hiru.RadiusDialog)).padding(horizontal = 22.dp, vertical = 14.dp)) {
                 Column {
                     Label("Volgende aflevering over $s s", size = Kijk.Headline, weight = Kijk.Semibold, color = Color.White)
                     items.getOrNull(index + 1)?.subtitle?.let { Label(it, size = Kijk.Body, color = Kijk.Secondary) }
@@ -382,7 +382,7 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
         }
 
         AnimatedVisibility((controls || scrub != null) && countdown == null, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
-            Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE6000000))))
+            Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE605080C))))
                 .padding(start = Kijk.SafeH, end = Kijk.SafeH, bottom = Kijk.SafeV, top = 60.dp)) {
                 Column {
                     Label(item.title, size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
@@ -412,8 +412,9 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
                                 "audio" -> "🔊  Audio"
                                 else -> "⏭  Volgende"
                             }
-                            Box(Modifier.background(Color(0x66000000), RoundedCornerShape(12.dp))
-                                .border(2.dp, if (sel) Kijk.Accent else Color(0x33FFFFFF), RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 9.dp)) {
+                            Box(Modifier.then(if (sel) Modifier.edgeGlow(24.dp) { 1f } else Modifier)
+                                .background(if (sel) Hiru.SurfaceFocus else Color(0xCC0B1017), RoundedCornerShape(50))
+                                .border(if (sel) 2.dp else 1.dp, if (sel) Hiru.FocusEdge else Hiru.Border, RoundedCornerShape(50)).padding(horizontal = 22.dp, vertical = 9.dp)) {
                                 Label(label, size = Kijk.Body, weight = Kijk.Semibold, color = Color.White)
                             }
                         }
@@ -481,7 +482,7 @@ private fun Timeline(pos: Long, dur: Long, scrub: Long?, focused: Boolean) {
         ProgressBar(frac, Modifier.fillMaxWidth(), height = if (focused) 7.dp else 5.dp)
         if (scrub != null && dur > 0) {
             val s = (scrub.toFloat() / dur).coerceIn(0f, 1f)
-            Box(Modifier.offset(x = maxWidth * s - 8.dp).size(16.dp).background(Color.White, CircleShape).border(2.dp, Kijk.Accent, CircleShape))
+            Box(Modifier.offset(x = maxWidth * s - 8.dp).size(16.dp).background(Hiru.FocusEdge, CircleShape).border(2.dp, Hiru.Highlight, CircleShape))
         }
     }
 }
