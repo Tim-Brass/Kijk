@@ -645,7 +645,7 @@ private fun HuisPanel(vm: AppViewModel, kind: String, onClose: () -> Unit) {
             // achtergrond van het venster: hetzelfde beeld als de kaart, gedimd zodat de regels leesbaar blijven
             // ORBIT-menubeelden: onderwerp links in beeld, bediening rechts eroverheen
             val (bg, bias) = when (kind) { "temp" -> nl.kijk.tv.R.drawable.orbit_huis_temperatuur_menu to -1f; "light" -> nl.kijk.tv.R.drawable.orbit_huis_verlichting_menu to -1f
-                "auto" -> nl.kijk.tv.R.drawable.orbit_huis_cupra_menu to -1f; "rituals" -> nl.kijk.tv.R.drawable.huis_rituals to 0f; "energie" -> nl.kijk.tv.R.drawable.orbit_util_energy to 1f; else -> nl.kijk.tv.R.drawable.orbit_huis_afval_menu to -1f }
+                "auto" -> nl.kijk.tv.R.drawable.orbit_huis_cupra_menu to -1f; "rituals" -> nl.kijk.tv.R.drawable.huis_rituals to 0f; "energie" -> nl.kijk.tv.R.drawable.orbit_huis_stroom_menu to 1f; else -> nl.kijk.tv.R.drawable.orbit_huis_afval_menu to -1f }
             Box(Modifier.align(Alignment.CenterEnd).width(480.dp).fillMaxHeight().background(PanelBg)) {
                 androidx.compose.foundation.Image(backdropBitmap(bg), null, Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(bias, 0f))
@@ -1067,8 +1067,10 @@ private fun EnergyCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit
     fun st(size: androidx.compose.ui.unit.TextUnit, c: Color, w: androidx.compose.ui.text.font.FontWeight? = null) =
         androidx.compose.ui.text.TextStyle(fontSize = size, color = c, fontWeight = w, shadow = sh)
     FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.04f, darkFocus = true, outline = EnergyC) { _ ->
-        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_util_energy), null, Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop, alignment = Alignment.Center)
+        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_huis_stroom_tegel), null, Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
+        // meterkast boven, waarden onderin op een zachte donkere waas
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xCC050A10))))
         Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, bottom = 9.dp)) {
             Spacer(Modifier.weight(1f))
             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.Bottom) {

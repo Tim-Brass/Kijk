@@ -164,7 +164,7 @@ object PhoneServer {
     }
 
     private val PAGE = """<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HIRU instellen</title><style>
+<title>Play instellen</title><style>
 body{font:16px -apple-system,system-ui,sans-serif;background:#0b0b0f;color:#fff;margin:0;padding:20px;max-width:560px;margin:auto}
 h1{font-size:28px;margin:8px 0 4px}p{color:#98989f;margin:4px 0 16px}h2{font-size:13px;color:#98989f;text-transform:uppercase;margin:22px 0 6px}
 label{display:block;font-size:13px;color:#98989f;margin:10px 0 4px}input,select{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:0;background:#1c1c22;color:#fff;font-size:16px}
@@ -172,7 +172,7 @@ label{display:block;font-size:13px;color:#98989f;margin:10px 0 4px}input,select{
 .seg button.on{background:#3a3a44}button.go{width:100%;margin:24px 0;padding:14px;border:0;border-radius:14px;background:#0a84ff;color:#fff;font-size:17px;font-weight:600}
 #msg{text-align:center;min-height:22px}.hint{font-size:12px;color:#6e6e76;margin-top:4px}
 </style></head><body>
-<h1>HIRU instellen</h1><p>Alles wat je hier invult gaat rechtstreeks naar je tv. Lege velden blijven ongewijzigd.</p>
+<h1>Play instellen</h1><p>Alles wat je hier invult gaat rechtstreeks naar je tv. Lege velden blijven ongewijzigd.</p>
 <h2>Playlist</h2><div class="seg"><button id="bm" class="on" onclick="mode('m')">M3U-link</button><button id="bx" onclick="mode('x')">Xtream-login</button></div>
 <div id="m"><label>Playlist-link (M3U)</label><input id="url" inputmode="url" autocapitalize="off" placeholder="http://…/get.php?…"></div>
 <div id="x" hidden><label>Server</label><input id="host" inputmode="url" autocapitalize="off" placeholder="http://voorbeeld.tv:8080">

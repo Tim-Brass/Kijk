@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">HIRU</string>
+    <string name="app_name">Play</string>
     <style name="Theme.Kijk" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
         <item name="android:windowBackground">@drawable/orbit_splash_window</item>
     </style>
