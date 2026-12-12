@@ -59,8 +59,8 @@ fun EmptyState(title: String, subtitle: String = "") {
 
 @Composable
 fun PillButton(text: String, modifier: Modifier = Modifier, selected: Boolean = false, onClick: () -> Unit) {
-    FocusCard(onClick = onClick, modifier = modifier, selected = selected, shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.06f) {
-        Label(text, Modifier.padding(horizontal = 22.dp, vertical = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = if (selected) Kijk.Accent else Color.Unspecified)
+    FocusCard(onClick = onClick, modifier = modifier, selected = selected, shape = RoundedCornerShape(50)) {
+        Label(text, Modifier.padding(horizontal = 26.dp, vertical = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = Orbit.Text)
     }
 }
 
@@ -68,7 +68,7 @@ fun PillButton(text: String, modifier: Modifier = Modifier, selected: Boolean = 
 @Composable
 fun IconPill(symbol: String, modifier: Modifier = Modifier, selected: Boolean = false, onClick: () -> Unit) {
     FocusCard(onClick = onClick, modifier = modifier, selected = selected, shape = androidx.compose.foundation.shape.CircleShape, focusedScale = 1.08f) {
-        Label(symbol, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = if (selected) Kijk.Accent else Color.Unspecified)
+        Label(symbol, Modifier.padding(horizontal = 16.dp, vertical = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = Orbit.Text)
     }
 }
 
@@ -76,7 +76,7 @@ fun IconPill(symbol: String, modifier: Modifier = Modifier, selected: Boolean = 
 fun SmallPill(text: String, modifier: Modifier = Modifier, selected: Boolean = false, highlight: Color? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
     FocusCard(onClick = onClick, onFocus = onFocus, modifier = modifier, selected = selected, shape = RoundedCornerShape(50), focusedScale = 1.06f) { f ->
         Box(if (highlight != null && !f) Modifier.background(highlight) else Modifier) {
-            Label(text, Modifier.padding(horizontal = 14.dp, vertical = 5.dp), size = Kijk.Caption, weight = Kijk.Semibold, color = if (selected) Kijk.Accent else Color.Unspecified)
+            Label(text, Modifier.padding(horizontal = 14.dp, vertical = 5.dp), size = Kijk.Caption, weight = Kijk.Semibold, color = Orbit.Text)
         }
     }
 }
@@ -97,11 +97,16 @@ fun Section(title: String) {
 
 @Composable
 fun SettingRow(title: String, value: String, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
-    FocusCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), focusedScale = 1.02f, onLongClick = onLongClick) { focused ->
+    // aan/uit-instellingen krijgen een schakelaar (alleen weergave; OK wisselt zoals altijd)
+    val on = remember(value) { Regex("^(Aan|Uit)(?![a-zA-Z])").find(value)?.groupValues?.get(1)?.let { it == "Aan" } }
+    FocusCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), onLongClick = onLongClick) { focused ->
         // titel boven, waarde eronder: past ook in de smallere rechterkant van Instellingen
-        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp)) {
-            Label(title, size = Kijk.Headline, weight = Kijk.Medium, maxLines = 2)
-            if (value.isNotBlank()) Label(value, Modifier.padding(top = 2.dp), size = Kijk.Body, color = secondary(focused), maxLines = 3)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Label(title, size = Kijk.Headline, weight = Kijk.Medium, maxLines = 2)
+                if (value.isNotBlank()) Label(value, Modifier.padding(top = 2.dp), size = Kijk.Body, color = secondary(focused), maxLines = 3)
+            }
+            if (on != null) { Spacer(Modifier.width(14.dp)); OrbitSwitch(on) }
         }
     }
 }
@@ -119,7 +124,7 @@ fun Field(
         if (label.isNotEmpty()) Label(label, Modifier.padding(start = 4.dp, bottom = 4.dp), size = Kijk.Caption, weight = Kijk.Semibold, color = Kijk.Secondary)
         BasicTextField(
             value = value, onValueChange = onChange, singleLine = true,
-            textStyle = TextStyle(color = Color.White, fontSize = Kijk.Headline),
+            textStyle = TextStyle(color = Orbit.Text, fontSize = Kijk.Headline),
             cursorBrush = SolidColor(Orbit.Focus),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = if (last) ImeAction.Done else ImeAction.Next, autoCorrectEnabled = false),
@@ -144,8 +149,8 @@ fun ProgressLine(p: LoadProgress?, message: String?, error: Boolean) {
                 Label(p.label + "…", size = Kijk.Caption, color = Kijk.Secondary)
                 Spacer(Modifier.width(12.dp))
                 val frac = if (p.total > 0) (p.done.toFloat() / p.total).coerceIn(0f, 1f) else null
-                Box(Modifier.width(360.dp).height(5.dp).background(Color(0x24FFFFFF), RoundedCornerShape(50))) {
-                    Box(Modifier.fillMaxWidth(frac ?: 0.3f).height(5.dp).background(Kijk.Accent, RoundedCornerShape(50)))
+                Box(Modifier.width(360.dp).height(5.dp).background(Orbit.Border, RoundedCornerShape(50))) {
+                    Box(Modifier.fillMaxWidth(frac ?: 0.3f).height(5.dp).background(Orbit.Blue, RoundedCornerShape(50)))
                 }
                 Spacer(Modifier.width(12.dp))
                 val mb = if (p.done > 0) "%.1f MB".format(p.done / 1048576f) else ""
@@ -174,7 +179,7 @@ fun NumberOverlay(digits: String, vm: AppViewModel, modifier: Modifier = Modifie
     val ch = vm.channels.firstOrNull { it.number.toString() == digits }
     Column(modifier.background(Orbit.Scrim, RoundedCornerShape(Orbit.Radius)).padding(horizontal = 18.dp, vertical = 10.dp), horizontalAlignment = Alignment.End) {
         Label(digits, size = Kijk.LargeTitle, weight = Kijk.Bold, color = Color.White)
-        Label(ch?.name?.let { shortName(it) } ?: "…", size = Kijk.Caption, color = Color(0xFFD1D1D6))
+        Label(ch?.name?.let { shortName(it) } ?: "…", size = Kijk.Caption, color = Orbit.Secondary)
     }
 }
 
@@ -287,7 +292,7 @@ fun LineIcon(kind: LineIconKind, color: Color, modifier: Modifier = Modifier.siz
 /** Dunne grijze lijn onder een balk. */
 fun Modifier.baseline(): Modifier = drawBehind {
     val h = 1.dp.toPx()
-    drawRect(Color(0xFF2A2A31), topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h))
+    drawRect(Orbit.Border, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - h), size = androidx.compose.ui.geometry.Size(size.width, h))
 }
 
 /**
@@ -306,7 +311,7 @@ fun SideItem(text: String, selected: Boolean, modifier: Modifier = Modifier, onF
 /** Dunne grijze scheidingslijn rechts van een lijst. */
 fun Modifier.dividerRight(): Modifier = drawBehind {
     val w = 1.dp.toPx()
-    drawRect(Color(0xFF2A2A31), topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height))
+    drawRect(Orbit.Border, topLeft = androidx.compose.ui.geometry.Offset(size.width - w, 0f), size = androidx.compose.ui.geometry.Size(w, size.height))
 }
 
 
@@ -319,11 +324,22 @@ fun MenuStatus(p: LoadProgress?, message: String?, error: Boolean, modifier: Mod
             val frac = if (p.total > 0) (p.done.toFloat() / p.total).coerceIn(0f, 1f) else null
             Label(p.label + (frac?.let { "… ${(it * 100).toInt()}%" } ?: "…"), size = 12.sp, color = Kijk.Secondary, maxLines = 1)
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.width(90.dp).height(3.dp).background(Color(0x24FFFFFF), RoundedCornerShape(50))) {
-                Box(Modifier.fillMaxWidth(frac ?: 0.3f).height(3.dp).background(Kijk.Accent, RoundedCornerShape(50)))
+            Box(Modifier.width(90.dp).height(3.dp).background(Orbit.Border, RoundedCornerShape(50))) {
+                Box(Modifier.fillMaxWidth(frac ?: 0.3f).height(3.dp).background(Orbit.Blue, RoundedCornerShape(50)))
             }
         } else if (message != null) {
             Label(message, Modifier.widthIn(max = 520.dp), size = 12.sp, color = if (error) Kijk.Live else Kijk.Secondary, maxLines = 1)
         }
+    }
+}
+
+/** ORBIT-schakelaar: uit = donkere baan met grijze knop, aan = blauwe baan met witte knop. */
+@Composable
+fun OrbitSwitch(on: Boolean, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.size(width = 44.dp, height = 24.dp)) {
+        val r = size.height / 2
+        drawRoundRect(if (on) Orbit.Blue else Orbit.Raised, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r))
+        if (!on) drawRoundRect(Orbit.Border, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        drawCircle(if (on) Orbit.Text else Orbit.Disabled, r - 3.dp.toPx(), androidx.compose.ui.geometry.Offset(if (on) size.width - r else r, r))
     }
 }

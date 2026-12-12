@@ -183,7 +183,7 @@ fun SearchTab(vm: AppViewModel, nav: Nav) {
                 q.trim().length >= 2 && waitingVod -> (vm.vodIndexStatus ?: "Films en series voorbereiden").trimEnd('…') + ".".repeat(dots)
                 else -> ""
             }
-            Label(st, size = Kijk.Body, color = Kijk.Accent)
+            Label(st, size = Kijk.Body, color = Orbit.Focus)
         }
         // keuze in lijnstijl
         Row(Modifier.fillMaxWidth().padding(top = 6.dp).baseline(), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Bottom) {
@@ -243,7 +243,7 @@ fun SearchTab(vm: AppViewModel, nav: Nav) {
                                     Column(Modifier.weight(1f)) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             if (live) { LiveBadge(); Spacer(Modifier.width(6.dp)) }
-                                            if (back) Label("↺ ", color = if (f) Color(0xFF0050A0) else Kijk.Accent, weight = Kijk.Bold)
+                                            if (back) Label("↺ ", color = Orbit.Focus, weight = Kijk.Bold)
                                             Label(p.title, size = Kijk.Headline, weight = Kijk.Semibold)
                                         }
                                         Label("${shortName(ch.name)} · ${Format.dayLabel(p.start, vm.now)} ${Format.range(p.start, p.stop)}", size = Kijk.Caption, color = secondary(f))

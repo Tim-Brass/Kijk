@@ -191,7 +191,11 @@ fun VodTab(vm: AppViewModel, nav: Nav, series: Boolean, hs: HomeState? = null) {
 @Composable
 fun VodBackdrop(url: String?) {
     androidx.compose.animation.Crossfade(url, animationSpec = androidx.compose.animation.core.tween(400), label = "backdrop") { u ->
-        if (u != null) Box(Modifier.fillMaxSize()) {
+        if (u == null) Box(Modifier.fillMaxSize()) {
+            // geen fanart: rustige ORBIT-catalogusachtergrond
+            androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_catalog), null, Modifier.fillMaxSize().alpha(0.55f), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Kijk.Background.copy(alpha = 0.5f), Color.Transparent, Kijk.Background))))
+        } else Box(Modifier.fillMaxSize()) {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             AsyncImage(
                 coil.request.ImageRequest.Builder(ctx).data(u).size(960, 540).crossfade(false).build(),
@@ -234,8 +238,8 @@ fun PosterCard(title: String, poster: String?, progress: Float?, modifier: Modif
                 if (badge != null) Box(Modifier.align(Alignment.TopStart).padding(6.dp).background(Kijk.Accent, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 2.dp)) {
                     Label(badge, size = Kijk.Caption, weight = Kijk.Bold, color = Color.White)
                 }
-                if (fav) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).background(Color(0xCC000000), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-                    Label("★", size = Kijk.Body, color = Color(0xFFFFD60A))
+                if (fav) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(26.dp).background(Orbit.Scrim, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                    Label("★", size = Kijk.Body, color = Orbit.Blue)
                 }
             }
         }
@@ -296,7 +300,7 @@ fun MovieDetailScreen(vm: AppViewModel, nav: Nav, movie: Movie) {
                 val meta = listOfNotNull(info?.year ?: movie.year, Format.runtime(info?.duration), movie.rating?.let { "★ $it" }, info?.genre).joinToString("  ·  ")
                 if (meta.isNotEmpty()) Label(meta, size = Kijk.Body, color = Kijk.Secondary)
                 Spacer(Modifier.height(14.dp))
-                (info?.plot ?: extras?.plot)?.let { Label(it, size = Kijk.Body, color = Color(0xFFE5E5EA), maxLines = if (people.isEmpty()) 7 else 4) }
+                (info?.plot ?: extras?.plot)?.let { Label(it, size = Kijk.Body, color = Orbit.Text, maxLines = if (people.isEmpty()) 7 else 4) }
                 if (people.isEmpty()) {
                     info?.cast?.let { Label("Met: $it", Modifier.padding(top = 10.dp), size = Kijk.Caption, color = Kijk.Secondary, maxLines = 2) }
                     info?.director?.let { Label("Regie: $it", Modifier.padding(top = 4.dp), size = Kijk.Caption, color = Kijk.Secondary) }
@@ -363,7 +367,7 @@ fun ShowDetailScreen(vm: AppViewModel, nav: Nav, show: Show) {
                             seasons.size.takeIf { it > 0 }?.let { if (it == 1) "1 seizoen" else "$it seizoenen" }).joinToString("  ·  ")
                         if (meta.isNotEmpty()) Label(meta, size = Kijk.Body, color = Kijk.Secondary)
                         Spacer(Modifier.height(10.dp))
-                        (details?.plot ?: show.plot ?: extras?.plot)?.let { Label(it, size = Kijk.Body, color = Color(0xFFE5E5EA), maxLines = 4) }
+                        (details?.plot ?: show.plot ?: extras?.plot)?.let { Label(it, size = Kijk.Body, color = Orbit.Text, maxLines = 4) }
                         Spacer(Modifier.height(16.dp))
                         when {
                             error != null -> Label(error!!, size = Kijk.Body, color = Kijk.Live, maxLines = 2)
@@ -418,7 +422,7 @@ private fun EpisodeRow(vm: AppViewModel, ep: Episode, onClick: () -> Unit) {
     val prog = vm.store.progress(ep.key)
     FocusCard(onClick = onClick, modifier = Modifier.fillMaxWidth(), focusedScale = 1.02f) { focused ->
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(160.dp, 90.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22FFFFFF))) {
+            Box(Modifier.size(160.dp, 90.dp).clip(RoundedCornerShape(8.dp)).background(Orbit.Raised)) {
                 if (ep.still != null) AsyncImage(ep.still, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 if (prog?.resumable == true) ProgressBar(prog.fraction, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(6.dp), height = 4.dp)
             }
@@ -459,12 +463,12 @@ private fun PeopleRow(people: List<nl.kijk.tv.data.Person>, modifier: Modifier =
             items(people, key = { it.name }) { p ->
                 FocusCard(onClick = {}, modifier = Modifier.width(112.dp), focusedScale = 1.05f, focusRing = true) { _ ->
                     Column(Modifier.padding(vertical = 10.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFF2A3142)), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Orbit.Raised), contentAlignment = Alignment.Center) {
                             Label(p.name.split(' ').filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1) }.uppercase(), size = Kijk.Body, color = Kijk.Secondary)
                             if (p.photo != null) AsyncImage(p.photo, p.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         }
                         Label(p.name, Modifier.padding(top = 6.dp), size = Kijk.Caption, weight = Kijk.Semibold, maxLines = 1)
-                        if (p.role.isNotEmpty()) Label(p.role, size = Kijk.Caption, color = if (p.director) Kijk.Accent else Kijk.Secondary, maxLines = 1)
+                        if (p.role.isNotEmpty()) Label(p.role, size = Kijk.Caption, color = if (p.director) Orbit.Focus else Kijk.Secondary, maxLines = 1)
                     }
                 }
             }

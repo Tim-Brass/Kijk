@@ -2,6 +2,8 @@
 
 package nl.kijk.tv.ui
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.border
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -493,12 +495,14 @@ fun PinScreen(screen: Screen.Pin) {
         val d = digitOf(e) ?: return@onPreviewKeyEvent false
         press(d); true
     }, contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.widthIn(min = 420.dp, max = 760.dp).background(Orbit.Surface, RoundedCornerShape(Orbit.Radius * 2))
+            .border(1.dp, Orbit.Border, RoundedCornerShape(Orbit.Radius * 2)).padding(horizontal = 40.dp, vertical = 30.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Label(screen.title, size = Kijk.LargeTitle, weight = Kijk.Bold)
             Label(if (wrong) "Onjuiste code, probeer het opnieuw." else screen.sub, size = Kijk.Body, color = if (wrong) Kijk.Live else Kijk.Secondary)
             Spacer(Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                repeat(4) { i -> Box(Modifier.size(18.dp).background(if (i < code.length) Color.White else Color(0x33FFFFFF), RoundedCornerShape(50))) }
+                repeat(4) { i -> Box(Modifier.size(18.dp).background(if (i < code.length) Orbit.Focus else Orbit.Border, RoundedCornerShape(50))) }
             }
             Spacer(Modifier.height(22.dp))
             listOf("123", "456", "789", "⌫0").forEachIndexed { r, row ->
@@ -521,7 +525,9 @@ fun ConfirmScreen(screen: Screen.Confirm) {
     val no = remember { FocusRequester() }
     LaunchedEffect(screen) { delay(60); runCatching { no.requestFocus() } }
     Box(Modifier.fillMaxSize().background(Kijk.Background), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.widthIn(min = 420.dp, max = 760.dp).background(Orbit.Surface, RoundedCornerShape(Orbit.Radius * 2))
+            .border(1.dp, Orbit.Border, RoundedCornerShape(Orbit.Radius * 2)).padding(horizontal = 40.dp, vertical = 30.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Label(screen.title, size = Kijk.LargeTitle, weight = Kijk.Bold)
             Spacer(Modifier.height(8.dp))
             Label(screen.text, size = Kijk.Body, color = Kijk.Secondary, maxLines = 3)
@@ -671,7 +677,7 @@ fun SportChannelScreen(vm: AppViewModel, nav: Nav, football: Boolean) {
                         ChannelLogo(ch.logo, ch.name, Modifier.size(52.dp, 32.dp))
                         Spacer(Modifier.width(12.dp))
                         Label(shortName(ch.name) + vm.variantLabel(ch).let { if (it.isEmpty()) "" else " · $it" }, Modifier.weight(1f), weight = Kijk.Medium)
-                        if (ch.key in vm.favorites) Label("★", color = Kijk.Accent)
+                        if (ch.key in vm.favorites) Label("★", color = Orbit.Blue)
                     }
                 }
             }
