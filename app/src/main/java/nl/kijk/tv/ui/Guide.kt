@@ -291,11 +291,15 @@ private fun GuideRow(
                 if (e.type != KeyEventType.KeyDown) return false
                 return when (e.key) {
                     Key.DirectionRight -> {
+                        // lang programma dat voorbij het venster loopt: de tijd per half uur verder schuiven, op hetzelfde programma blijven
+                        if (p.stop > winEnd + MINUTE) { if (onShift(1)) want = p.start; return true }
                         val next = all.firstOrNull { it.start > p.start && it.start >= p.stop - MINUTE }
                         if (next != null && onShow(next.start)) want = next.start else onShift(1)
                         true
                     }
                     Key.DirectionLeft -> {
+                        // lang programma dat vóór het venster begon: per half uur terug, op hetzelfde programma blijven
+                        if (p.start < winStart - MINUTE) { if (onShift(-1)) want = p.start; return true }
                         val prev = all.lastOrNull { it.start < p.start && it.stop <= p.start + MINUTE }
                         when {
                             prev != null && onShow(maxOf(prev.start, prev.stop - STEP)) -> { want = prev.start; true }
