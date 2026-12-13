@@ -487,7 +487,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun refreshEpgLocked() {
-        val urls = (store.epgUrl.ifBlank { playlistEpgUrl ?: xtream?.xmltvUrl() ?: "" }).split(',').map { it.trim() }.filter { it.startsWith("http") }
+        val mainUrls = (store.epgUrl.ifBlank { playlistEpgUrl ?: xtream?.xmltvUrl() ?: "" }).split(',').map { it.trim() }.filter { it.startsWith("http") }
+        // extra gids-link(s) achteraan: alleen om ontbrekende zenders aan te vullen
+        val extraUrls = store.epgExtraUrl.split(',').map { it.trim() }.filter { it.startsWith("http") && it !in mainUrls }
+        val urls = mainUrls + extraUrls
         if (urls.isEmpty()) { status = "Geen gids-link. Vul er een in bij Instellingen › Playlist."; step(3) { it.copy(state = 3, note = "Geen gids-link") }; return }
         epgBusy = true
         step(3) { it.copy(state = 1) }
@@ -506,7 +509,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             stepTimes.clear(); timeStep("gids downloaden")
             withContext(Dispatchers.IO) {
                 var label = "Gids downloaden"
-                epg.refresh(urls) { msg, d, t ->
+                val wanted = allChannels.mapTo(HashSet()) { nl.kijk.tv.data.EpgRepository.normalize(it.name) }
+                epg.refresh(urls, extraFrom = mainUrls.size, wanted = wanted) { msg, d, t ->
                     if (msg != null && msg.trimEnd('…') != label) {
                         label = msg.trimEnd('…')
                         timeStep(label.lowercase().let { if ("download" in it) "gids downloaden" else if ("zoekindex" in it) "zoekindex" else if ("verwerk" in it || "inlez" in it) "gids verwerken" else it })

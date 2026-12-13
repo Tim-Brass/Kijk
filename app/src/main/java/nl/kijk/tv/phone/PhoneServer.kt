@@ -182,6 +182,7 @@ label{display:block;font-size:13px;color:#98989f;margin:10px 0 4px}input,select{
 <div id="x" hidden><label>Server</label><input id="host" inputmode="url" autocapitalize="off" placeholder="http://voorbeeld.tv:8080">
 <label>Gebruikersnaam</label><input id="user" autocapitalize="off"><label>Wachtwoord</label><input id="pass" type="password"></div>
 <label>Gids-link (XMLTV, optioneel)</label><input id="epg" inputmode="url" autocapitalize="off" placeholder="Leeg = uit de playlist">
+<label>Extra gids-link (optioneel)</label><input id="epgx" inputmode="url" autocapitalize="off" placeholder="Vult alleen ontbrekende zenders aan">
 <label>Playlist vernieuwen</label><select id="rp"><option value="">Niet wijzigen</option><option value="start">Bij elke start</option><option value="daily">1× per dag</option><option value="weekly">1× per week</option><option value="manual">Alleen handmatig</option></select>
 <label>Gids vernieuwen</label><select id="re"><option value="">Niet wijzigen</option><option value="start">Bij elke start</option><option value="twice">2× per dag</option><option value="daily">1× per dag</option><option value="manual">Alleen handmatig</option></select>
 <h2>OpenSubtitles</h2><label>API-sleutel (Consumer)</label><input id="osk" autocapitalize="off" autocomplete="off">
@@ -194,7 +195,7 @@ function $(i){return document.getElementById(i).value.trim()}
 async function send(){const o={code:$('code')};
 if(md=='m'&&$('url'))o.playlist_url=$('url');
 if(md=='x'&&$('host')&&$('user')&&$('pass')){let h=$('host');if(!/^https?:/.test(h))h='http://'+h;h=h.replace(/\/+$/,'');o.playlist_url=h+'/get.php?username='+encodeURIComponent($('user'))+'&password='+encodeURIComponent($('pass'))+'&type=m3u_plus&output=ts'}
-if($('epg'))o.epg_url=$('epg');if($('rp'))o.refresh_playlist=$('rp');if($('re'))o.refresh_epg=$('re');
+if($('epg'))o.epg_url=$('epg');if($('epgx'))o.epg_extra_url=$('epgx');if($('rp'))o.refresh_playlist=$('rp');if($('re'))o.refresh_epg=$('re');
 if($('osk'))o.os_key=$('osk').replace(/\s/g,'');if($('osu'))o.os_user=$('osu');if(document.getElementById('osp').value)o.os_pass=document.getElementById('osp').value;
 msg.textContent='Versturen…';const ac=new AbortController();const t=setTimeout(()=>ac.abort(),10000);
 try{const r=await fetch('/import?t='+Date.now(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o),signal:ac.signal,cache:'no-store'});const j=await r.json();

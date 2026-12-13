@@ -61,7 +61,7 @@ class Sync(private val ctx: Context) {
 
     // ------------------------------------------------------------------ wat wordt gedeeld
 
-    private val SCALARS = listOf("playlistUrl", "epgUrl", "refreshPlaylist", "refreshEpg", "epgOffset", "pinHash", "lockOn",
+    private val SCALARS = listOf("playlistUrl", "epgUrl", "epgExtraUrl", "refreshPlaylist", "refreshEpg", "epgOffset", "pinHash", "lockOn",
         "subLang", "subSize", "subBg", "subPos", "softAudio", "autoSubs", "osKey", "osUser", "osPass", "sportF1", "sportFoot",
         "hy_thermo", "hy_airco1", "hy_airco2", "hy_comfort", "hy_resume", "hy_afval", "hy_bell", "hy_snap", "hy_hide", "hy_toffset", "niceLogos", "cleanNames")
     private val SETS = listOf("favs", "hidden", "hiddenM", "hiddenS")

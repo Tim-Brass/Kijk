@@ -42,7 +42,12 @@ class EpgRepository(ctx: Context) {
     fun updated(): Long = db.rawQuery("SELECT v FROM meta WHERE k='updated'", null).use { c -> if (c.moveToFirst()) c.getString(0).toLongOrNull() ?: 0 else 0 }
 
     /** @param progress (melding?, gedownloade bytes, totaal) */
-    fun refresh(urls: List<String>, progress: (String?, Long, Long) -> Unit): Int {
+    /**
+     * @param extraFrom bronnen vanaf deze index zijn "extra": daaruit alleen zenders die in de eigen gids ontbreken of
+     *   leeg zijn én in de playlist voorkomen ([wanted], genormaliseerde namen). Hun id's krijgen een voorvoegsel, zodat
+     *   ze nooit met de eigen gids botsen; bij het koppelen gaat de eigen gids altijd voor.
+     */
+    fun refresh(urls: List<String>, extraFrom: Int = urls.size, wanted: Set<String> = emptySet(), progress: (String?, Long, Long) -> Unit): Int {
         val now = System.currentTimeMillis()
         val keepFrom = now - 8 * DAY
         val keepUntil = now + 8 * DAY
@@ -59,6 +64,14 @@ class EpgRepository(ctx: Context) {
             val insChan = db.compileStatement("INSERT INTO chan (cid, name) VALUES (?, ?)")
             val insDisp = db.compileStatement("INSERT INTO disp (cid, name) VALUES (?, ?)")
             urls.forEachIndexed { i, url ->
+                val extra = i >= extraFrom
+                val pre = if (extra) "x$i:" else ""
+                // extra bron: namen die de eigen gids al met programma's heeft, overslaan
+                val covered: Set<String> = if (!extra) emptySet() else HashSet<String>().also { set ->
+                    db.rawQuery("SELECT name FROM chan WHERE cid IN (SELECT DISTINCT cid FROM prog)", null).use { c -> while (c.moveToNext()) set += c.getString(0) }
+                }
+                val keep = HashSet<String>()                      // extra bron: id's (met voorvoegsel) die we bewaren
+                val pendNames = ArrayList<Pair<String, String>>() // extra bron: (genormaliseerd, ruw) van de huidige zender
                 progress(if (urls.size > 1) "Gids ${i + 1} van ${urls.size} downloaden" else "Gids downloaden", 0, 0)
                 Net.open(url) { done, total -> progress(null, done, total) }.use { input ->
                     val p = Xml.newPullParser()
@@ -73,18 +86,22 @@ class EpgRepository(ctx: Context) {
                         if (ev == XmlPullParser.START_TAG) {
                             when (p.name) {
                                 "channel" -> {
-                                    chanId = p.getAttributeValue(null, "id")
-                                    chanId?.let { id -> insChan.bindString(1, id); insChan.bindString(2, normalize(id)); insChan.executeInsert() }
+                                    chanId = p.getAttributeValue(null, "id")?.let { pre + it }
+                                    if (extra) pendNames.clear()
+                                    else chanId?.let { id -> insChan.bindString(1, id); insChan.bindString(2, normalize(id)); insChan.executeInsert() }
                                 }
                                 "display-name" -> chanId?.let { id ->
                                     val raw = p.nextText().trim()
                                     if (raw.isNotEmpty()) {
-                                        insChan.bindString(1, id); insChan.bindString(2, normalize(raw)); insChan.executeInsert()
-                                        insDisp.bindString(1, id); insDisp.bindString(2, raw); insDisp.executeInsert()
+                                        if (extra) pendNames += normalize(raw) to raw
+                                        else {
+                                            insChan.bindString(1, id); insChan.bindString(2, normalize(raw)); insChan.executeInsert()
+                                            insDisp.bindString(1, id); insDisp.bindString(2, raw); insDisp.executeInsert()
+                                        }
                                     }
                                 }
                                 "programme" -> {
-                                    pCid = p.getAttributeValue(null, "channel")
+                                    pCid = p.getAttributeValue(null, "channel")?.let { pre + it }?.takeIf { !extra || it in keep }
                                     pStart = parseTime(p.getAttributeValue(null, "start")) ?: 0L
                                     pStop = parseTime(p.getAttributeValue(null, "stop")) ?: 0L
                                     title = null; desc = null; cat = null; hasIcon = false
@@ -103,7 +120,18 @@ class EpgRepository(ctx: Context) {
                             }
                         } else if (ev == XmlPullParser.END_TAG) {
                             when (p.name) {
-                                "channel" -> chanId = null
+                                "channel" -> {
+                                    // extra bron: alleen bewaren als de zender in de playlist staat en de eigen gids hem niet heeft
+                                    val id = chanId
+                                    if (extra && id != null && pendNames.any { (n, _) -> n in wanted } && pendNames.none { (n, _) -> n in covered }) {
+                                        keep += id
+                                        pendNames.forEach { (n, raw) ->
+                                            insChan.bindString(1, id); insChan.bindString(2, n); insChan.executeInsert()
+                                            insDisp.bindString(1, id); insDisp.bindString(2, raw); insDisp.executeInsert()
+                                        }
+                                    }
+                                    chanId = null
+                                }
                                 "programme" -> {
                                     val cid = pCid; val t = title
                                     if (pStop <= pStart) pStop = pStart + 30 * MINUTE

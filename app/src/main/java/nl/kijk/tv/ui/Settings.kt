@@ -69,6 +69,9 @@ private val OFFSETS = listOf(0, 30, 60, 90, 120, -120, -90, -60, -30)
 
 private fun <T> next(list: List<T>, cur: T) = list[(list.indexOf(cur) + 1).mod(list.size)]
 
+/** Gratis Nederlandse XMLTV-gids (epgshare01), als aanvulling op de eigen gids. */
+const val EPGSHARE_NL = "https://epgshare01.online/epgshare01/epg_ripper_NL1.xml.gz"
+
 private val SETTING_CATS = listOf(
     "Bron en playlist", "Zenders en gids", "Films en series", "Ondertitels en geluid",
     "Kinderslot", "Synchroniseren", "Kijkgeschiedenis", "Huis (Homey)", "Sport", "Meldingen", "Over de app",
@@ -111,6 +114,15 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
                     item { tick.hashCode(); SettingRow("Instellen via telefoon of laptop", when (val a = address) { null -> "…"; "-" -> "Niet beschikbaar (geen netwerk)"; else -> "$a · code ${PhoneServer.code}" }) { nav.push(Screen.Setup) } }
                     item { tick.hashCode(); SettingRow("Playlist", s.playlistUrl.let { u -> nl.kijk.tv.data.Xtream.fromPlaylistUrl(u)?.let { "Xtream · ${it.host}" } ?: u.take(60) }) { nav.push(Screen.Setup) } }
                     item { tick.hashCode(); SettingRow("Gids-link", s.epgUrl.ifBlank { "Uit de playlist" }.take(80)) { nav.push(Screen.Setup) } }
+                    item {
+                        tick.hashCode()
+                        val x = s.epgExtraUrl
+                        SettingRow("Extra gids-link", when {
+                            x.isBlank() -> "Uit · OK = gratis Nederlandse gids (epgshare01) gebruiken om ontbrekende zenders aan te vullen"
+                            x == EPGSHARE_NL -> "Aan: epgshare01 Nederland · vult alleen zenders aan die in je eigen gids ontbreken · OK = uit"
+                            else -> x.take(80) + " · OK = uit"
+                        }) { s.epgExtraUrl = if (x.isBlank()) EPGSHARE_NL else ""; changed(); vm.refreshEpg() }
+                    }
                     item { tick.hashCode(); SettingRow("Streamformaat (alleen deze tv)", if (s.liveHls) "In stukjes (HLS): stabieler als je aanbieder het heeft; werkt het niet, dan valt hij terug" else "Doorlopend: zoals altijd") { s.liveHls = !s.liveHls; changed() } }
                     item { tick.hashCode(); SettingRow("Playlist vernieuwen", PL_POLICIES.first { it.first == s.refreshPlaylist }.second) { s.refreshPlaylist = next(PL_POLICIES.map { it.first }, s.refreshPlaylist); changed() } }
                     item { tick.hashCode(); SettingRow("Gids vernieuwen", EPG_POLICIES.firstOrNull { it.first == s.refreshEpg }?.second ?: "") { s.refreshEpg = next(EPG_POLICIES.map { it.first }, s.refreshEpg); changed() } }

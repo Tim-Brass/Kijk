@@ -30,6 +30,8 @@ class Store(ctx: Context) {
     // ---- bron
     var playlistUrl: String get() = str("playlistUrl"); set(v) = put("playlistUrl", v)
     var epgUrl: String get() = str("epgUrl"); set(v) = put("epgUrl", v)
+    /** Extra gids-link: vult alleen zenders aan die in de eigen gids ontbreken of leeg zijn (bv. Viaplay TV). */
+    var epgExtraUrl: String get() = str("epgExtraUrl"); set(v) = put("epgExtraUrl", v)
     var refreshPlaylist: String get() = str("refreshPlaylist", "daily"); set(v) = put("refreshPlaylist", v)
     var refreshEpg: String get() = str("refreshEpg", "daily"); set(v) = put("refreshEpg", v)
     var playlistUpdated: Long get() = sp.getLong("playlistUpdated", 0); set(v) = putLong("playlistUpdated", v)
@@ -182,6 +184,7 @@ class Store(ctx: Context) {
         fun arr(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
         o.optString("playlist_url").takeIf { it.isNotBlank() }?.let { playlistUrl = it.trim() }
         if (o.has("epg_url")) epgUrl = o.optString("epg_url").trim()
+        if (o.has("epg_extra_url")) epgExtraUrl = o.optString("epg_extra_url").trim()
         arr("favs")?.let { favorites = it }
         arr("hidden")?.let { hiddenGroups = it }
         arr("hiddenM")?.let { hiddenMovieCats = it }

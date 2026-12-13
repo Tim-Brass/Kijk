@@ -73,6 +73,7 @@ fun SetupScreen(vm: AppViewModel, onPair: () -> Unit = {}, onGitHub: () -> Unit 
     var user by rememberSaveable { mutableStateOf("") }
     var pass by rememberSaveable { mutableStateOf("") }
     var epg by rememberSaveable { mutableStateOf(vm.store.epgUrl) }
+    var epgExtra by rememberSaveable { mutableStateOf(vm.store.epgExtraUrl) }
     var error by remember { mutableStateOf<String?>(null) }
     var url by remember { mutableStateOf(PhoneServer.url()) }
     var test by remember { mutableStateOf("Controleren…") }
@@ -121,7 +122,8 @@ fun SetupScreen(vm: AppViewModel, onPair: () -> Unit = {}, onGitHub: () -> Unit 
                 Field("Gebruikersnaam", user, { user = it })
                 Field("Wachtwoord", pass, { pass = it }, keyboard = KeyboardType.Password, secret = true)
             } else Field("Playlist-link (M3U)", m3u, { m3u = it }, "http://…/playlist.m3u", KeyboardType.Uri)
-            Field("Gids-link (XMLTV, optioneel)", epg, { epg = it }, if (xtream) "Leeg = gids van je Xtream-server" else "Leeg = gids-link uit de playlist", KeyboardType.Uri, last = true)
+            Field("Gids-link (XMLTV, optioneel)", epg, { epg = it }, if (xtream) "Leeg = gids van je Xtream-server" else "Leeg = gids-link uit de playlist", KeyboardType.Uri)
+            Field("Extra gids-link (optioneel)", epgExtra, { epgExtra = it }, "Vult alleen zenders aan die in je eigen gids ontbreken", KeyboardType.Uri, last = true)
             error?.let { Label(it, Modifier.padding(top = 4.dp), size = Kijk.Body, color = Kijk.Live, maxLines = 2) }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -135,6 +137,7 @@ fun SetupScreen(vm: AppViewModel, onPair: () -> Unit = {}, onGitHub: () -> Unit 
                         playlist = m3u.trim()
                         if (!playlist.startsWith("http")) { error = "Een playlist-link begint met http:// of https://"; return@save }
                     }
+                    vm.store.epgExtraUrl = epgExtra.trim()
                     vm.saveSource(playlist, epg.trim()); onDone()
                 }
                 if (vm.configured) PillButton("Annuleren") { onDone() }
