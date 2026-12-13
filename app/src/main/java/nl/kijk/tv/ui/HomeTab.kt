@@ -116,9 +116,8 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
         val order = vm.recentChannels.mapNotNull { k -> favs.firstOrNull { it.key == k } } + favs
         order.asSequence().mapNotNull { ch -> vm.nowNext(ch).firstOrNull()?.takeIf { it.isLive(vm.now) }?.let { ch to it } }.firstOrNull()
     }
-    val nowOnTv = remember(favs, vm.now / 60_000L, vm.epgMatch) {
-        favs.mapNotNull { ch -> vm.nowNext(ch).firstOrNull()?.takeIf { it.isLive(vm.now) }?.let { ch to it } }
-    }
+    // alle favorieten met wat er nu (of straks) op is; zonder gids blijft de zender gewoon in de rij
+    val favRow = remember(favs, vm.now, vm.epgMatch) { favs.map { ch -> ch to vm.nowNext(ch).firstOrNull() } }
     fun playChannel(ch: Channel) {
         val idx = vm.channels.indexOf(ch).coerceAtLeast(0)
         if (onPlay != null) onPlay(vm.channels, idx) else nav.push(Screen.Live(vm.channels, idx))
@@ -157,13 +156,11 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
                     onLive = { hs.tab = TAB_LIVE })
             }
             if (favs.isNotEmpty()) item(key = "favorites") {
-                HomeRow("Favorieten") {
-                    items(favs, key = { it.key }) { ch -> OrbitFavoriteCard(ch, u, onClick = { playChannel(ch) }) }
-                }
-            }
-            if (nowOnTv.isNotEmpty()) item(key = "nowtv") {
-                HomeRow("Nu op TV") {
-                    items(nowOnTv, key = { "now:" + it.first.key }) { (ch, prog) -> OrbitNowCard(vm, ch, prog, u) { playChannel(ch) } }
+                HomeRow("Favorieten · nu op TV") {
+                    items(favRow, key = { "fav:" + it.first.key }) { (ch, prog) ->
+                        if (prog != null) OrbitNowCard(vm, ch, prog, u) { playChannel(ch) }
+                        else OrbitNoInfoCard(ch, u) { playChannel(ch) }
+                    }
                 }
             }
             val f1 = vm.f1; val psv = vm.psvMatch; val table = vm.eredivisie

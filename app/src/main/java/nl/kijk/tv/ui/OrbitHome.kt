@@ -166,15 +166,24 @@ internal fun heroGreeting(now: Long): String = when (java.util.Calendar.getInsta
     else -> "Goedenacht"
 }
 
-/** Compacte favoriet: alleen het zenderlogo (210×104), niet bijgesneden; naam als het logo ontbreekt. */
+/** Favoriet zonder gids: zelfde maat als de programmakaart, met het zenderlogo en "Geen programma-info". */
 @Composable
-fun OrbitFavoriteCard(ch: Channel, u: Dp, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
-    FocusCard(onClick = onClick, onLongClick = onLongClick, modifier = Modifier.width(u * 210f).height(u * 104f)) { _ ->
-        ChannelLogo(ch.logo, ch.name, Modifier.fillMaxSize().padding(horizontal = u * 26f, vertical = u * 16f), plate = false)
+fun OrbitNoInfoCard(ch: Channel, u: Dp, onClick: () -> Unit) {
+    FocusCard(onClick = onClick, modifier = Modifier.width(u * 340f).height(u * 250f)) { _ ->
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().weight(1f).background(Orbit.Raised)) {
+                ChannelLogo(ch.logo, ch.name, Modifier.align(Alignment.Center).width(u * 150f).height(u * 76f), plate = false)
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = u * 16f, vertical = u * 10f)) {
+                Label("Geen programma-info", size = px(u, 25f), weight = FontWeight.SemiBold, color = Orbit.Secondary)
+                Label(shortName(ch.name), Modifier.padding(top = u * 2f), size = px(u, 20f), color = Orbit.Secondary)
+                Spacer(Modifier.height(u * 13f))
+            }
+        }
     }
 }
 
-/** Nu op TV: beeld boven, titel, zender · tijd en voortgang (340×250). */
+/** Favoriet met programma: beeld boven, titel, zender · tijd en voortgang (340×250). */
 @Composable
 fun OrbitNowCard(vm: AppViewModel, ch: Channel, prog: Programme, u: Dp, onClick: () -> Unit) {
     FocusCard(onClick = onClick, modifier = Modifier.width(u * 340f).height(u * 250f)) { _ ->
