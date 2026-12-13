@@ -403,7 +403,9 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
             // ▶: alleen de gids, halfdoorzichtig over de zender; het beeld loopt door
             Box(Modifier.fillMaxSize().background(Color(0xD90B0B0F)).padding(horizontal = Kijk.SafeH, vertical = Kijk.SafeV)) {
                 val ghs = remember { HomeState(TAB_GUIDE) }
-                GuideGrid(vm, nav, ghs, focusChannel = channel, onPlay = switchFromOverlay, onBeforeCatchup = { player.stop() })
+                androidx.compose.runtime.CompositionLocalProvider(LocalPlayingKey provides channel.key) {
+                    GuideGrid(vm, nav, ghs, focusChannel = channel, onPlay = switchFromOverlay, onBeforeCatchup = { player.stop() })
+                }
             }
         }
         // Terug: het hoofdmenu halfdoorzichtig over de zender, selectie op de tabbalk.

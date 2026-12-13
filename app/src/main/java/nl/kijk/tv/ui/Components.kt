@@ -220,3 +220,6 @@ fun LiveProgress(fraction: () -> Float, modifier: Modifier = Modifier, height: D
         if (f > 0f) drawRect(Orbit.Blue, size = androidx.compose.ui.geometry.Size(size.width * f, size.height))
     })
 }
+
+/** Zender die nu speelt (menu of gids over een zender): krijgt vast de blauwe "actief"-markering, los van de selectie. */
+val LocalPlayingKey = androidx.compose.runtime.compositionLocalOf<String?> { null }

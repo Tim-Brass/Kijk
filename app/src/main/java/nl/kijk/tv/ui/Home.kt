@@ -210,8 +210,8 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible
                     FadeIn(t) {
                     when (t) {
                         TAB_HOME -> HomeTab(vm, nav, hs, overlay?.onPlay)
-                        TAB_LIVE -> androidx.compose.runtime.CompositionLocalProvider(LocalDarkFocus provides true) { LiveTab(vm, nav, hs, overlay?.onPlay) }
-                        TAB_GUIDE -> androidx.compose.runtime.CompositionLocalProvider(LocalDarkFocus provides true) { GuideGrid(vm, nav, hs, focusChannel = overlay?.channel, autoFocus = guideGrabsFocus, onPlay = overlay?.onPlay, onBeforeCatchup = overlay?.onBeforeCatchup) }
+                        TAB_LIVE -> androidx.compose.runtime.CompositionLocalProvider(LocalDarkFocus provides true, LocalPlayingKey provides overlay?.channel?.key) { LiveTab(vm, nav, hs, overlay?.onPlay) }
+                        TAB_GUIDE -> androidx.compose.runtime.CompositionLocalProvider(LocalDarkFocus provides true, LocalPlayingKey provides overlay?.channel?.key) { GuideGrid(vm, nav, hs, focusChannel = overlay?.channel, autoFocus = guideGrabsFocus, onPlay = overlay?.onPlay, onBeforeCatchup = overlay?.onBeforeCatchup) }
                         TAB_FILMS -> VodTab(vm, nav, series = false, hs = hs)
                         TAB_SERIES -> VodTab(vm, nav, series = true, hs = hs)
                         TAB_SEARCH -> SearchTab(vm, nav)
@@ -278,7 +278,9 @@ private fun ChannelRowCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit, o
     val nn = vm.nowNext(ch)
     val cur = nn.firstOrNull()?.takeIf { it.isLive(vm.now) }
     val next = if (cur != null) nn.getOrNull(1) else nn.firstOrNull()
-    FocusCard(onClick = onClick, onLongClick = onLongClick, modifier = modifier, darkFocus = true) { _ ->
+    // de zender die nu speelt: vaste blauwe tint + rand (ORBIT "actief"), ook als de selectie elders staat
+    val playing = ch.key == LocalPlayingKey.current
+    FocusCard(onClick = onClick, onLongClick = onLongClick, modifier = modifier, darkFocus = true, selected = playing) { _ ->
         Box(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (!compact) Label(vm.shownNumber(ch).toString(), Modifier.width(40.dp), color = Kijk.Secondary)
