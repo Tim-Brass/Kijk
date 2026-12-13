@@ -326,7 +326,7 @@ private fun GuideRow(
                 // vaste breedte (ORBIT: focus = alleen de cyaan rand); te lange titels worden afgekapt, de volledige staat bovenin
                 val shown = w
                 FocusCard(
-                    onClick = { when { live -> onPlayLive(); catchup -> onCatchup(p); overlay -> onPlayLive(); p.start > vm.now -> vm.toggleReminder(ch, p) } },
+                    onClick = { when { live -> onPlayLive(); catchup -> onCatchup(p); past -> vm.notice = "Dit programma is niet terug te kijken"; overlay -> onPlayLive(); p.start > vm.now -> vm.toggleReminder(ch, p) } },
                     onLongClick = { if (p.start > vm.now) vm.toggleReminder(ch, p) },
                     onFocus = { onFocus(p) },
                     modifier = Modifier.offset(x = x).width(shown).fillMaxHeight()
