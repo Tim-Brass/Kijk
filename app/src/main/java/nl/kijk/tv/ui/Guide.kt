@@ -303,15 +303,13 @@ private fun GuideRow(
                 val live = p.isLive(vm.now)
                 val catchup = vm.canCatchup(ch, p)
                 val past = p.stop <= vm.now
-                // Smalle vakjes worden breder zolang ze geselecteerd zijn, zodat de titel leesbaar is.
-                var hasFocus by remember { mutableStateOf(false) }
-                val shown = if (hasFocus && w < 260.dp) 260.dp else w
+                // vaste breedte (ORBIT: focus = alleen de cyaan rand); te lange titels worden afgekapt, de volledige staat bovenin
+                val shown = w
                 FocusCard(
                     onClick = { when { live -> onPlayLive(); catchup -> onCatchup(p); overlay -> onPlayLive(); p.start > vm.now -> vm.toggleReminder(ch, p) } },
                     onLongClick = { if (p.start > vm.now) vm.toggleReminder(ch, p) },
                     onFocus = { onFocus(p) },
-                    modifier = Modifier.offset(x = x).zIndex(if (hasFocus) 1f else 0f).width(shown).fillMaxHeight()
-                        .onFocusChanged { hasFocus = it.hasFocus }
+                    modifier = Modifier.offset(x = x).width(shown).fillMaxHeight()
                         .focusRequester(reqs.getOrPut(p.start) { FocusRequester() })
                         .onPreviewKeyEvent { e -> move(p, e) },
                     current = live, shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1f,
@@ -322,7 +320,7 @@ private fun GuideRow(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (catchup) Label("↺ ", size = Kijk.Caption, color = Orbit.Focus, weight = Kijk.Bold)
                             if (vm.hasReminder(ch, p)) Label("🔔 ", size = Kijk.Caption)
-                            Label(p.title, size = Kijk.Caption, weight = Kijk.Semibold, color = if (past && !catchup && !f) Kijk.Secondary else Color.Unspecified)
+                            Label(p.title, size = Kijk.Caption, weight = Kijk.Semibold, color = if (past && !catchup && !f) Kijk.Secondary else Color.Unspecified, maxLines = 1)
                         }
                         if (shown >= 70.dp) Label(Format.range(p.start, p.stop), size = 10.sp(), color = secondary(f))
                     }
