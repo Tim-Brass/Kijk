@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by lazy { androidx.lifecycle.ViewModelProvider(this)[AppViewModel::class.java] }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        nl.kijk.tv.data.PerfMeter.init(this)
         setContent { KijkTheme { KijkApp(vm) } }
     }
     // GitHub: bijwerken bij het openen van Kijk en wegschrijven bij het verlaten (niet tussendoor)
@@ -167,6 +168,17 @@ private fun KijkApp(vm: AppViewModel) {
         }
     }
     val ctx = LocalContext.current
+    // prestatiemeter: naam van het scherm (Thuis-tabbladen en de zender zetten hun eigen naam)
+    LaunchedEffect(nav.top) {
+        when (val t = nav.top) {
+            is Screen.Home, is Screen.Live -> {}
+            is Screen.MovieDetail -> nl.kijk.tv.data.PerfMeter.screen = "Film-detail"
+            is Screen.ShowDetail -> nl.kijk.tv.data.PerfMeter.screen = "Serie-detail"
+            is Screen.Vod -> nl.kijk.tv.data.PerfMeter.screen = "Film/serie kijken"
+            is Screen.Doorbell -> nl.kijk.tv.data.PerfMeter.screen = "Deurbel"
+            else -> nl.kijk.tv.data.PerfMeter.screen = "Scherm: " + t.id.substringBefore(':')
+        }
+    }
 
     // Instellen via de telefoon: de ingebouwde webserver draait zolang de app open is.
     DisposableEffect(Unit) {

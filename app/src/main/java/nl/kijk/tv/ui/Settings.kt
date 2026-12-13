@@ -277,6 +277,14 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
                         }
                     }
                     item { SettingRow("Testversies ontvangen (alleen deze tv)", if (vm.betaUpdates) "Aan · je krijgt ook proefversies · OK = uit" else "Uit · alleen gewone versies · OK = aan") { vm.setBeta(!vm.betaUpdates) } }
+                    item {
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        val on = nl.kijk.tv.data.PerfMeter.enabled
+                        val url = address?.takeIf { it != "-" }?.let { "$it/perf?code=${PhoneServer.code}" } ?: "/perf"
+                        SettingRow("Prestatiemeting (alleen deze tv)", if (on) "Aan · uitkomst op je telefoon of laptop: $url · OK = uit" else "Uit · meet waar de app hapert · OK = aan") {
+                            nl.kijk.tv.data.PerfMeter.setEnabled(ctx, !on)
+                        }
+                    }
                     item { tick.hashCode(); SettingRow("App", "Versie ${BuildConfig.VERSION_NAME} · ${vm.allChannels.size} zenders") { } }
                 }
             }

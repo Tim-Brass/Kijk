@@ -409,6 +409,7 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
         // Terug: het hoofdmenu halfdoorzichtig over de zender, selectie op de tabbalk.
         // Na de eerste keer blijft het opgebouwd (onzichtbaar), zodat het daarna meteen verschijnt.
         var menuBuilt by remember { mutableStateOf(false) }
+        LaunchedEffect(showMenu) { if (!showMenu) nl.kijk.tv.data.PerfMeter.screen = "Zender kijken" }
         if (showMenu) menuBuilt = true
         if (menuBuilt) Box(Modifier.fillMaxSize().keptHidden(!showMenu)) {
             HomeScreen(vm, nav, HomeOverlay(channel, onPlay = switchFromOverlay, onClose = { showMenu = false }, onBeforeCatchup = { player.stop() }), visible = showMenu)

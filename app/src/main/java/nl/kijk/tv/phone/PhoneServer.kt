@@ -120,12 +120,16 @@ object PhoneServer {
         when {
             method == "OPTIONS" -> send("204 No Content", "text/plain", ByteArray(0))
             method == "GET" && path == "/" -> send("200 OK", "text/html; charset=utf-8", PAGE.replace("{{CODE}}", query["code"]?.filter { it.isDigit() } ?: "").toByteArray())
-            method == "GET" && (path == "/crash" || path == "/log" || path == "/homey") && (query["code"] != code || System.currentTimeMillis() < lockedUntil) -> {
+            method == "GET" && (path == "/crash" || path == "/log" || path == "/homey" || path == "/perf") && (query["code"] != code || System.currentTimeMillis() < lockedUntil) -> {
                 if (query["code"] != code && ++badCodes >= 10) { lockedUntil = System.currentTimeMillis() + 5 * 60_000L; badCodes = 0 }
                 send("403 Forbidden", "text/plain; charset=utf-8", "Voeg ?code=<koppelcode> toe (Instellingen › Instellen via telefoon).".toByteArray())
             }
             method == "GET" && path == "/crash" -> send("200 OK", "text/plain; charset=utf-8",
                 (filesDir?.let { java.io.File(it, "crash_last.txt") }?.takeIf { it.exists() }?.readText() ?: "Geen crash bewaard.").toByteArray())
+            method == "GET" && path == "/perf" -> {
+                if (query["reset"] == "1") nl.kijk.tv.data.PerfMeter.reset()
+                send("200 OK", "text/plain; charset=utf-8", nl.kijk.tv.data.PerfMeter.report().toByteArray())
+            }
             method == "GET" && path == "/log" -> send("200 OK", "text/plain; charset=utf-8", nl.kijk.tv.data.ImageLog.text().toByteArray())
             (method == "GET" || method == "POST") && path == "/homey/deurbel" -> {
                 val h = doorbellHandler
