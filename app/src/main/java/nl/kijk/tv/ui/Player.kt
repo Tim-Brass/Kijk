@@ -417,7 +417,8 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
 
         AnimatedVisibility(showInfo, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.align(Alignment.BottomCenter)) {
             val shown = browse?.let { list.getOrNull(it) } ?: channel
-            InfoOverlay(vm, shown, browsing = browse != null, canRestart = current()?.let { vm.canRestart(channel, it) } == true && browse == null)
+            InfoOverlay(vm, shown, browsing = browse != null, canRestart = current()?.let { vm.canRestart(channel, it) } == true && browse == null,
+                format = if (!vm.store.liveHls || browse != null) null else if (hlsNow) "HLS" else "Doorlopend")
         }
         val switchFromOverlay: (List<Channel>, Int) -> Unit = { l, i ->
             showGuide = false; showMenu = false
@@ -479,7 +480,7 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
 }
 
 @Composable
-private fun InfoOverlay(vm: AppViewModel, ch: Channel, browsing: Boolean, canRestart: Boolean) {
+private fun InfoOverlay(vm: AppViewModel, ch: Channel, browsing: Boolean, canRestart: Boolean, format: String? = null) {
     val nn = vm.nowNext(ch)
     val current = nn.firstOrNull()?.takeIf { it.isLive(vm.now) }
     val next = if (current != null) nn.getOrNull(1) else nn.firstOrNull()
@@ -502,6 +503,13 @@ private fun InfoOverlay(vm: AppViewModel, ch: Channel, browsing: Boolean, canRes
                         vm.variantLabel(ch).takeIf { it.isNotEmpty() }?.let { Label("  · $it", size = Kijk.Headline, color = Kijk.Secondary) }
                         if (ch.key in vm.favorites) Label("  ★", size = Kijk.Title, color = Orbit.Blue)
                         if (ch.archiveDays > 0) Label("  ↺", size = Kijk.Title, color = Orbit.Focus)
+                        // streamformaat (alleen als de instelling aan staat): HLS = in stukjes, Doorlopend = niet omgezet of teruggevallen
+                        if (format != null) {
+                            Spacer(Modifier.width(12.dp))
+                            Box(Modifier.border(1.dp, if (format == "HLS") Orbit.Focus else Orbit.Border, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 2.dp)) {
+                                Label(format, size = Kijk.Caption, weight = Kijk.Semibold, color = if (format == "HLS") Orbit.Focus else Kijk.Secondary)
+                            }
+                        }
                     }
                     if (current != null) Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         LiveBadge(); Spacer(Modifier.width(8.dp))
