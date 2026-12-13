@@ -181,6 +181,14 @@ fun GuideGrid(
                     for (i in 0 until (WINDOW / STEP).toInt()) {
                         Label(Format.time(winStart + i * STEP), Modifier.offset(x = CHAN_W + 8.dp + perMin * (i * STEP / MINUTE).toFloat()), size = Kijk.Caption, color = Kijk.Secondary)
                     }
+                    // rood labeltje "NU" boven de nu-lijn (schuift mee met de snelle klok, alleen in de layout-fase)
+                    if (vm.now in winStart until winStart + WINDOW) Box(
+                        Modifier.offset {
+                            val x = CHAN_W + 8.dp + perMin * ((vm.tick - winStart) / MINUTE).toFloat()
+                            androidx.compose.ui.unit.IntOffset((x - 13.dp).roundToPx(), 0)
+                        }.width(26.dp).align(Alignment.BottomStart).background(Orbit.Live, RoundedCornerShape(4.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) { Label("NU", size = Kijk.Caption, weight = Kijk.Bold, color = Color.White) }
                 }
                 Box(Modifier.fillMaxSize()) {
                     LazyColumn(state = state, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
@@ -195,9 +203,12 @@ fun GuideGrid(
                         }
                     }
                     // nu-lijn
-                    val now = vm.now
-                    if (now in winStart until winStart + WINDOW) {
-                        Box(Modifier.offset(x = CHAN_W + 8.dp + perMin * ((now - winStart) / MINUTE).toFloat()).width(2.dp).fillMaxHeight().background(Orbit.Blue))
+                    // dun, in het lichtere blauw; positie uit de snelle klok, gelezen in de layout-fase
+                    if (vm.now in winStart until winStart + WINDOW) {
+                        Box(Modifier.offset {
+                            val x = CHAN_W + 8.dp + perMin * ((vm.tick - winStart) / MINUTE).toFloat()
+                            androidx.compose.ui.unit.IntOffset(x.roundToPx(), 0)
+                        }.width(1.dp).fillMaxHeight().background(Orbit.Focus))
                     }
                 }
             }
