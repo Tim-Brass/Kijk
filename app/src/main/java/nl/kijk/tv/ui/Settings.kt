@@ -119,8 +119,8 @@ fun SettingsTab(vm: AppViewModel, nav: Nav) {
                         val x = s.epgExtraUrl
                         SettingRow("Extra gids-link", when {
                             x.isBlank() -> "Uit · OK = gratis Nederlandse gids (epgshare01) gebruiken om ontbrekende zenders aan te vullen"
-                            x == EPGSHARE_NL -> "Aan: epgshare01 Nederland · vult alleen zenders aan die in je eigen gids ontbreken · OK = uit"
-                            else -> x.take(80) + " · OK = uit"
+                            x == EPGSHARE_NL -> "Aan (epgshare01 NL) · " + (if (vm.epgBusy) "bezig…" else vm.epgExtraText()) + " · OK = uit"
+                            else -> "Aan (eigen link) · " + (if (vm.epgBusy) "bezig…" else vm.epgExtraText()) + " · OK = uit"
                         }) { s.epgExtraUrl = if (x.isBlank()) EPGSHARE_NL else ""; changed(); vm.refreshEpg() }
                     }
                     item { tick.hashCode(); SettingRow("Streamformaat (alleen deze tv)", if (s.liveHls) "In stukjes (HLS): stabieler als je aanbieder het heeft; werkt het niet, dan valt hij terug" else "Doorlopend: zoals altijd") { s.liveHls = !s.liveHls; changed() } }

@@ -43,16 +43,17 @@ class EpgRepository(ctx: Context) {
 
     /** @param progress (melding?, gedownloade bytes, totaal) */
     /**
-     * @param extraFrom bronnen vanaf deze index zijn "extra": daaruit alleen zenders die in de eigen gids ontbreken of
-     *   leeg zijn én in de playlist voorkomen ([wanted], genormaliseerde namen). Hun id's krijgen een voorvoegsel, zodat
-     *   ze nooit met de eigen gids botsen; bij het koppelen gaat de eigen gids altijd voor.
+     * @param extraFrom bronnen vanaf deze index zijn "extra": hun id's krijgen een voorvoegsel (x1:…), zodat ze nooit met
+     *   de eigen gids botsen. Bij het koppelen gaat de eigen gids voor; de extra gids vult alleen zenders aan waarvoor
+     *   de eigen gids niets (meer) heeft.
      */
-    fun refresh(urls: List<String>, extraFrom: Int = urls.size, wanted: Set<String> = emptySet(), progress: (String?, Long, Long) -> Unit): Int {
+    fun refresh(urls: List<String>, extraFrom: Int = urls.size, progress: (String?, Long, Long) -> Unit): Int {
         val now = System.currentTimeMillis()
         val keepFrom = now - 8 * DAY
         val keepUntil = now + 8 * DAY
         var count = 0
         var withIcon = 0; var hasIcon = false; var iconHost: String? = null
+        val extraWithProg = HashSet<String>(); var hadExtra = false
         db.beginTransaction()
         try {
             // zoekindexen pas aan het einde in één keer opbouwen: per programma bijwerken is op tragere tv's veel duurder
@@ -66,11 +67,8 @@ class EpgRepository(ctx: Context) {
             urls.forEachIndexed { i, url ->
                 val extra = i >= extraFrom
                 val pre = if (extra) "x$i:" else ""
-                // extra bron: namen die de eigen gids al met programma's heeft, overslaan
-                val covered: Set<String> = if (!extra) emptySet() else HashSet<String>().also { set ->
-                    db.rawQuery("SELECT name FROM chan WHERE cid IN (SELECT DISTINCT cid FROM prog)", null).use { c -> while (c.moveToNext()) set += c.getString(0) }
-                }
-                val keep = HashSet<String>()                      // extra bron: id's (met voorvoegsel) die we bewaren
+                val keep = HashSet<String>()
+                if (extra) hadExtra = true                      // extra bron: id's (met voorvoegsel) die we bewaren
                 val pendNames = ArrayList<Pair<String, String>>() // extra bron: (genormaliseerd, ruw) van de huidige zender
                 progress(if (urls.size > 1) "Gids ${i + 1} van ${urls.size} downloaden" else "Gids downloaden", 0, 0)
                 Net.open(url) { done, total -> progress(null, done, total) }.use { input ->
@@ -102,6 +100,7 @@ class EpgRepository(ctx: Context) {
                                 }
                                 "programme" -> {
                                     pCid = p.getAttributeValue(null, "channel")?.let { pre + it }?.takeIf { !extra || it in keep }
+                                    if (extra && pCid != null) extraWithProg += pCid
                                     pStart = parseTime(p.getAttributeValue(null, "start")) ?: 0L
                                     pStop = parseTime(p.getAttributeValue(null, "stop")) ?: 0L
                                     title = null; desc = null; cat = null; hasIcon = false
@@ -123,7 +122,7 @@ class EpgRepository(ctx: Context) {
                                 "channel" -> {
                                     // extra bron: alleen bewaren als de zender in de playlist staat en de eigen gids hem niet heeft
                                     val id = chanId
-                                    if (extra && id != null && pendNames.any { (n, _) -> n in wanted } && pendNames.none { (n, _) -> n in covered }) {
+                                    if (extra && id != null && pendNames.isNotEmpty()) {
                                         keep += id
                                         pendNames.forEach { (n, raw) ->
                                             insChan.bindString(1, id); insChan.bindString(2, n); insChan.executeInsert()
@@ -154,6 +153,7 @@ class EpgRepository(ctx: Context) {
             progress("Gids: zoekindex opbouwen", -1, -1)
             db.execSQL("CREATE INDEX IF NOT EXISTS prog_cid ON prog (cid, start)")
             db.execSQL("CREATE INDEX IF NOT EXISTS prog_stop ON prog (stop)")
+            db.execSQL("INSERT OR REPLACE INTO meta (k, v) VALUES ('extra', ?)", arrayOf(if (!hadExtra) "" else extraWithProg.size.toString()))
             db.execSQL("INSERT OR REPLACE INTO meta (k, v) VALUES ('updated', ?)", arrayOf(now.toString()))
             db.execSQL("INSERT OR REPLACE INTO meta (k, v) VALUES ('built', ?)", arrayOf(now.toString()))
             db.execSQL("INSERT OR REPLACE INTO meta (k, v) VALUES ('icons', ?)", arrayOf("$withIcon|$count|${iconHost.orEmpty()}"))
@@ -168,6 +168,9 @@ class EpgRepository(ctx: Context) {
     fun iconStats(): Triple<Int, Int, String>? = db.rawQuery("SELECT v FROM meta WHERE k='icons'", null).use { c ->
         if (!c.moveToFirst()) null else c.getString(0).split('|').let { p -> Triple(p[0].toIntOrNull() ?: 0, p.getOrNull(1)?.toIntOrNull() ?: 0, p.getOrNull(2).orEmpty()) }
     }
+
+    /** Aantal zenders met programma's uit de extra gids bij de laatste update, of null als er geen extra gids was. */
+    fun extraCount(): Int? = runCatching { db.rawQuery("SELECT v FROM meta WHERE k = 'extra'", null).use { c -> if (c.moveToFirst()) c.getString(0) else null } }.getOrNull()?.toIntOrNull()
 
     fun stats(): EpgStats {
         val progs = db.rawQuery("SELECT COUNT(*) FROM prog", null).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
@@ -246,9 +249,15 @@ class EpgRepository(ctx: Context) {
 
         val out = HashMap<String, String>()
         val norm = HashMap<String, String>()   // veel zenders delen dezelfde naam (HD/FHD/4K-varianten)
+        fun isExtra(cid: String) = cid.length > 3 && cid[0] == 'x' && (cid[2] == ':' || cid[3] == ':') && cid.substring(1, cid.indexOf(':')).all { it.isDigit() }
+        val hasExtra = ids.any { isExtra(it) }
+        // zenders met programma's vanaf nu (eigen gids leeg/verouderd → extra gids mag aanvullen)
+        val live = if (!hasExtra) emptySet() else HashSet<String>().also { set ->
+            runCatching { db.rawQuery("SELECT DISTINCT cid FROM prog WHERE stop > ?", arrayOf(System.currentTimeMillis().toString())).use { c -> while (c.moveToNext()) set += c.getString(0) } }
+        }
         fun byNameCached(name: String, want: String?): String? {
             val n = norm.getOrPut(name) { normalize(name) }
-            val cands = byName[n] ?: return null
+            val cands = (byName[n] ?: return null).let { l -> if (hasExtra) l.filter { !isExtra(it) }.ifEmpty { return null } else l }
             if (want != null) {
                 cands.firstOrNull { cidCountry(it) == want }?.let { return it }
                 return cands.firstOrNull { cidCountry(it) == null }
@@ -264,10 +273,19 @@ class EpgRepository(ctx: Context) {
             }
             val want = countryOf(ch.name) ?: countryOf(ch.group)
             val t = ch.tvgId
-            val cid = t?.let { if (it in ids) it else lower[it.lowercase()] }
+            var cid = t?.let { if (it in ids) it else lower[it.lowercase()] }
                 ?: t?.let { byNameCached(it, want) }
                 ?: byNameCached(ch.name, want)
                 ?: ch.tvgName?.let { byNameCached(it, want) }
+            // extra gids alleen als de eigen gids voor deze zender niets (meer) heeft
+            if (hasExtra && (cid == null || cid !in live)) {
+                val alt = listOfNotNull(ch.name, ch.tvgName, t).firstNotNullOfOrNull { nm ->
+                    byName[norm.getOrPut(nm) { normalize(nm) }]?.filter { it in live && isExtra(it) }?.let { l ->
+                        l.firstOrNull { want != null && cidCountry(it) == want } ?: l.firstOrNull()
+                    }
+                }
+                if (alt != null) cid = alt
+            }
             if (cid != null) out[ch.key] = cid
         }
         return out

@@ -509,8 +509,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             stepTimes.clear(); timeStep("gids downloaden")
             withContext(Dispatchers.IO) {
                 var label = "Gids downloaden"
-                val wanted = allChannels.mapTo(HashSet()) { nl.kijk.tv.data.EpgRepository.normalize(it.name) }
-                epg.refresh(urls, extraFrom = mainUrls.size, wanted = wanted) { msg, d, t ->
+                epg.refresh(urls, extraFrom = mainUrls.size) { msg, d, t ->
                     if (msg != null && msg.trimEnd('…') != label) {
                         label = msg.trimEnd('…')
                         timeStep(label.lowercase().let { if ("download" in it) "gids downloaden" else if ("zoekindex" in it) "zoekindex" else if ("verwerk" in it || "inlez" in it) "gids verwerken" else it })
@@ -1004,6 +1003,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { epgMatch = withContext(Dispatchers.IO) { epg.match(allChannels, store.epgLinks) }; refreshNowNext(); dataVersion++ }
     }
     private var statsCache: Pair<Long, nl.kijk.tv.data.EpgStats>? = null
+    /** Uitleg bij de extra gids: hoeveel zenders erin staan en welke playlist-zenders hij aanvult. */
+    fun epgExtraText(): String {
+        val n = epg.extraCount() ?: return "nog niet geladen · kies Gids nu bijwerken"
+        val rx = Regex("^x\\d+:")
+        val used = allChannels.filter { c -> epgMatch[c.key]?.let { rx.containsMatchIn(it) } == true }
+            .map { it.name.replace(Regex("(?i)\\b(fhd|uhd|hd|sd|4k)\\b"), "").trim() }.distinct()
+        return "$n zenders in extra gids · " + if (used.isEmpty()) "vult niets aan (geen ontbrekende zender gevonden)"
+            else "vult aan: " + used.take(4).joinToString(", ") + if (used.size > 4) " en ${used.size - 4} meer" else ""
+    }
+
     fun epgStatsText(): String {
         // tellen in de gids-database is zwaar: alleen opnieuw na een gidsupdate
         val upd0 = epg.updated()
