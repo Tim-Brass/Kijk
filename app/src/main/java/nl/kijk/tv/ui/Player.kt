@@ -99,7 +99,12 @@ fun buildPlayer(ctx: Context, softAudio: Boolean = true): ExoPlayer {
         .setExtensionRendererMode(if (softAudio) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
     // DefaultDataSource: naast http ook lokale bestanden (de gedownloade OpenSubtitles-ondertitels)
     val data = androidx.media3.datasource.DefaultDataSource.Factory(ctx, http)
-    return ExoPlayer.Builder(ctx, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(data, extractors)).build()
+    // Iets grotere voorraad dan standaard (start 2,5 s → 4 s, na hapering 5 s → 6 s, vooruit 50 s → 30 s):
+    // korte haperingen opvangen zonder veel extra geheugen. Geen sprongen naar live.
+    val load = androidx.media3.exoplayer.DefaultLoadControl.Builder()
+        .setBufferDurationsMs(30_000, 30_000, 4_000, 6_000)
+        .build()
+    return ExoPlayer.Builder(ctx, renderers).setLoadControl(load).setMediaSourceFactory(DefaultMediaSourceFactory(data, extractors)).build()
 }
 
 fun mediaItem(url: String, start: MediaItem.Builder.() -> Unit = {}): MediaItem = MediaItem.Builder().setUri(url).apply {
