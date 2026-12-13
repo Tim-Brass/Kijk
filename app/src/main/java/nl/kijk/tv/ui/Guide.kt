@@ -99,7 +99,7 @@ fun GuideGrid(
     // "Alleen favorieten": al je favorieten, uit elke groep (zoals de favorietenlijst in Live), niet alleen die in de gekozen groep
     val base = remember(vm.dataVersion, hs.group, vm.favorites, vm.unlocked, favOnly) { vm.list(if (favOnly) nl.kijk.tv.GROUP_FAV else hs.group) }
     val list = remember(base, favOnly, archOnly, vm.favorites, vm.epgMatch, vm.store.guideHideNoEpg, vm.store.guideMerge) {
-        vm.guideList(base.filter { (!favOnly || it.key in vm.favorites) && (!archOnly || it.archiveDays > 0) }, favOnly)
+        vm.guideList(base.filter { (!favOnly || it.key in vm.favorites) && (!archOnly || vm.archiveDaysOf(it) > 0) }, favOnly)
     }
     val state = rememberLazyListState()
     val nowFocus = remember { FocusRequester() }
@@ -191,6 +191,10 @@ fun GuideGrid(
                     ) { Label("LIVE", size = Kijk.Caption, weight = Kijk.Bold, color = Color.White) }
                 }
                 Box(Modifier.fillMaxSize()) {
+                    // per hele zender scrollen: nooit een halve rij bovenin
+                    val rowPitch = with(androidx.compose.ui.platform.LocalDensity.current) { (ROW_H + 6.dp).toPx() }
+                    val snap = remember(rowPitch) { RowSnapSpec(rowPitch) }
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides snap) {
                     LazyColumn(state = state, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
                         itemsIndexed(list, key = { _, ch -> ch.key }) { i, ch ->
                             GuideRow(vm, ch, winStart, perMin,
@@ -201,6 +205,7 @@ fun GuideGrid(
                                 onCatchup = { p -> onBeforeCatchup?.invoke(); nav.push(Screen.Vod(listOf(catchupPlayable(vm, ch, p)), 0, 0L, null)) },
                             )
                         }
+                    }
                     }
                     // nu-lijn
                     // dun en rood (zelfde kleur als het LIVE-labeltje); positie uit de snelle klok, gelezen in de layout-fase
@@ -261,7 +266,7 @@ private fun GuideRow(
                         ChannelLogo(ch.logo, ch.name, Modifier.size(width = 108.dp, height = 32.dp), plate = false)
                         Row(Modifier.padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                             Label(shortName(ch.name), Modifier.weight(1f, fill = false), size = 10.sp, weight = Kijk.Semibold, maxLines = 1)
-                            if (ch.archiveDays > 0) Label(" ↺${ch.archiveDays}d", size = 10.sp, color = Orbit.Focus)
+                            vm.archiveDaysOf(ch).takeIf { it > 0 }?.let { Label(" ↺${it}d", size = 10.sp, color = Orbit.Focus) }
                         }
                     }
                 }
@@ -335,6 +340,11 @@ private fun GuideRow(
                         }
                         if (shown >= 70.dp) Label(Format.range(p.start, p.stop), size = 10.sp(), color = secondary(f))
                     }
+                    // wat al voorbij is (links van de LIVE-lijn) een grijzer waas; terugkijkbare programma's blijven in kleur
+                    if (!catchup && p.start < vm.now) Box(Modifier.matchParentSize().drawBehind {
+                        val frac = ((vm.tick - a).toFloat() / (b - a).coerceAtLeast(1L)).coerceIn(0f, 1f)
+                        if (frac > 0f) drawRect(Color(0x8C1E2228), size = androidx.compose.ui.geometry.Size(size.width * frac, size.height))
+                    })
                 }
             } }
         }
@@ -342,3 +352,15 @@ private fun GuideRow(
 }
 
 private fun Int.sp() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp)
+
+/**
+ * Gids: per hele rij scrollen. Schuift alleen in veelvouden van één rij (rijhoogte + tussenruimte), net genoeg om de
+ * gekozen zender helemaal in beeld te krijgen; zo blijft de bovenste rij altijd volledig zichtbaar.
+ */
+private class RowSnapSpec(private val pitch: Float) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = when {
+        offset < 0f -> -pitch * kotlin.math.ceil(-offset / pitch - 0.01f)                               // omhoog: hele rijen
+        offset + size > containerSize -> pitch * kotlin.math.ceil((offset + size - containerSize) / pitch - 0.01f) // omlaag
+        else -> 0f
+    }
+}

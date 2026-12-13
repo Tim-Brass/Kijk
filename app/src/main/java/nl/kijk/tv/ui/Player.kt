@@ -503,7 +503,7 @@ private fun InfoOverlay(vm: AppViewModel, ch: Channel, browsing: Boolean, canRes
                         Label(shortName(ch.name), size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
                         vm.variantLabel(ch).takeIf { it.isNotEmpty() }?.let { Label("  · $it", size = Kijk.Headline, color = Kijk.Secondary) }
                         if (ch.key in vm.favorites) Label("  ★", size = Kijk.Title, color = Orbit.Blue)
-                        if (ch.archiveDays > 0) Label("  ↺", size = Kijk.Title, color = Orbit.Focus)
+                        if (vm.archiveDaysOf(ch) > 0) Label("  ↺", size = Kijk.Title, color = Orbit.Focus)
                         // streamformaat (alleen als de instelling aan staat): HLS = in stukjes, Doorlopend = niet omgezet of teruggevallen
                         if (format != null) {
                             Spacer(Modifier.width(12.dp))

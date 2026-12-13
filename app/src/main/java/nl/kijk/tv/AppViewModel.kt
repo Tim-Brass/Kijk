@@ -563,7 +563,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun list(group: String): List<Channel> = when (group) {
         GROUP_ALL -> channels
         GROUP_FAV -> channels.filter { it.key in favorites }
-        GROUP_ARCH -> channels.filter { it.archiveDays > 0 }
+        GROUP_ARCH -> channels.filter { archiveDaysOf(it) > 0 }
         GROUP_RECENT -> recentChannels.distinct().mapNotNull { k -> channels.firstOrNull { it.key == k } }
         else -> if (isLocked(group) && !unlocked) emptyList() else channels.filter { it.group == group }
     }
@@ -829,10 +829,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         t < earliest
     }
 
-    fun canCatchup(ch: Channel, p: Programme, at: Long = now) = p.stop <= at && ch.archiveDays > 0 && p.start > at - ch.archiveDays * DAY
-    fun canRestart(ch: Channel, p: Programme, at: Long = now) = ch.archiveDays > 0 && p.start <= at && p.start > at - ch.archiveDays * DAY
+    fun canCatchup(ch: Channel, p: Programme, at: Long = now): Boolean { val d = archiveDaysOf(ch); return p.stop <= at && d > 0 && p.start > at - d * DAY }
+    fun canRestart(ch: Channel, p: Programme, at: Long = now): Boolean { val d = archiveDaysOf(ch); return d > 0 && p.start <= at && p.start > at - d * DAY }
 
-    fun catchupUrl(ch: Channel, start: Long, stop: Long): String {
+    private var archAltFor: Pair<Any?, Any?>? = null
+    private var archAlt: Map<String, Channel> = emptyMap()
+    private val plusShift = Regex("\\+\\s*\\d")
+    /**
+     * Stream om terug te kijken: de zender zelf, anders een andere stream van hetzelfde kanaal (zelfde gids-koppeling
+     * of naam) die wel terugkijken heeft. Kanalen die later uitzenden (+1) worden nooit door elkaar gehaald.
+     * Werkt los van de instelling "samenvoegen". Live blijft altijd de eigen stream.
+     */
+    fun archiveSource(ch: Channel): Channel? {
+        if (ch.archiveDays > 0) return ch
+        if (archAltFor?.first !== allChannels || archAltFor?.second !== epgMatch) {
+            val m = HashMap<String, Channel>()
+            groupMap().values.forEach { g ->
+                g.filter { it.archiveDays == 0 }.forEach { c ->
+                    val shifted = plusShift.containsMatchIn(c.name)
+                    g.filter { it.archiveDays > 0 && plusShift.containsMatchIn(it.name) == shifted }
+                        .maxByOrNull { it.archiveDays }?.let { m[c.key] = it }
+                }
+            }
+            archAlt = m; archAltFor = allChannels to epgMatch
+        }
+        return archAlt[ch.key]
+    }
+    /** Dagen terugkijken voor dit kanaal (eigen stream of de vervanger). */
+    fun archiveDaysOf(ch: Channel): Int = archiveSource(ch)?.archiveDays ?: 0
+
+    fun catchupUrl(chIn: Channel, start: Long, stop: Long): String {
+        val ch = archiveSource(chIn) ?: chIn   // terugkijken via de stream die het heeft
         val s = start - offset; val e = stop - offset
         val xt = xtream
         return if (xt != null && ch.streamId != null && ch.catchupSource == null)

@@ -291,7 +291,7 @@ private fun ChannelRowCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit, o
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Label(shortName(ch.name), Modifier.weight(1f, fill = false), size = Kijk.Headline, weight = Kijk.Semibold)
                         if (showQuality) vm.variantLabel(ch).takeIf { it.isNotEmpty() }?.let { Label("  · $it", size = Kijk.Caption, color = Kijk.Secondary) }
-                        if (ch.archiveDays > 0) Label("  ↺", color = Kijk.Accent, weight = Kijk.Bold)
+                        if (vm.archiveDaysOf(ch) > 0) Label("  ↺", color = Kijk.Accent, weight = Kijk.Bold)
                     }
                     if (cur != null) {
                         Label(cur.title, color = Orbit.Text)
