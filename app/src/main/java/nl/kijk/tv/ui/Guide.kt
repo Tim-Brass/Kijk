@@ -2,6 +2,7 @@
 
 package nl.kijk.tv.ui
 
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -246,17 +247,21 @@ private fun GuideRow(
     }
     val winEnd = winStart + WINDOW
     val chanFocus = remember { FocusRequester() }
+    val emptyReq = remember { FocusRequester() }
+    // links/rechts: altijd 1 uur verder/eerder; na het verschuiven de selectie op het programma dat op dat moment loopt
+    var wantAt by remember { mutableStateOf<Long?>(null) }
     // gids geopend vanuit een zender: selectie op het programma dat nu loopt
     LaunchedEffect(autoFocus, progs) {
         val ps = progs ?: return@LaunchedEffect
         if (!autoFocus) return@LaunchedEffect
         val live = ps.firstOrNull { it.isLive(System.currentTimeMillis()) && it.stop > winStart && it.start < winEnd }
-        if (live != null) want = live.start else { delay(80); runCatching { chanFocus.requestFocus() } }
+        val first = live ?: ps.firstOrNull { it.stop > winStart && it.start < winEnd }
+        if (first != null) want = first.start else { delay(80); runCatching { emptyReq.requestFocus() } }
         onAutoFocused()
     }
     Row(Modifier.fillMaxWidth().height(ROW_H)) {
         val playing = ch.key == LocalPlayingKey.current   // zender die nu speelt: vaste blauwe markering
-        FocusCard(onClick = onPlayLive, onLongClick = { vm.toggleFavorite(ch) }, onFocus = { onFocus(null) }, selected = playing, modifier = Modifier.width(CHAN_W).fillMaxHeight().focusRequester(chanFocus), focusedScale = 1.02f, darkFocus = true) { _ ->
+        FocusCard(onClick = onPlayLive, onLongClick = { vm.toggleFavorite(ch) }, onFocus = { onFocus(null) }, selected = playing, modifier = Modifier.width(CHAN_W).fillMaxHeight().focusRequester(chanFocus).focusProperties { canFocus = false }, focusedScale = 1.02f, darkFocus = true) { _ ->
             Box(Modifier.fillMaxSize()) {
                 // groot logo met de naam eronder, in hetzelfde vak; donker blijven met blauw randje bij selectie (zoals op Thuis)
                 Row(Modifier.fillMaxSize().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -278,6 +283,13 @@ private fun GuideRow(
         Box(Modifier.weight(1f).fillMaxHeight()) {
             val all = progs ?: emptyList()
             val inWin = all.filter { it.stop > winStart && it.start < winEnd }
+            LaunchedEffect(wantAt, inWin, progs) {
+                val t = wantAt ?: return@LaunchedEffect
+                if (progs == null) return@LaunchedEffect   // nog aan het laden: wachten
+                val hit = inWin.firstOrNull { it.start <= t && it.stop > t } ?: inWin.firstOrNull { it.start >= t } ?: inWin.lastOrNull()
+                wantAt = null
+                if (hit != null) want = hit.start else { delay(30); runCatching { emptyReq.requestFocus() } }
+            }
             LaunchedEffect(want, inWin) {
                 val target = want ?: return@LaunchedEffect
                 repeat(20) {
@@ -291,28 +303,26 @@ private fun GuideRow(
                 if (e.type != KeyEventType.KeyDown) return false
                 return when (e.key) {
                     Key.DirectionRight -> {
-                        // lang programma dat voorbij het venster loopt: de tijd per half uur verder schuiven, op hetzelfde programma blijven
-                        if (p.stop > winEnd + MINUTE) { if (onShift(1)) want = p.start; return true }
-                        val next = all.firstOrNull { it.start > p.start && it.start >= p.stop - MINUTE }
-                        if (next != null && onShow(next.start)) want = next.start else onShift(1)
+                        // altijd precies 1 uur verder; selectie naar wat er dan loopt op deze zender
+                        val t = maxOf(p.start, winStart) + HOUR
+                        if (onShift(2)) wantAt = t
                         true
                     }
                     Key.DirectionLeft -> {
-                        // lang programma dat vóór het venster begon: per half uur terug, op hetzelfde programma blijven
-                        if (p.start < winStart - MINUTE) { if (onShift(-1)) want = p.start; return true }
-                        val prev = all.lastOrNull { it.start < p.start && it.stop <= p.start + MINUTE }
-                        when {
-                            prev != null && onShow(maxOf(prev.start, prev.stop - STEP)) -> { want = prev.start; true }
-                            p.start <= winStart -> { onShift(-1); true }
-                            else -> false   // naar de zender links
-                        }
+                        // altijd precies 1 uur eerder (tot het begin van het terugkijkvenster); de zenderkolom wordt niet geselecteerd
+                        val t = maxOf(p.start, winStart) - HOUR
+                        if (onShift(-2)) wantAt = t
+                        true
                     }
                     else -> false
                 }
             }
             if (progs != null && inWin.isEmpty()) {
-                FocusCard(onClick = onPlayLive, onFocus = { onFocus(null) }, modifier = Modifier.fillMaxSize()
-                    .onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && onShift(1).let { true } }, focusedScale = 1f) { f ->
+                FocusCard(onClick = onPlayLive, onFocus = { onFocus(null) }, modifier = Modifier.fillMaxSize().focusRequester(emptyReq)
+                    .onPreviewKeyEvent { e ->
+                        if (e.type != KeyEventType.KeyDown) false
+                        else when (e.key) { Key.DirectionRight -> { onShift(2); true }; Key.DirectionLeft -> { onShift(-2); true }; else -> false }
+                    }, focusedScale = 1f) { f ->
                     Label(if (vm.hasEpg(ch)) "Geen programma-informatie" else "Geen gidsinformatie", Modifier.align(Alignment.CenterStart).padding(horizontal = 12.dp), size = Kijk.Caption, color = secondary(f))
                 }
             }
@@ -326,7 +336,7 @@ private fun GuideRow(
                 // vaste breedte (ORBIT: focus = alleen de cyaan rand); te lange titels worden afgekapt, de volledige staat bovenin
                 val shown = w
                 FocusCard(
-                    onClick = { when { live -> onPlayLive(); catchup -> onCatchup(p); overlay -> onPlayLive(); p.start > vm.now -> vm.toggleReminder(ch, p) } },
+                    onClick = { when { live -> onPlayLive(); catchup -> onCatchup(p); past -> vm.notice = "Dit programma is niet terug te kijken"; overlay -> onPlayLive(); p.start > vm.now -> vm.toggleReminder(ch, p) } },
                     onLongClick = { if (p.start > vm.now) vm.toggleReminder(ch, p) },
                     onFocus = { onFocus(p) },
                     modifier = Modifier.offset(x = x).width(shown).fillMaxHeight()
