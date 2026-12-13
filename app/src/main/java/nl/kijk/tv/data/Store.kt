@@ -97,6 +97,8 @@ class Store(ctx: Context) {
     /** Dolby/DTS-geluid in de app zelf omzetten (anders soms geen geluid via tv of soundbar). */
     var softAudio: Boolean get() = sp.getBoolean("softAudio", true); set(v) = putBool("softAudio", v)
     var autoSubs: Boolean get() = sp.getBoolean("autoSubs", true); set(v) = putBool("autoSubs", v)
+    /** Live-zenders als HLS ("in stukjes", .m3u8) i.p.v. één doorlopende stream; alleen deze tv (niet gesynchroniseerd). */
+    var liveHls: Boolean get() = sp.getBoolean("liveHls", false); set(v) = putBool("liveHls", v)
     var osKey: String get() = str("osKey"); set(v) = put("osKey", v)
     var osUser: String get() = str("osUser"); set(v) = put("osUser", v)
     var osPass: String get() = str("osPass"); set(v) = put("osPass", v)

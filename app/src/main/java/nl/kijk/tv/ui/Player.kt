@@ -102,6 +102,20 @@ fun buildPlayer(ctx: Context, softAudio: Boolean = true): ExoPlayer {
     return ExoPlayer.Builder(ctx, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(data, extractors)).build()
 }
 
+/**
+ * Live-adres als HLS (stukjes van een paar seconden, .m3u8) voor Xtream-achtige aanbieders:
+ *   host/live/user/pass/123(.ts)  en  host/user/pass/123(.ts)  →  host/live/user/pass/123.m3u8
+ * Lukt het omzetten niet (ander soort adres), dan blijft het adres zoals het is.
+ */
+private val hlsFailedKeys = mutableSetOf<String>()
+
+fun hlsUrl(url: String): String {
+    if (url.contains(".m3u8", ignoreCase = true)) return url
+    val m = Regex("""^(https?://[^/]+)/(?:live/)?([^/]+)/([^/]+)/(\d+)(?:\.ts)?(\?.*)?$""").find(url) ?: return url
+    val (host, user, pass, id) = m.destructured
+    return "$host/live/$user/$pass/$id.m3u8"
+}
+
 fun mediaItem(url: String, start: MediaItem.Builder.() -> Unit = {}): MediaItem = MediaItem.Builder().setUri(url).apply {
     if (url.contains(".m3u8", ignoreCase = true)) setMimeType(MimeTypes.APPLICATION_M3U8)
     start()
@@ -250,6 +264,7 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
     var showMenu by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }    // Terug: hoofdmenu over de zender (blijft open na een film/detailpagina)
     var tracks by remember { mutableStateOf(Tracks.EMPTY) }
     var buffering by remember { mutableStateOf(true) }
+    var hlsNow by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var retries by remember { mutableIntStateOf(0) }
     var errTick by remember { mutableIntStateOf(0) }                  // elke fout telt, ook dezelfde melding
@@ -299,12 +314,21 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().clearOverrides().build()
         applyPreferences(player, vm.subStyle)
         player.stop()   // oude stream eerst echt sluiten: je aanbieder staat maar één verbinding toe
-        player.setMediaItem(mediaItem(channel.url)); player.prepare(); player.playWhenReady = true
+        // streamformaat: "in stukjes" (HLS) als dat aan staat en niet eerder mislukte voor deze zender
+        hlsNow = vm.store.liveHls && channel.key !in hlsFailedKeys && hlsUrl(channel.url) != channel.url
+        player.setMediaItem(mediaItem(if (hlsNow) hlsUrl(channel.url) else channel.url)); player.prepare(); player.playWhenReady = true
         showInfo = true; browse = null; infoTick++
     }
     // Veel IPTV-streams haperen even: een paar keer opnieuw proberen.
     LaunchedEffect(errTick) {
         if (error == null) return@LaunchedEffect
+        // HLS werkt niet bij deze zender/aanbieder: meteen terug naar de doorlopende stream (voor de rest van de sessie)
+        if (hlsNow) {
+            hlsFailedKeys += channel.key; hlsNow = false; error = null
+            vm.notice = "In stukjes (HLS) werkt niet voor deze zender, terug naar doorlopend"
+            player.stop(); player.setMediaItem(mediaItem(channel.url)); player.prepare(); player.playWhenReady = true
+            return@LaunchedEffect
+        }
         // na 2 mislukte pogingen: over op de volgende variant (tijdelijk; je eigen keuze blijft bewaard)
         if (retries >= 2) {
             val next = vm.variants(channel).firstOrNull { it.key != channel.key && it.key !in tried + channel.key }
