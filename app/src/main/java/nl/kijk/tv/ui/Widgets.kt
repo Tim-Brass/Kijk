@@ -318,7 +318,7 @@ fun Modifier.baseline(): Modifier = drawBehind {
 fun SideItem(text: String, selected: Boolean, modifier: Modifier = Modifier, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
     // ORBIT: gekozen groep = blauwe tint met dunne blauwe rand; focus = cyaan rand; los van elkaar zichtbaar
     FocusCard(onClick = onClick, onFocus = onFocus, modifier = modifier.fillMaxWidth(), selected = selected) { _ ->
-        Label(text, Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), size = 13.sp,
+        Label(text, Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), size = 10.sp,
             weight = if (selected) Kijk.Semibold else Kijk.Medium, color = if (selected) Orbit.Text else Orbit.Secondary)
     }
 }
@@ -337,13 +337,13 @@ fun MenuStatus(p: LoadProgress?, message: String?, error: Boolean, modifier: Mod
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (p != null) {
             val frac = if (p.total > 0) (p.done.toFloat() / p.total).coerceIn(0f, 1f) else null
-            Label(p.label + (frac?.let { "… ${(it * 100).toInt()}%" } ?: "…"), size = 12.sp, color = Kijk.Secondary, maxLines = 1)
+            Label(p.label + (frac?.let { "… ${(it * 100).toInt()}%" } ?: "…"), size = 10.sp, color = Kijk.Secondary, maxLines = 1)
             Spacer(Modifier.width(8.dp))
             Box(Modifier.width(90.dp).height(3.dp).background(Orbit.Border, RoundedCornerShape(50))) {
                 Box(Modifier.fillMaxWidth(frac ?: 0.3f).height(3.dp).background(Orbit.Blue, RoundedCornerShape(50)))
             }
         } else if (message != null) {
-            Label(message, Modifier.widthIn(max = 520.dp), size = 12.sp, color = if (error) Kijk.Live else Kijk.Secondary, maxLines = 1)
+            Label(message, Modifier.widthIn(max = 520.dp), size = 10.sp, color = if (error) Kijk.Live else Kijk.Secondary, maxLines = 1)
         }
     }
 }

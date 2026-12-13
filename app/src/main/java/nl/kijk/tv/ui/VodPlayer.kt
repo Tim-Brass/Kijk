@@ -365,7 +365,7 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
         if ((buffering && !playing) || error != null) StatusBubble(error?.let { if (retries < 8) "Verbinding verbroken, opnieuw verbinden…" else it } ?: "Laden…", Modifier.align(Alignment.Center))
         else if (!playing && countdown == null && !ended && scrub == null) {
             Box(Modifier.align(Alignment.Center).size(96.dp).background(Color(0x99000000), CircleShape), contentAlignment = Alignment.Center) {
-                Label("❚❚", size = 34.sp, weight = Kijk.Bold, color = Color.White)
+                Label("❚❚", size = 26.5.sp, weight = Kijk.Bold, color = Color.White)
             }
         }
         subMsg?.let { StatusBubble(it, Modifier.align(Alignment.TopCenter).padding(top = Kijk.SafeV)) }

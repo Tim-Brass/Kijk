@@ -254,7 +254,7 @@ fun NewsTicker(vm: AppViewModel) {
     val frame = remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) { while (true) withFrameNanos { frame.longValue = it } }   // lichtkrant blijft lopen
     val tm = rememberTextMeasurer()
-    val style = TextStyle(color = Orbit.Text, fontSize = 14.sp)
+    val style = TextStyle(color = Orbit.Text, fontSize = 11.sp)
     val layouts = remember(news) { news.headlines.map { tm.measure(it, style) } }
     // zonder lezen-registratie: anders bouwt de lichtkrant zich elk frame opnieuw op
     val start = remember(news) { androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { frame.longValue } }
@@ -265,7 +265,7 @@ fun NewsTicker(vm: AppViewModel) {
     ) {
         Spacer(Modifier.width(28.dp))   // geen icoon: de koppen beginnen direct
         // scheidingsteken: een blauwe pipe in HIRU-blauw
-        val pipe = remember { tm.measure("|", TextStyle(color = Orbit.Blue, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) }
+        val pipe = remember { tm.measure("|", TextStyle(color = Orbit.Blue, fontSize = 12.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) }
         Canvas(Modifier.weight(1f).fillMaxHeight()) {
             val gap = 18.dp.toPx(); val eyeW = pipe.size.width.toFloat()
             val item = layouts.map { it.size.width + gap * 2 + eyeW }
@@ -335,11 +335,11 @@ private fun SportFooter(live: Boolean, countdown: String, channel: String?, acce
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             if (live) {
                 Box(Modifier.background(Color(0xFFFF3B30), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp)) {
-                    Label("LIVE", size = 11.sp, weight = Kijk.Bold, color = Color.White)
+                    Label("LIVE", size = 10.sp, weight = Kijk.Bold, color = Color.White)
                 }
                 Spacer(Modifier.width(8.dp))
-                Label(if (channel != null) "Nu op $channel" else "Nu bezig", size = 13.sp, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
-                if (channel != null) Label(" · OK om te kijken", size = 13.sp, color = Color(0xFFC7C7CC), maxLines = 1)
+                Label(if (channel != null) "Nu op $channel" else "Nu bezig", size = 10.sp, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
+                if (channel != null) Label(" · OK om te kijken", size = 10.sp, color = Color(0xFFC7C7CC), maxLines = 1)
             } else {
                 Canvas(Modifier.size(16.dp)) {
                     val st = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx(), cap = StrokeCap.Round)
@@ -349,9 +349,9 @@ private fun SportFooter(live: Boolean, countdown: String, channel: String?, acce
                     drawLine(accent, c, Offset(size.width * 0.72f, c.y), st.width, StrokeCap.Round)
                 }
                 Spacer(Modifier.width(8.dp))
-                Label(countdown, size = 13.sp, weight = Kijk.Semibold, color = accent, maxLines = 1)
-                if (channel != null) Label(" · op $channel", Modifier.weight(1f, fill = false), size = 13.sp, color = Color(0xFFC7C7CC), maxLines = 1)
-                if (reminder) Label("  🔔", size = 13.sp)
+                Label(countdown, size = 10.sp, weight = Kijk.Semibold, color = accent, maxLines = 1)
+                if (channel != null) Label(" · op $channel", Modifier.weight(1f, fill = false), size = 10.sp, color = Color(0xFFC7C7CC), maxLines = 1)
+                if (reminder) Label("  🔔", size = 10.sp)
             }
         }
     }
@@ -412,12 +412,12 @@ private fun F1Card(vm: AppViewModel, w: nl.kijk.tv.data.F1Weekend, tv: nl.kijk.t
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 12.dp, top = 10.dp, bottom = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoOr(nl.kijk.tv.data.Sports.F1_LOGO, Modifier.height(26.dp).width(52.dp)) {
-                    Box(Modifier.background(F1Red, RoundedCornerShape(5.dp)).padding(horizontal = 7.dp, vertical = 2.dp)) { Label("F1", size = 15.sp, weight = Kijk.Bold, color = Color.White) }
+                    Box(Modifier.background(F1Red, RoundedCornerShape(5.dp)).padding(horizontal = 7.dp, vertical = 2.dp)) { Label("F1", size = 11.5.sp, weight = Kijk.Bold, color = Color.White) }
                 }
                 Spacer(Modifier.width(8.dp))
-                Label(w.name.removeSuffix(" Grand Prix").let { if (it != w.name) "GP $it" else it }, size = 16.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
+                Label(w.name.removeSuffix(" Grand Prix").let { if (it != w.name) "GP $it" else it }, size = 12.5.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
             }
-            Label("${w.circuit.removeSuffix(" Circuit").removeSuffix(" International")} · ronde ${w.round}/${w.rounds}", Modifier.padding(top = 1.dp, bottom = 4.dp), size = 12.sp, color = Grey, maxLines = 1)
+            Label("${w.circuit.removeSuffix(" Circuit").removeSuffix(" International")} · ronde ${w.round}/${w.rounds}", Modifier.padding(top = 1.dp, bottom = 4.dp), size = 10.sp, color = Grey, maxLines = 1)
             // sessies links, circuit rechts: allebei boven de lijn
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Column(Modifier.width(158.dp)) {
@@ -429,8 +429,8 @@ private fun F1Card(vm: AppViewModel, w: nl.kijk.tv.data.F1Weekend, tv: nl.kijk.t
                                 .padding(horizontal = 8.dp, vertical = 1.dp),
                         ) {
                             val c = when { isNext -> Color.White; past -> Grey.copy(alpha = 0.55f); else -> Color(0xFFC7C7CC) }
-                            Label(s.name.replace("Vrije training", "VT").replace("Sprintkwalificatie", "Sprint-kwal."), Modifier.weight(1f), size = 12.sp, weight = if (isNext) Kijk.Bold else null, color = c, maxLines = 1)
-                            Label(dayTime(s.start), size = 12.sp, weight = if (isNext) Kijk.Bold else null, color = c)
+                            Label(s.name.replace("Vrije training", "VT").replace("Sprintkwalificatie", "Sprint-kwal."), Modifier.weight(1f), size = 10.sp, weight = if (isNext) Kijk.Bold else null, color = c, maxLines = 1)
+                            Label(dayTime(s.start), size = 10.sp, weight = if (isNext) Kijk.Bold else null, color = c)
                         }
                     }
                 }
@@ -466,14 +466,14 @@ private fun TableCard(t: nl.kijk.tv.data.Table, modifier: Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoOr(t.logo, Modifier.size(26.dp)) { }
                 if (t.logo != null) Spacer(Modifier.width(8.dp))
-                Label(t.competition, Modifier.weight(1f), size = 16.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
-                if (round > 0) Label("ronde $round", size = 12.sp, color = Grey)
+                Label(t.competition, Modifier.weight(1f), size = 12.5.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
+                if (round > 0) Label("ronde $round", size = 10.sp, color = Grey)
             }
             Row(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 1.dp, start = 8.dp, end = 8.dp)) {
-                Label("#", Modifier.width(20.dp), size = 11.sp, color = Grey); Spacer(Modifier.width(24.dp))
-                Label("Club", Modifier.weight(1f), size = 11.sp, color = Grey)
-                Label("W", Modifier.width(24.dp), size = 11.sp, color = Grey, align = androidx.compose.ui.text.style.TextAlign.End)
-                Label("Ptn", Modifier.width(30.dp), size = 11.sp, color = Grey, align = androidx.compose.ui.text.style.TextAlign.End)
+                Label("#", Modifier.width(20.dp), size = 10.sp, color = Grey); Spacer(Modifier.width(24.dp))
+                Label("Club", Modifier.weight(1f), size = 10.sp, color = Grey)
+                Label("W", Modifier.width(24.dp), size = 10.sp, color = Grey, align = androidx.compose.ui.text.style.TextAlign.End)
+                Label("Ptn", Modifier.width(30.dp), size = 10.sp, color = Grey, align = androidx.compose.ui.text.style.TextAlign.End)
             }
             shown.forEach { r ->
                 Box(Modifier.fillMaxWidth().padding(bottom = 1.dp).height(19.dp)) {
@@ -481,12 +481,12 @@ private fun TableCard(t: nl.kijk.tv.data.Table, modifier: Modifier) {
                     Box(Modifier.fillMaxWidth(r.points.toFloat() / max).fillMaxHeight()
                         .background(if (r.isPsv) PsvRed.copy(alpha = 0.32f) else Color(0x12FFFFFF), RoundedCornerShape(6.dp)))
                     Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Label("${r.rank}", Modifier.width(20.dp), size = 12.sp, weight = if (r.isPsv) Kijk.Bold else null, color = if (r.isPsv) Color.White else Grey)
+                        Label("${r.rank}", Modifier.width(20.dp), size = 10.sp, weight = if (r.isPsv) Kijk.Bold else null, color = if (r.isPsv) Color.White else Grey)
                         Box(Modifier.size(16.dp)) { LogoOr(r.logo, Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().background(Color(0x22FFFFFF), RoundedCornerShape(50))) } }
                         Spacer(Modifier.width(6.dp))
-                        Label(r.team, Modifier.weight(1f), size = 12.sp, weight = if (r.isPsv) Kijk.Bold else null, color = Color.White, maxLines = 1)
-                        Label("${r.played}", Modifier.width(24.dp), size = 12.sp, color = Color(0xFFC7C7CC), align = androidx.compose.ui.text.style.TextAlign.End)
-                        Label("${r.points}", Modifier.width(30.dp), size = 12.sp, weight = Kijk.Bold, color = Color.White, align = androidx.compose.ui.text.style.TextAlign.End)
+                        Label(r.team, Modifier.weight(1f), size = 10.sp, weight = if (r.isPsv) Kijk.Bold else null, color = Color.White, maxLines = 1)
+                        Label("${r.played}", Modifier.width(24.dp), size = 10.sp, color = Color(0xFFC7C7CC), align = androidx.compose.ui.text.style.TextAlign.End)
+                        Label("${r.points}", Modifier.width(30.dp), size = 10.sp, weight = Kijk.Bold, color = Color.White, align = androidx.compose.ui.text.style.TextAlign.End)
                     }
                 }
             }
@@ -499,8 +499,8 @@ private fun TableCard(t: nl.kijk.tv.data.Table, modifier: Modifier) {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(DividerC))
                         Row(Modifier.padding(top = 8.dp)) {
                             Label(when { d > 0 -> "PSV $d ${if (d == 1) "punt" else "punten"} voor"; d < 0 -> "PSV ${-d} ${if (d == -1) "punt" else "punten"} achter"; else -> "PSV gelijk" },
-                                size = 13.sp, weight = Kijk.Semibold, color = PsvRed, maxLines = 1)
-                            Label(" op ${other.team}", size = 13.sp, color = Color(0xFFC7C7CC), maxLines = 1)
+                                size = 10.sp, weight = Kijk.Semibold, color = PsvRed, maxLines = 1)
+                            Label(" op ${other.team}", size = 10.sp, color = Color(0xFFC7C7CC), maxLines = 1)
                         }
                     }
                 }
@@ -519,18 +519,18 @@ private fun MatchCard(vm: AppViewModel, m: nl.kijk.tv.data.Match, tv: nl.kijk.tv
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoOr(m.competitionLogo, Modifier.size(26.dp)) { }
                 if (m.competitionLogo != null) Spacer(Modifier.width(8.dp))
-                Label(m.competition, size = 16.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
+                Label(m.competition, size = 12.5.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
             }
             val live = vm.liveScore?.takeIf { it.state != "pre" && vm.psvMatch?.eventId == m.eventId }
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 TeamBadge(m.home, m.homeLogo, Modifier.weight(1f))
-                if (live != null) Label("${live.home} – ${live.away}", size = 30.sp, weight = Kijk.Bold, color = Color.White)
-                else Label("–", size = 20.sp, weight = Kijk.Bold, color = Color(0xFFC7C7CC))
+                if (live != null) Label("${live.home} – ${live.away}", size = 23.5.sp, weight = Kijk.Bold, color = Color.White)
+                else Label("–", size = 15.5.sp, weight = Kijk.Bold, color = Color(0xFFC7C7CC))
                 TeamBadge(m.away, m.awayLogo, Modifier.weight(1f))
             }
             if (live != null) LiveLine(live, Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp))
-            else Label(dayDateTime(m.start), Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp), size = 16.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
-            Label(listOfNotNull(m.venue, if (m.psvHome) "Thuis" else "Uit").joinToString(" · "), Modifier.align(Alignment.CenterHorizontally), size = 12.sp, color = Grey, maxLines = 1)
+            else Label(dayDateTime(m.start), Modifier.align(Alignment.CenterHorizontally).padding(top = 2.dp), size = 12.5.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
+            Label(listOfNotNull(m.venue, if (m.psvHome) "Thuis" else "Uit").joinToString(" · "), Modifier.align(Alignment.CenterHorizontally), size = 10.sp, color = Grey, maxLines = 1)
             Spacer(Modifier.weight(1f))
             SportFooter(sportLive(tv, m.start, "Wedstrijd", now), countdown(m.start, now, 2 * 3600_000L), tv?.channel?.name, accent, vm.hasSportReminder(tv, m.start))
         }
@@ -554,10 +554,10 @@ private fun LiveLine(l: nl.kijk.tv.data.LiveScore, modifier: Modifier) {
                 androidx.compose.animation.core.tween<Float>(900), androidx.compose.animation.core.RepeatMode.Reverse), label = "knipper")
             Box(Modifier.size(9.dp).background(Color(0xFFFF453A).copy(alpha = a), RoundedCornerShape(50)))
             Spacer(Modifier.width(6.dp))
-            Label("LIVE", size = 13.sp, weight = Kijk.Bold, color = Color(0xFFFF453A))
+            Label("LIVE", size = 10.sp, weight = Kijk.Bold, color = Color(0xFFFF453A))
             Spacer(Modifier.width(6.dp))
         }
-        Label(text, size = 16.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
+        Label(text, size = 12.5.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
     }
 }
 
@@ -567,7 +567,7 @@ private fun TeamBadge(name: String, logo: String?, modifier: Modifier) {
         Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
             LogoOr(logo, Modifier.fillMaxSize()) { Box(Modifier.size(36.dp).background(Color(0x22FFFFFF), RoundedCornerShape(50))) }
         }
-        Label(name, Modifier.padding(top = 3.dp), size = 13.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
+        Label(name, Modifier.padding(top = 3.dp), size = 10.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
     }
 }
 

@@ -161,9 +161,9 @@ fun YouthDetail(vm: AppViewModel, teams: List<String>, onClose: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Label("Jeugdvoetbal", size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
-                        Label("Programma van de clubwebsite", size = 12.sp, color = GreyJ)
+                        Label("Programma van de clubwebsite", size = 10.sp, color = GreyJ)
                     }
-                    Label("Terug = sluiten", size = 12.sp, color = GreyJ)
+                    Label("Terug = sluiten", size = 10.sp, color = GreyJ)
                 }
                 teams.forEach { team ->
                     val up = vm.youthUpcoming(team, 3)
@@ -173,11 +173,11 @@ fun YouthDetail(vm: AppViewModel, teams: List<String>, onClose: () -> Unit) {
                     up.forEachIndexed { i, m -> MatchLine(m, now, highlight = i == 0) }
                     last?.let { l ->
                         Label("Laatst gespeeld: ${dayLabel(l.start, now)} · ${l.home} – ${l.away}" + (l.result?.let { "  ·  $it" } ?: ""),
-                            Modifier.padding(top = 6.dp, start = 12.dp), size = 12.sp, color = GreyJ, maxLines = 1)
+                            Modifier.padding(top = 6.dp, start = 12.dp), size = 10.sp, color = GreyJ, maxLines = 1)
                     }
                 }
                 val sync = st?.synced?.takeIf { it > 0 }?.let { s -> "Bijgewerkt ${dayLabel(s, now).lowercase(Locale("nl"))} om ${hm(s)}" } ?: "Nog niet bijgewerkt"
-                Label(sync + (st?.error?.let { "  ·  $it" } ?: ""), Modifier.padding(top = 16.dp), size = 12.sp,
+                Label(sync + (st?.error?.let { "  ·  $it" } ?: ""), Modifier.padding(top = 16.dp), size = 10.sp,
                     color = if (st?.error != null) Color(0xFFFF9F0A) else GreyJ, maxLines = 2)
             }
         }
@@ -190,20 +190,20 @@ private fun MatchLine(m: YouthMatch, now: Long, highlight: Boolean) {
         .background(if (highlight) Color(0x1AFFD100) else Color.Transparent, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(150.dp)) {
-            Label(hm(m.start), size = 22.sp, weight = Kijk.Bold, color = if (m.cancelled) GreyJ else Color.White)
-            Label(dayLabel(m.start, now), size = 12.sp, color = Color(0xFFD1D1D6), maxLines = 1)
+            Label(hm(m.start), size = 17.sp, weight = Kijk.Bold, color = if (m.cancelled) GreyJ else Color.White)
+            Label(dayLabel(m.start, now), size = 10.sp, color = Color(0xFFD1D1D6), maxLines = 1)
         }
         OpponentBadge(m.opponent, 30.dp)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Label("${m.home} – ${m.away}", size = Kijk.Body, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
             Label(listOfNotNull(if (m.ourHome) "Thuis" else "Uit", m.type.takeIf { it.isNotBlank() }, "wedstrijd ${m.id}").joinToString(" · "),
-                size = 12.sp, color = GreyJ, maxLines = 1)
+                size = 10.sp, color = GreyJ, maxLines = 1)
         }
         when {
-            m.cancelled -> Label("Afgelast", size = 13.sp, weight = Kijk.Bold, color = Color(0xFFFF453A))
-            m.prevTime != null -> Label("was ${m.prevTime}", size = 13.sp, weight = Kijk.Semibold, color = Color(0xFFFF9F0A))
-            else -> Label(countdownJ(m.start, now), size = 13.sp, color = EmkYellow)
+            m.cancelled -> Label("Afgelast", size = 10.sp, weight = Kijk.Bold, color = Color(0xFFFF453A))
+            m.prevTime != null -> Label("was ${m.prevTime}", size = 10.sp, weight = Kijk.Semibold, color = Color(0xFFFF9F0A))
+            else -> Label(countdownJ(m.start, now), size = 10.sp, color = EmkYellow)
         }
     }
 }

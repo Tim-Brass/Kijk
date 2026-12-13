@@ -249,13 +249,13 @@ private fun GuideRow(
                         verticalArrangement = Arrangement.Center) {
                         ChannelLogo(ch.logo, ch.name, Modifier.size(width = 108.dp, height = 32.dp), plate = false)
                         Row(Modifier.padding(top = 1.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Label(shortName(ch.name), Modifier.weight(1f, fill = false), size = 11.sp, weight = Kijk.Semibold, maxLines = 1)
-                            if (ch.archiveDays > 0) Label(" ↺${ch.archiveDays}d", size = 11.sp, color = Orbit.Focus)
+                            Label(shortName(ch.name), Modifier.weight(1f, fill = false), size = 10.sp, weight = Kijk.Semibold, maxLines = 1)
+                            if (ch.archiveDays > 0) Label(" ↺${ch.archiveDays}d", size = 10.sp, color = Orbit.Focus)
                         }
                     }
                 }
                 // favoriet: sterretje rechtsboven in de hoek, de rest blijft staan
-                if (ch.key in vm.favorites) Label("★", Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 6.dp), size = 12.sp, color = Orbit.Blue)
+                if (ch.key in vm.favorites) Label("★", Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 6.dp), size = 10.sp, color = Orbit.Blue)
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -324,7 +324,7 @@ private fun GuideRow(
                             if (vm.hasReminder(ch, p)) Label("🔔 ", size = Kijk.Caption)
                             Label(p.title, size = Kijk.Caption, weight = Kijk.Semibold, color = if (past && !catchup && !f) Kijk.Secondary else Color.Unspecified)
                         }
-                        if (shown >= 70.dp) Label(Format.range(p.start, p.stop), size = 11.sp(), color = secondary(f))
+                        if (shown >= 70.dp) Label(Format.range(p.start, p.stop), size = 10.sp(), color = secondary(f))
                     }
                 }
             } }

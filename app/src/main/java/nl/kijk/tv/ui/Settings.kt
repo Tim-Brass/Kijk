@@ -635,7 +635,7 @@ fun GitHubSyncScreen(vm: AppViewModel, nav: Nav) {
                     Label(code.uri.removePrefix("https://"), size = Kijk.Headline, weight = Kijk.Semibold)
                     Spacer(Modifier.height(14.dp))
                     Label("2. Vul deze code in", size = Kijk.Body, color = Kijk.Secondary)
-                    Label(code.userCode, size = 44.sp, weight = Kijk.Bold, color = Color.White)
+                    Label(code.userCode, size = 34.5.sp, weight = Kijk.Bold, color = Color.White)
                     Spacer(Modifier.height(14.dp))
                     Label("3. Kies 'Authorize'. Deze tv gaat dan vanzelf verder.", size = Kijk.Body, color = Kijk.Secondary)
                     Spacer(Modifier.height(20.dp))

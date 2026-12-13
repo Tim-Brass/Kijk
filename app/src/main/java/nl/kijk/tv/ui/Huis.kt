@@ -85,8 +85,8 @@ fun HuisRow(vm: AppViewModel, nav: Nav) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Label("Huis", Modifier.padding(start = 12.dp), size = Kijk.Body, weight = Kijk.Semibold, color = Color(0xFFD1D1D6))
             val err = vm.hyError
-            if (err != null) Label("  ·  Homey niet bereikbaar", size = 12.sp, color = GreyH)
-            else if (vm.hyDevices.isEmpty()) Label("  ·  Homey zoeken…", size = 12.sp, color = GreyH)
+            if (err != null) Label("  ·  Homey niet bereikbaar", size = 10.sp, color = GreyH)
+            else if (vm.hyDevices.isEmpty()) Label("  ·  Homey zoeken…", size = 10.sp, color = GreyH)
         }
         // vaste tegelbreedte (5 passen in beeld); meer tegels → de rij schuift naar rechts
         // opzij hetzelfde gedrag als de film- en favorietenrijen (niet het op-en-neer-gedrag van Thuis)
@@ -125,7 +125,7 @@ private fun CardHead(title: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).background(color, RoundedCornerShape(50)))
         Spacer(Modifier.width(7.dp))
-        Label(title, size = 14.sp, weight = Kijk.Semibold, color = color)
+        Label(title, size = 11.sp, weight = Kijk.Semibold, color = color)
     }
 }
 
@@ -133,7 +133,7 @@ private fun CardHead(title: String, color: Color) {
 private fun CardFoot(text: String, color: Color = GreyH) {
     Column {
         Box(Modifier.fillMaxWidth().height(1.dp).background(LineH))
-        Label(text, Modifier.padding(top = 6.dp), size = 12.sp, color = color, maxLines = 1)
+        Label(text, Modifier.padding(top = 6.dp), size = 10.sp, color = color, maxLines = 1)
     }
 }
 
@@ -143,14 +143,14 @@ private fun TempCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) 
     HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_huis_temperatuur_tegel, bias = 0f, edge = TempC) {
         CardHead("Temperatuur", TempC)
         Row(verticalAlignment = Alignment.Bottom) {
-            Label(deg(vm.hyShown(t, "measure_temperature")), size = 30.sp, weight = Kijk.Bold, color = Color.White)
-            if (t?.num("target_temperature") != null) Label("  → ${deg(vm.hyShown(t, "target_temperature"))}", Modifier.padding(bottom = 5.dp), size = 13.sp, color = GreyH)
+            Label(deg(vm.hyShown(t, "measure_temperature")), size = 23.5.sp, weight = Kijk.Bold, color = Color.White)
+            if (t?.num("target_temperature") != null) Label("  → ${deg(vm.hyShown(t, "target_temperature"))}", Modifier.padding(bottom = 5.dp), size = 10.sp, color = GreyH)
         }
         listOfNotNull(vm.hyAirco1, vm.hyAirco2).forEach { a ->
             Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
-                Label(a.name, Modifier.weight(1f), size = 12.sp, color = Color(0xFFD1D1D6))
+                Label(a.name, Modifier.weight(1f), size = 10.sp, color = Color(0xFFD1D1D6))
                 val on = a.bool("onoff") != false
-                Label(if (on) degShort(a.num("target_temperature")) else "uit", size = 12.sp, weight = Kijk.Semibold, color = if (on) TempC else GreyH)
+                Label(if (on) degShort(a.num("target_temperature")) else "uit", size = 10.sp, weight = Kijk.Semibold, color = if (on) TempC else GreyH)
             }
         }
         Spacer(Modifier.weight(1f))
@@ -165,8 +165,8 @@ private fun LightCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit)
     HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_huis_verlichting_tegel, bias = 0f, edge = LightC) {
         CardHead("Verlichting", LightC)
         Row(verticalAlignment = Alignment.Bottom) {
-            Label("${on.size}", size = 30.sp, weight = Kijk.Bold, color = Color.White)
-            Label(if (on.size == 1) "  ruimte aan" else "  ruimtes aan", Modifier.padding(bottom = 5.dp), size = 13.sp, color = GreyH)
+            Label("${on.size}", size = 23.5.sp, weight = Kijk.Bold, color = Color.White)
+            Label(if (on.size == 1) "  ruimte aan" else "  ruimtes aan", Modifier.padding(bottom = 5.dp), size = 10.sp, color = GreyH)
         }
         // de ruimtes die aan zijn, daarna een paar die uit zijn
         Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -174,7 +174,7 @@ private fun LightCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(6.dp).background(if (r.on > 0) LightC else Color(0xFF3A3A40), RoundedCornerShape(50)))
                     Spacer(Modifier.width(6.dp))
-                    Label(r.zone.name, size = 12.sp, color = if (r.on > 0) Color.White else GreyH)
+                    Label(r.zone.name, size = 10.sp, color = if (r.on > 0) Color.White else GreyH)
                 }
             }
         }
@@ -391,14 +391,14 @@ private fun AfvalCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit)
     HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_huis_afval_tegel, bias = 0f, edge = AfvalC) {
         CardHead("Afval", AfvalC)
         if (next == null) {
-            Label(if (vm.hyAfval == null && vm.hyAfvalSettings == null) "Geen afval-app gevonden" else "Geen ophaaldagen", Modifier.padding(top = 8.dp), size = 13.sp, color = GreyH, maxLines = 2)
+            Label(if (vm.hyAfval == null && vm.hyAfvalSettings == null) "Geen afval-app gevonden" else "Geen ophaaldagen", Modifier.padding(top = 8.dp), size = 10.sp, color = GreyH, maxLines = 2)
             Spacer(Modifier.weight(1f))
         } else {
             Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.Center) {
                 same.forEach { WasteArt(it.type, if (same.size == 1) 58.dp else 46.dp, glow = true) }
             }
             Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Label(same.joinToString(" + ") { wasteLabel(it.type) }, size = 14.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
+                Label(same.joinToString(" + ") { wasteLabel(it.type) }, size = 11.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
                 Spacer(Modifier.width(6.dp))
                 WasteChip(days, next, afvalColor(next.type), soon = days != null && days <= 1)
             }
@@ -409,7 +409,7 @@ private fun AfvalCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit)
                 others.forEach { o ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         WasteArt(o.type, 20.dp, glow = false)
-                        Label("${((o.date!! - today) / 86_400_000L).toInt()} d", size = 11.sp, color = GreyH)
+                        Label("${((o.date!! - today) / 86_400_000L).toInt()} d", size = 10.sp, color = GreyH)
                     }
                 }
             }
@@ -490,7 +490,7 @@ private fun AfvalOverview(vm: AppViewModel, onClose: () -> Unit) {
                     Box(Modifier.size(10.dp).background(AfvalC, RoundedCornerShape(50)))
                     Spacer(Modifier.width(10.dp))
                     Label("Afval", Modifier.weight(1f), size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
-                    Label("Ophalen rond 10:00 · Terug = sluiten", size = 12.sp, color = GreyH)
+                    Label("Ophalen rond 10:00 · Terug = sluiten", size = 10.sp, color = GreyH)
                 }
                 if (byType.isEmpty()) {
                     Label("Geen ophaaldagen gevonden. Kies de afval-app in Instellingen › Huis.", Modifier.padding(top = 20.dp), size = Kijk.Body, color = GreyH, maxLines = 3)
@@ -502,13 +502,13 @@ private fun AfvalOverview(vm: AppViewModel, onClose: () -> Unit) {
                         Column(Modifier.width(170.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(Modifier.height(22.dp)) {
                                 if (isNext && d != null && d <= 1) Label("buiten zetten", Modifier.border(1.5.dp, afvalColor(it.type), RoundedCornerShape(50))
-                                    .padding(horizontal = 10.dp, vertical = 1.dp), size = 12.sp, color = afvalColor(it.type))
+                                    .padding(horizontal = 10.dp, vertical = 1.dp), size = 10.sp, color = afvalColor(it.type))
                             }
                             WasteArt(it.type, 118.dp, glow = isNext)
                             Label(wasteLabel(it.type), Modifier.padding(top = 10.dp), size = Kijk.Headline, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
                             Box(Modifier.padding(top = 6.dp)) { WasteChip(d, it, afvalColor(it.type), soon = isNext, big = true) }
-                            Label(it.date?.let { t -> dayFmt.format(t) } ?: "", Modifier.padding(top = 6.dp), size = 12.sp, color = GreyH, maxLines = 1)
-                            list.getOrNull(1)?.date?.let { t -> Label("daarna " + shortDay.format(t), size = 11.sp, color = Color(0xFF6E6E73), maxLines = 1) }
+                            Label(it.date?.let { t -> dayFmt.format(t) } ?: "", Modifier.padding(top = 6.dp), size = 10.sp, color = GreyH, maxLines = 1)
+                            list.getOrNull(1)?.date?.let { t -> Label("daarna " + shortDay.format(t), size = 10.sp, color = Color(0xFF6E6E73), maxLines = 1) }
                         }
                     }
                 }
@@ -530,7 +530,7 @@ fun HomeyImage(vm: AppViewModel, d: HDevice?, modifier: Modifier) {
         val snap = vm.hySnap?.takeIf { d?.id == vm.hyBell?.id }
         if (live != null && (snap == null || live.second > snap.second)) androidx.compose.foundation.Image(remember(live) { live.first.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else if (snap != null) androidx.compose.foundation.Image(remember(snap) { snap.first.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else if (path == null) Label("Geen beeld", size = 12.sp, color = GreyH)
+        else if (path == null) Label("Geen beeld", size = 10.sp, color = GreyH)
         else {
             val url = vm.homey.imageUrl(path, if (imgAt > 0) imgAt else vm.hyAt)
             // Homey geeft steeds hetzelfde adres voor het beeld: niet op schijf bewaren en bij elke verversing opnieuw ophalen
@@ -561,7 +561,7 @@ private fun BellCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) 
             (b?.imageAt ?: 0L) > 0 -> "Beeld ${ringTime(b!!.imageAt, vm.now)}"
             b == null -> "Geen deurbel gevonden"
             else -> "Nog niet aangebeld"
-        }, size = 12.sp, color = Color(0xFFD1D1D6))
+        }, size = 10.sp, color = Color(0xFFD1D1D6))
         CardFoot(when { b?.video != null -> "OK · live bekijken"; vm.hySnapBusy -> "Vernieuwen…"; else -> "OK · beeld vernieuwen" }, if (vm.hySnapBusy) BellC else GreyH)
     }
 }
@@ -592,7 +592,7 @@ fun EmergencyBanner(e: nl.kijk.tv.data.Emergency, modifier: Modifier) {
                 if (e.start > 0) Label(Format.time(e.start), size = Kijk.Caption, color = GreyH)
             }
             Label(e.message, Modifier.padding(top = 6.dp), size = Kijk.Body, color = Color(0xFFF2F2F7), maxLines = 6)
-            Label(listOfNotNull(e.more, "OK = gelezen").joinToString("  ·  "), Modifier.padding(top = 8.dp), size = 12.sp, color = GreyH)
+            Label(listOfNotNull(e.more, "OK = gelezen").joinToString("  ·  "), Modifier.padding(top = 8.dp), size = 10.sp, color = GreyH)
         }
     }
 }
@@ -612,7 +612,7 @@ fun SportAlertBox(vm: AppViewModel, modifier: Modifier) {
         Column(Modifier.weight(1f)) {
             Label(a.title, size = Kijk.Headline, weight = Kijk.Semibold, color = Color.White, maxLines = 1)
             Label(a.line, size = Kijk.Body, color = Color(0xFFE5E5EA), maxLines = 1)
-            a.where?.let { Label("Te zien op $it", size = 12.sp, color = GreyH, maxLines = 1) }
+            a.where?.let { Label("Te zien op $it", size = 10.sp, color = GreyH, maxLines = 1) }
         }
     }
 }
@@ -629,7 +629,7 @@ fun BellAlert(vm: AppViewModel, modifier: Modifier) {
             Label("Er wordt aangebeld", Modifier.weight(1f), size = Kijk.Headline, weight = Kijk.Semibold, color = Color.White)
             Label(Format.time(t), size = Kijk.Caption, color = GreyH)
         }
-        if (vm.hyBell?.video != null) Label("OK = live bekijken", Modifier.padding(top = 4.dp), size = 12.sp, color = GreyH)
+        if (vm.hyBell?.video != null) Label("OK = live bekijken", Modifier.padding(top = 4.dp), size = 10.sp, color = GreyH)
         HomeyImage(vm, vm.hyBell, Modifier.padding(top = 8.dp).fillMaxWidth().height(190.dp))
     }
 }
@@ -661,7 +661,7 @@ private fun HuisPanel(vm: AppViewModel, kind: String, onClose: () -> Unit) {
                     Label(title, size = Kijk.Title, weight = Kijk.Bold, color = Color.White)
                 }
                 Label(when (kind) { "auto" -> "Terug = sluiten"; "rituals" -> "OK = aan/uit · ‹ › = intensiteit · Terug = sluiten"; "temp" -> "‹ › = comfort-temperatuur · Terug = sluiten"; "light" -> "OK = aan/uit · ‹ › = dimmen · Terug = sluiten"; else -> "Terug = sluiten" },
-                    Modifier.padding(top = 2.dp, bottom = 10.dp), size = 12.sp, color = GreyH)
+                    Modifier.padding(top = 2.dp, bottom = 10.dp), size = 10.sp, color = GreyH)
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
                     when (kind) {
                         "temp" -> tempPanel(vm, first)
@@ -694,7 +694,7 @@ private fun PanelRow(
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Label(title, size = Kijk.Body, weight = Kijk.Medium, color = Color.White)
-                if (sub != null) Label(sub, size = 12.sp, color = Kijk.Secondary)
+                if (sub != null) Label(sub, size = 10.sp, color = Kijk.Secondary)
             }
             if (onLeft != null && f) Label("‹  ", size = Kijk.Body, color = Kijk.Secondary)
             Label(value, size = Kijk.Body, weight = Kijk.Semibold, color = valueColor)
@@ -705,7 +705,7 @@ private fun PanelRow(
 
 @Composable
 private fun HuisHeader(text: String) {
-    Label(text, Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp), size = 12.sp, weight = Kijk.Semibold, color = GreyH)
+    Label(text, Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp), size = 10.sp, weight = Kijk.Semibold, color = GreyH)
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.tempPanel(vm: AppViewModel, first: FocusRequester) {
@@ -882,7 +882,7 @@ private fun CarChip(text: String, color: Color, bg: Color) {
     // donkere ondergrond zodat het label los komt van de achtergrondfoto
     Box(Modifier.background(Color(0xD90B0B0F), RoundedCornerShape(50)).background(bg, RoundedCornerShape(50)).border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(50))
         .padding(horizontal = 9.dp, vertical = 3.dp)) {
-        Label(text, size = 12.sp, weight = Kijk.Semibold, color = color, maxLines = 1)
+        Label(text, size = 10.sp, weight = Kijk.Semibold, color = color, maxLines = 1)
     }
 }
 
@@ -956,9 +956,9 @@ private fun CarCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CupraBattery(bat, car.charging, Modifier.size(width = 44.dp, height = 16.dp))
             Spacer(Modifier.width(6.dp))
-            Label("$bat", size = 17.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
+            Label("$bat", size = 13.5.sp, weight = Kijk.Bold, color = Color.White, maxLines = 1)
             Label("%", Modifier.padding(start = 1.dp), size = 10.sp, weight = Kijk.Semibold, color = CupraC)
-            car.range?.let { Label(" · $it km", size = 11.sp, weight = Kijk.Medium, color = Color(0xFFD1D1D6), maxLines = 1) }
+            car.range?.let { Label(" · $it km", size = 10.sp, weight = Kijk.Medium, color = Color(0xFFD1D1D6), maxLines = 1) }
         }
         Spacer(Modifier.height(7.dp))
         val tgt = car.target?.takeIf { it in 1..99 }?.let { " · tot $it%" } ?: ""
@@ -1014,7 +1014,7 @@ private fun RitualsCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Uni
             Spacer(Modifier.height(HuisH * 0.52f))   // onder het logo en "Perfume Genie" uit de afbeelding
             Column(Modifier.fillMaxWidth(0.5f)) {
                 r.scent?.let { androidx.tv.material3.Text(it, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, fontWeight = Kijk.Semibold, color = Color.White, shadow = sh, lineHeight = 14.sp)) }
+                    style = androidx.compose.ui.text.TextStyle(fontSize = 10.sp, fontWeight = Kijk.Semibold, color = Color.White, shadow = sh, lineHeight = 14.sp)) }
                 if (r.fill != null) {
                     Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(4.dp).background(Color(0x2EFFFFFF), RoundedCornerShape(2.dp))) {
                         Box(Modifier.fillMaxWidth(r.fill / 100f).fillMaxHeight().background(RitualsC, RoundedCornerShape(2.dp)))
@@ -1033,7 +1033,7 @@ private fun RitualsCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Uni
                 r.level != null -> "Aan · intensiteit " + "●".repeat(r.level.coerceIn(0, 3)) + "○".repeat((3 - r.level).coerceAtLeast(0))
                 else -> "Aan"
             }
-            androidx.tv.material3.Text(status, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontSize = 12.sp,
+            androidx.tv.material3.Text(status, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontSize = 10.sp,
                 color = if (low) Color(0xFFFF9F0A) else RitualsC, shadow = sh))
         }
     }

@@ -51,11 +51,12 @@ object Kijk {
     val SafeV = 27.dp
     val Corner = 8.dp
 
-    val LargeTitle = 30.sp
-    val Title = 22.sp
-    val Headline = 17.sp
-    val Body = 15.sp
-    val Caption = 13.sp
+    // ORBIT-typografie (typography_px op 1920 breed, tv = 960 dp): schermtitel 48, sectie 32, kaarttitel 25, tekst 24, info 20
+    val LargeTitle = 24.sp
+    val Title = 16.sp
+    val Headline = 13.sp
+    val Body = 12.sp
+    val Caption = 10.sp
 
     val Bold = FontWeight.Bold
     val Semibold = FontWeight.SemiBold

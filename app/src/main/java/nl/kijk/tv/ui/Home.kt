@@ -313,7 +313,7 @@ private fun ChannelRowCard(vm: AppViewModel, ch: Channel, onClick: () -> Unit, o
                 }
             }
             // favoriet: sterretje rechtsboven in de hoek
-            if (ch.key in vm.favorites) Label("★", Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 8.dp), size = 14.sp, color = Orbit.Blue)
+            if (ch.key in vm.favorites) Label("★", Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 8.dp), size = 11.sp, color = Orbit.Blue)
         }
     }
 }

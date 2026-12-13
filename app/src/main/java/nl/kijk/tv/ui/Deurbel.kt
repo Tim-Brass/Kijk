@@ -225,8 +225,8 @@ fun DoorbellLiveScreen(vm: AppViewModel) {
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = Kijk.SafeV + 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (!playing) Label(state, Modifier.background(Color(0xB3000000), RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
-                size = 14.sp, color = Color.White, maxLines = 2)
-            Label("Terug = sluiten", Modifier.padding(top = 6.dp), size = 12.sp, color = Color(0xFFAEAEB2))
+                size = 11.sp, color = Color.White, maxLines = 2)
+            Label("Terug = sluiten", Modifier.padding(top = 6.dp), size = 10.sp, color = Color(0xFFAEAEB2))
         }
     }
 }
