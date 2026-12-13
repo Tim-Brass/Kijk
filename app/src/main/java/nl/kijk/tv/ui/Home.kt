@@ -162,7 +162,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible
         val u = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp / 1920f
         // Thuis: één statische aarde-hero bovenin (ook achter de menubalk); vervaagt zodra je naar beneden scrolt
         if (hs.tab == TAB_HOME) Box(Modifier.fillMaxWidth().height(u * 720f).graphicsLayer { alpha = hs.heroAlpha }) {
-            androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_hero), null, Modifier.fillMaxSize(),
+            BackdropImage(nl.kijk.tv.R.drawable.orbit_hero, null, Modifier.fillMaxSize(),
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.TopEnd)
         }
         // Films/Series: grote achtergrondfoto van het gekozen item

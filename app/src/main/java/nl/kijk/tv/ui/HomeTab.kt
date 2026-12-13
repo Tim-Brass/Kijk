@@ -266,27 +266,39 @@ fun NewsTicker(vm: AppViewModel) {
         Spacer(Modifier.width(28.dp))   // geen icoon: de koppen beginnen direct
         // scheidingsteken: een blauwe pipe in HIRU-blauw
         val pipe = remember { tm.measure("|", TextStyle(color = Orbit.Blue, fontSize = 12.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) }
+        // Elke kop (met de pipe erachter) één keer als plaatje klaarzetten; per beeldje alleen die plaatjes
+        // verschuiven. Tekst tekenen per beeldje was op trage tv's te zwaar (Thuis haperde continu).
+        val dens = androidx.compose.ui.platform.LocalDensity.current
+        val bg = Color(0xFF0A121B)
+        val strips = remember(news, dens) {
+            val gap = with(dens) { 18.dp.toPx() }
+            val h = with(dens) { 34.dp.roundToPx() }
+            layouts.map { tl ->
+                val w = kotlin.math.ceil(tl.size.width + gap * 2 + pipe.size.width).toInt().coerceAtLeast(1)
+                val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
+                androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(dens, androidx.compose.ui.unit.LayoutDirection.Ltr,
+                    androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat())) {
+                    drawRect(bg)
+                    drawText(tl, topLeft = Offset(gap, (h - tl.size.height) / 2f))
+                    drawText(pipe, topLeft = Offset(gap * 2 + tl.size.width, (h - pipe.size.height) / 2f))
+                }
+                bmp
+            }
+        }
         Canvas(Modifier.weight(1f).fillMaxHeight()) {
-            val gap = 18.dp.toPx(); val eyeW = pipe.size.width.toFloat()
-            val item = layouts.map { it.size.width + gap * 2 + eyeW }
-            val total = item.sum()
+            val total = strips.sumOf { it.width }.toFloat()
             if (total <= 0f) return@Canvas
             val t = ((frame.longValue - start).coerceAtLeast(0L)) / 1e9f
             val off = (t * 45.dp.toPx()) % total
             var x = -off
             var i = 0
             while (x < size.width) {
-                val k = i % layouts.size
-                val tl = layouts[k]
-                if (x + item[k] > 0f) {
-                    drawText(tl, topLeft = Offset(x + gap, (size.height - tl.size.height) / 2))
-                    drawText(pipe, topLeft = Offset(x + gap * 2 + tl.size.width, (size.height - pipe.size.height) / 2))
-                }
-                x += item[k]; i++
+                val b = strips[i % strips.size]
+                if (x + b.width > 0f) drawImage(b, topLeft = Offset(kotlin.math.round(x), (size.height - b.height) / 2f))
+                x += b.width; i++
             }
             // zachte rand alleen rechts (links geen verloop: de koppen beginnen strak)
             val fade = 28.dp.toPx()
-            val bg = Color(0xFF0A121B)
             // naar dezelfde kleur met alpha 0 (Color.Transparent is zwart en gaf een zwart verloopje)
             val clear = bg.copy(alpha = 0f)
             drawRect(Brush.horizontalGradient(listOf(clear, bg), startX = size.width - fade, endX = size.width), topLeft = Offset(size.width - fade, 0f), size = Size(fade, size.height))
@@ -369,17 +381,39 @@ private val CardW = 268.dp
 private val CardH = 186.dp
 
 /** Achtergronden één keer inlezen (zuinig, 16-bits) en delen tussen alle kaarten, ook bij veel favorieten. */
-private val backdropCache = HashMap<Int, androidx.compose.ui.graphics.ImageBitmap>()
+private val backdropCache = java.util.concurrent.ConcurrentHashMap<Int, androidx.compose.ui.graphics.ImageBitmap>()
+
+private fun decodeBackdrop(ctx: android.content.Context, res: Int, alpha: Boolean): androidx.compose.ui.graphics.ImageBitmap =
+    backdropCache.getOrPut(res) {
+        // achtergronden zuinig in 16 bits; plaatjes met doorzichtigheid (batterij, logo) in 32 bits
+        android.graphics.BitmapFactory.decodeResource(ctx.resources, res, android.graphics.BitmapFactory.Options().apply {
+            inPreferredConfig = if (alpha) android.graphics.Bitmap.Config.ARGB_8888 else android.graphics.Bitmap.Config.RGB_565 }).asImageBitmap()
+    }
+
+/** Direct (op de hoofdthread) inlezen: alleen voor kleine of al geladen beelden. */
 @Composable
 internal fun backdropBitmap(res: Int, alpha: Boolean = false): androidx.compose.ui.graphics.ImageBitmap {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    return remember(res) {
-        backdropCache.getOrPut(res) {
-            // achtergronden zuinig in 16 bits; plaatjes met doorzichtigheid (batterij, logo) in 32 bits
-            android.graphics.BitmapFactory.decodeResource(ctx.resources, res, android.graphics.BitmapFactory.Options().apply {
-                inPreferredConfig = if (alpha) android.graphics.Bitmap.Config.ARGB_8888 else android.graphics.Bitmap.Config.RGB_565 }).asImageBitmap()
-        }
+    return remember(res) { decodeBackdrop(ctx, res, alpha) }
+}
+
+/**
+ * Achtergrondbeeld dat op de achtergrond wordt uitgepakt: het scherm wacht er niet op (geen stilstand bij het
+ * opbouwen van Thuis); het beeld verschijnt zodra het klaar is, daarna direct uit het geheugen.
+ */
+@Composable
+internal fun BackdropImage(
+    res: Int, contentDescription: String?, modifier: Modifier = Modifier,
+    contentScale: androidx.compose.ui.layout.ContentScale = androidx.compose.ui.layout.ContentScale.Crop,
+    alignment: Alignment = Alignment.Center, alpha: Boolean = false,
+) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val bmp by androidx.compose.runtime.produceState(backdropCache[res], res) {
+        if (value == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { decodeBackdrop(ctx, res, alpha) }
     }
+    val b = bmp
+    if (b != null) androidx.compose.foundation.Image(b, contentDescription, modifier, contentScale = contentScale, alignment = alignment)
+    else Box(modifier)
 }
 
 /** Achtergrondbeeld van een sportkaart: rechts uitgelijnd, links extra donker zodat de tekst leesbaar blijft. */
@@ -393,7 +427,7 @@ internal fun CardBackdrop(res: Int, bias: Float = 1f, light: Boolean = false, zo
             return androidx.compose.ui.layout.ScaleFactor(f, f)
         }
     }
-    androidx.compose.foundation.Image(backdropBitmap(res), null, Modifier.fillMaxSize(),
+    BackdropImage(res, null, Modifier.fillMaxSize(),
         contentScale = scale, alignment = androidx.compose.ui.BiasAlignment(bias, vBias))
     Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(
         if (light) listOf(Color(0xA6050A10), Color(0x40050A10), Color(0x0D050A10))

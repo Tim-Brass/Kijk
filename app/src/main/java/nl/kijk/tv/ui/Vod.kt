@@ -193,7 +193,7 @@ fun VodBackdrop(url: String?) {
     androidx.compose.animation.Crossfade(url, animationSpec = androidx.compose.animation.core.snap(), label = "backdrop") { u ->
         if (u == null) Box(Modifier.fillMaxSize()) {
             // geen fanart: rustige ORBIT-catalogusachtergrond
-            androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_catalog), null, Modifier.fillMaxSize().alpha(0.55f), contentScale = ContentScale.Crop)
+            BackdropImage(nl.kijk.tv.R.drawable.orbit_catalog, null, Modifier.fillMaxSize().alpha(0.55f), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Kijk.Background.copy(alpha = 0.5f), Color.Transparent, Kijk.Background))))
         } else Box(Modifier.fillMaxSize()) {
             val ctx = androidx.compose.ui.platform.LocalContext.current

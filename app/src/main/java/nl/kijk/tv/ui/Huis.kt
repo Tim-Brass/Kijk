@@ -647,7 +647,7 @@ private fun HuisPanel(vm: AppViewModel, kind: String, onClose: () -> Unit) {
             val (bg, bias) = when (kind) { "temp" -> nl.kijk.tv.R.drawable.orbit_huis_temperatuur_menu to -1f; "light" -> nl.kijk.tv.R.drawable.orbit_huis_verlichting_menu to -1f
                 "auto" -> nl.kijk.tv.R.drawable.orbit_huis_cupra_menu to -1f; "rituals" -> nl.kijk.tv.R.drawable.huis_rituals to 0f; "energie" -> nl.kijk.tv.R.drawable.orbit_huis_stroom_menu to 1f; else -> nl.kijk.tv.R.drawable.orbit_huis_afval_menu to -1f }
             Box(Modifier.align(Alignment.CenterEnd).width(480.dp).fillMaxHeight().background(PanelBg)) {
-                androidx.compose.foundation.Image(backdropBitmap(bg), null, Modifier.matchParentSize(),
+                BackdropImage(bg, null, Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop, alignment = androidx.compose.ui.BiasAlignment(bias, 0f))
                 Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
                     listOf(Color(0xCC050A10), Color(0x8C050A10), Color(0xCC050A10)))))
@@ -900,7 +900,7 @@ fun CupraBattery(percent: Int, charging: Boolean, modifier: Modifier = Modifier)
     val pulse = anim?.animateFloat(0.45f, 1f, androidx.compose.animation.core.infiniteRepeatable<Float>(
         androidx.compose.animation.core.tween<Float>(700), androidx.compose.animation.core.RepeatMode.Reverse), label = "puls")
     Box(modifier) {
-        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.cupra_batterij, alpha = true), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
+        BackdropImage(nl.kijk.tv.R.drawable.cupra_batterij, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, alpha = true)
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             val W = size.width; val H = size.height
             // binnenkant van de behuizing (verhoudingen uit de afbeelding)
@@ -949,8 +949,8 @@ private fun CarCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit) {
     val bat = car.battery ?: 0
     HuisCard(modifier, onClick, backdrop = nl.kijk.tv.R.drawable.orbit_huis_cupra_tegel, bias = 0f, edge = CupraC) {
         // koperen Cupra-logo met woordmerk (aangeleverd), in plaats van tekst + los logo
-        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.cupra_woordmerk, alpha = true), "Cupra",
-            Modifier.height(28.dp).offset(x = (-4).dp), contentScale = ContentScale.FillHeight, alignment = Alignment.CenterStart)   // incl. ingebakken slagschaduw
+        BackdropImage(nl.kijk.tv.R.drawable.cupra_woordmerk, "Cupra",
+            Modifier.height(28.dp).offset(x = (-4).dp), contentScale = ContentScale.FillHeight, alignment = Alignment.CenterStart, alpha = true)   // incl. ingebakken slagschaduw
         Spacer(Modifier.weight(1f))   // de auto staat nu in de achtergrond
         // batterij, percentage en bereik op één regel
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1007,7 +1007,7 @@ private fun RitualsCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Uni
     val r = vm.hyRituals ?: return
     val sh = androidx.compose.ui.graphics.Shadow(Color(0xE6000000), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)
     FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.04f, darkFocus = true, outline = RitualsC) { _ ->
-        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.huis_rituals_tegel), null, Modifier.fillMaxSize(),
+        BackdropImage(nl.kijk.tv.R.drawable.huis_rituals_tegel, null, Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop, alignment = Alignment.Center)
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.72f to Color.Transparent, 1f to Color(0xCC000000))))
         Column(Modifier.fillMaxSize().padding(start = 11.dp, end = 10.dp, bottom = 8.dp)) {
@@ -1067,7 +1067,7 @@ private fun EnergyCard(vm: AppViewModel, modifier: Modifier, onClick: () -> Unit
     fun st(size: androidx.compose.ui.unit.TextUnit, c: Color, w: androidx.compose.ui.text.font.FontWeight? = null) =
         androidx.compose.ui.text.TextStyle(fontSize = size, color = c, fontWeight = w, shadow = sh)
     FocusCard(onClick = onClick, modifier = modifier.height(HuisH), shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.04f, darkFocus = true, outline = EnergyC) { _ ->
-        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_huis_stroom_tegel), null, Modifier.fillMaxSize(),
+        BackdropImage(nl.kijk.tv.R.drawable.orbit_huis_stroom_tegel, null, Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
         // meterkast boven, waarden onderin op een zachte donkere waas
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xCC050A10))))

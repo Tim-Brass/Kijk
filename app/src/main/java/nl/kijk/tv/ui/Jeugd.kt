@@ -86,7 +86,7 @@ fun YouthCard(vm: AppViewModel, teams: List<String>, modifier: Modifier, onClick
     val now = vm.now
     val sh = androidx.compose.ui.graphics.Shadow(Color(0xF2000000), androidx.compose.ui.geometry.Offset(0f, 2f), 10f)
     FocusCard(onClick = onClick, modifier = modifier.height(186.dp), shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1.04f, darkFocus = true, outline = EmkYellow) { _ ->
-        androidx.compose.foundation.Image(backdropBitmap(nl.kijk.tv.R.drawable.orbit_sport_emk), null, Modifier.fillMaxSize(),
+        BackdropImage(nl.kijk.tv.R.drawable.orbit_sport_emk, null, Modifier.fillMaxSize(),
             contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.Center)
         Column(Modifier.fillMaxSize().padding(start = 14.dp, end = 76.dp, top = 10.dp, bottom = 10.dp)) {   // rechts: logo uit de afbeelding vrij
             ShadowText("Jeugdvoetbal", 16.sp, Kijk.Bold, EmkYellow, sh)   // zelfde grootte als de koppen van de andere sportkaarten
