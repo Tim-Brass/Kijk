@@ -145,7 +145,7 @@ fun HomeTab(vm: AppViewModel, nav: Nav, hs: HomeState, onPlay: ((List<Channel>, 
             androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides keepClear, LocalRowSpec provides rowSpec) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            state = listState, contentPadding = PaddingValues(bottom = 24.dp),   // geen lichtkrant meer: kleine marge (overscan Xiaomi) verticalArrangement = Arrangement.spacedBy(2.dp),
+            state = listState, contentPadding = PaddingValues(bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             item(key = "hero") {
                 val p = heroPick
@@ -244,6 +244,71 @@ state = st, horizontalArrangement = if (center) Arrangement.spacedBy(16.dp, Alig
     }
 }
 
+// ---------------------------------------------------------------- lichtkrant
+
+/** NOS-lichtkrant over de volle schermbreedte (onderaan Thuis, buiten de marges). */
+@Composable
+fun NewsTicker(vm: AppViewModel) {
+    val news = vm.news ?: return
+    if (news.headlines.isEmpty()) return
+    val frame = remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) { while (true) withFrameNanos { frame.longValue = it } }   // lichtkrant blijft lopen
+    val tm = rememberTextMeasurer()
+    val style = TextStyle(color = Orbit.Text, fontSize = 11.sp)
+    val layouts = remember(news) { news.headlines.map { tm.measure(it, style) } }
+    // zonder lezen-registratie: anders bouwt de lichtkrant zich elk frame opnieuw op
+    val start = remember(news) { androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { frame.longValue } }
+    Row(
+        // strook loopt door tot de onderrand, maar de tekst staat iets hoger: valt ook op tv's met overscan (Xiaomi) niet weg
+        Modifier.fillMaxWidth().background(Color(0xFF0A121B)).drawTopLine().padding(bottom = 14.dp).height(34.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.width(28.dp))   // geen icoon: de koppen beginnen direct
+        // scheidingsteken: een blauwe pipe in HIRU-blauw
+        val pipe = remember { tm.measure("|", TextStyle(color = Orbit.Blue, fontSize = 12.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)) }
+        // Elke kop (met de pipe erachter) één keer als plaatje klaarzetten; per beeldje alleen die plaatjes
+        // verschuiven. Tekst tekenen per beeldje was op trage tv's te zwaar (Thuis haperde continu).
+        val dens = androidx.compose.ui.platform.LocalDensity.current
+        val bg = Color(0xFF0A121B)
+        val strips = remember(news, dens) {
+            val gap = with(dens) { 18.dp.toPx() }
+            val h = with(dens) { 34.dp.roundToPx() }
+            layouts.map { tl ->
+                val w = kotlin.math.ceil(tl.size.width + gap * 2 + pipe.size.width).toInt().coerceAtLeast(1)
+                val bmp = androidx.compose.ui.graphics.ImageBitmap(w, h)
+                androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(dens, androidx.compose.ui.unit.LayoutDirection.Ltr,
+                    androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat())) {
+                    drawRect(bg)
+                    drawText(tl, topLeft = Offset(gap, (h - tl.size.height) / 2f))
+                    drawText(pipe, topLeft = Offset(gap * 2 + tl.size.width, (h - pipe.size.height) / 2f))
+                }
+                bmp
+            }
+        }
+        Canvas(Modifier.weight(1f).fillMaxHeight()) {
+            val total = strips.sumOf { it.width }.toFloat()
+            if (total <= 0f) return@Canvas
+            val t = ((frame.longValue - start).coerceAtLeast(0L)) / 1e9f
+            val off = (t * 45.dp.toPx()) % total
+            var x = -off
+            var i = 0
+            while (x < size.width) {
+                val b = strips[i % strips.size]
+                if (x + b.width > 0f) drawImage(b, topLeft = Offset(kotlin.math.round(x), (size.height - b.height) / 2f))
+                x += b.width; i++
+            }
+            // zachte rand alleen rechts (links geen verloop: de koppen beginnen strak)
+            val fade = 28.dp.toPx()
+            // naar dezelfde kleur met alpha 0 (Color.Transparent is zwart en gaf een zwart verloopje)
+            val clear = bg.copy(alpha = 0f)
+            drawRect(Brush.horizontalGradient(listOf(clear, bg), startX = size.width - fade, endX = size.width), topLeft = Offset(size.width - fade, 0f), size = Size(fade, size.height))
+        }
+    }
+}
+
+private fun Modifier.drawTopLine(): Modifier = this.drawBehind {
+    drawRect(Orbit.Border, size = Size(size.width, 1.dp.toPx()))
+}
 
 
 // ---------------------------------------------------------------- sport
