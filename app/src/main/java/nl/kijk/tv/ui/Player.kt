@@ -99,13 +99,7 @@ fun buildPlayer(ctx: Context, softAudio: Boolean = true): ExoPlayer {
         .setExtensionRendererMode(if (softAudio) DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
     // DefaultDataSource: naast http ook lokale bestanden (de gedownloade OpenSubtitles-ondertitels)
     val data = androidx.media3.datasource.DefaultDataSource.Factory(ctx, http)
-    // Grotere voorraad: pas beginnen met 4 s beeld binnen, na een hapering pas verder met 8 s (zodat hij niet meteen
-    // opnieuw stilvalt), en tot 60 s vooruit laden als de stream dat toelaat. Korte netwerkhaperingen blijven zo onzichtbaar.
-    val load = androidx.media3.exoplayer.DefaultLoadControl.Builder()
-        .setBufferDurationsMs(30_000, 60_000, 4_000, 8_000)
-        .setPrioritizeTimeOverSizeThresholds(true)
-        .build()
-    return ExoPlayer.Builder(ctx, renderers).setLoadControl(load).setMediaSourceFactory(DefaultMediaSourceFactory(data, extractors)).build()
+    return ExoPlayer.Builder(ctx, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(data, extractors)).build()
 }
 
 fun mediaItem(url: String, start: MediaItem.Builder.() -> Unit = {}): MediaItem = MediaItem.Builder().setUri(url).apply {
@@ -283,11 +277,7 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
                 buffering = state == Player.STATE_BUFFERING || state == Player.STATE_IDLE
                 if (state == Player.STATE_READY) { error = null; retries = 0 }
             }
-            override fun onPlayerError(e: PlaybackException) {
-                // achter het live-venster geraakt (stream met tijdvenster): direct terug naar live, geen foutmelding
-                if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) { player.seekToDefaultPosition(); player.prepare(); return }
-                error = "Deze zender speelt niet af (${e.errorCodeName})."; errTick++
-            }
+            override fun onPlayerError(e: PlaybackException) { error = "Deze zender speelt niet af (${e.errorCodeName})."; errTick++ }
         }
         player.addListener(l)
         onDispose { player.removeListener(l); player.release(); if (vm.playing?.first?.startsWith("live:") == true) vm.playing = null }
@@ -327,21 +317,7 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
                 return@LaunchedEffect
             }
         }
-        // snel opnieuw (0,8 s, 1,5 s, 3 s, daarna 5 s) en meteen weer op live, niet op de plek waar de verbinding brak
-        if (retries < 6) {
-            delay(when (retries) { 0 -> 800L; 1 -> 1_500L; 2 -> 3_000L; else -> 5_000L })
-            retries++; player.seekToDefaultPosition(); player.prepare(); player.playWhenReady = true
-        }
-    }
-    // Vastgelopen zonder foutmelding (verbinding stil, geen beeld): na 12 s laden de stream opnieuw openen
-    LaunchedEffect(buffering, channel.key) {
-        if (!buffering || error != null) return@LaunchedEffect
-        delay(12_000)
-        if (buffering && error == null && player.playWhenReady && retries < 6) {
-            retries++
-            player.stop()   // maar één verbinding tegelijk: eerst dicht
-            player.setMediaItem(mediaItem(channel.url)); player.prepare(); player.playWhenReady = true
-        }
+        if (retries < 5) { delay(3_000); retries++; player.prepare(); player.playWhenReady = true }
     }
     LaunchedEffect(showInfo, infoTick) { if (showInfo) { delay(if (browse != null) 10_000 else 6_000); showInfo = false; browse = null } }
     LaunchedEffect(showOptions, showGuide, showMenu, vm.dueReminder, nl.kijk.tv.FocusRescue.count) { if (!showOptions && !showGuide && !showMenu && vm.dueReminder == null) runCatching { focus.requestFocus() } }
