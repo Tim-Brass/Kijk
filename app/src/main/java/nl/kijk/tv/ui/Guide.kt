@@ -336,12 +336,12 @@ private fun GuideRow(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (catchup) Label("↺ ", size = Kijk.Caption, color = Orbit.Focus, weight = Kijk.Bold)
                             if (vm.hasReminder(ch, p)) Label("🔔 ", size = Kijk.Caption)
-                            Label(p.title, size = Kijk.Caption, weight = Kijk.Semibold, color = if (past && !catchup && !f) Kijk.Secondary else Color.Unspecified, maxLines = 1)
+                            Label(p.title, size = Kijk.Caption, weight = Kijk.Semibold, color = if (past && !f) Kijk.Secondary else Color.Unspecified, maxLines = 1)
                         }
                         if (shown >= 70.dp) Label(Format.range(p.start, p.stop), size = 10.sp(), color = secondary(f))
                     }
-                    // wat al voorbij is (links van de LIVE-lijn) een grijzer waas; terugkijkbare programma's blijven in kleur
-                    if (!catchup && p.start < vm.now) Box(Modifier.matchParentSize().drawBehind {
+                    // wat al voorbij is (links van de LIVE-lijn) een grijzer waas, ook bij terugkijkbare programma's (overal gelijk)
+                    if (p.start < vm.now) Box(Modifier.matchParentSize().drawBehind {
                         val frac = ((vm.tick - a).toFloat() / (b - a).coerceAtLeast(1L)).coerceIn(0f, 1f)
                         if (frac > 0f) drawRect(Color(0x8C1E2228), size = androidx.compose.ui.geometry.Size(size.width * frac, size.height))
                     })
