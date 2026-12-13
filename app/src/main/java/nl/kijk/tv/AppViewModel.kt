@@ -1843,7 +1843,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (w != null && n != null && t - w.fetched < stale && t - n.fetched < stale) return
         homeJob = viewModelScope.launch(Dispatchers.IO) {
             if (w == null || t - w.fetched >= stale) runCatching { weather = HomeInfo.weather() }
-            if (n == null || t - n.fetched >= stale) runCatching { news = HomeInfo.news() }
         }
     }
 

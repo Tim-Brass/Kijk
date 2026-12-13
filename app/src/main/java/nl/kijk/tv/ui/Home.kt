@@ -223,8 +223,6 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible
                 } }
             }
             }
-            // Thuis: lichtkrant over de volle breedte, altijd in beeld
-            if (hs.tab == TAB_HOME) NewsTicker(vm)
         }
         NumberOverlay(digits, vm, Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = Kijk.SafeH))
         // voortgang en meldingen: klein zwevend labeltje linksboven, over alles heen (neemt geen ruimte in)
