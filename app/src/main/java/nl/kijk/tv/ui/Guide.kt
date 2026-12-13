@@ -203,12 +203,12 @@ fun GuideGrid(
                         }
                     }
                     // nu-lijn
-                    // dun, in het lichtere blauw; positie uit de snelle klok, gelezen in de layout-fase
+                    // dun en rood (zelfde kleur als het LIVE-labeltje); positie uit de snelle klok, gelezen in de layout-fase
                     if (vm.now in winStart until winStart + WINDOW) {
                         Box(Modifier.offset {
                             val x = CHAN_W + 8.dp + perMin * ((vm.tick - winStart) / MINUTE).toFloat()
                             androidx.compose.ui.unit.IntOffset(x.roundToPx(), 0)
-                        }.width(1.dp).fillMaxHeight().background(Orbit.Focus))
+                        }.width(1.dp).fillMaxHeight().background(Orbit.Live))
                     }
                 }
             }
