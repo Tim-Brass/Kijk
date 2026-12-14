@@ -334,26 +334,36 @@ private fun GuideRow(
                         .onPreviewKeyEvent { e -> move(p, e) },
                     current = live, shape = RoundedCornerShape(Orbit.Radius), focusedScale = 1f,
                 ) { f ->
+                    // wat nog komt (rechts van de LIVE-lijn) een duidelijk lichter blauw vlak; bij focus blijft de focuskleur
+                    if (!f && !past) Box(Modifier.matchParentSize().drawBehind {
+                        val frac = if (p.start >= vm.tick) 0f else ((vm.tick - a).toFloat() / (b - a).coerceAtLeast(1L)).coerceIn(0f, 1f)
+                        if (frac < 1f) drawRect(GUIDE_FUTURE, topLeft = androidx.compose.ui.geometry.Offset(size.width * frac, 0f), size = androidx.compose.ui.geometry.Size(size.width * (1f - frac), size.height))
+                    })
                     // lopend programma: lichter vlak (selected) met onderin een rood lijntje voor het al uitgezonden deel
                     if (live) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).drawBehind { drawRect(Orbit.Blue, size = androidx.compose.ui.geometry.Size(size.width * p.progress(vm.tick).coerceIn(0f, 1f), size.height)) })
                     Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (catchup) Label("↺ ", size = Kijk.Caption, color = Orbit.Focus, weight = Kijk.Bold)
                             if (vm.hasReminder(ch, p)) Label("🔔 ", size = Kijk.Caption)
-                            Label(p.title, size = Kijk.Caption, weight = Kijk.Semibold, color = if (past && !f) Kijk.Secondary else Color.Unspecified, maxLines = 1)
+                            Label(p.title, size = Kijk.Caption, weight = Kijk.Semibold, color = if (f) Color.Unspecified else if (past) GUIDE_PAST_TEXT else Color.White, maxLines = 1)
                         }
                         if (shown >= 70.dp) Label(Format.range(p.start, p.stop), size = 10.sp(), color = secondary(f))
                     }
                     // wat al voorbij is (links van de LIVE-lijn) een grijzer waas, ook bij terugkijkbare programma's (overal gelijk)
                     if (p.start < vm.now) Box(Modifier.matchParentSize().drawBehind {
                         val frac = ((vm.tick - a).toFloat() / (b - a).coerceAtLeast(1L)).coerceIn(0f, 1f)
-                        if (frac > 0f) drawRect(Color(0x8C1E2228), size = androidx.compose.ui.geometry.Size(size.width * frac, size.height))
+                        if (frac > 0f) drawRect(GUIDE_PAST, size = androidx.compose.ui.geometry.Size(size.width * frac, size.height))
                     })
                 }
             } }
         }
     }
 }
+
+/** Gids: wat nog komt lichter, wat geweest is donkerder grijs (variant B). */
+private val GUIDE_FUTURE = Color(0xFF243B54)
+private val GUIDE_PAST = Color(0x990E1216)
+private val GUIDE_PAST_TEXT = Color(0xFF76838F)
 
 private fun Int.sp() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp)
 
