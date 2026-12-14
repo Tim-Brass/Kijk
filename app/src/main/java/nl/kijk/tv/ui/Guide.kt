@@ -363,7 +363,7 @@ private fun GuideRow(
 /** Gids: wat nog komt lichter, wat geweest is donkerder grijs (variant B). */
 private val GUIDE_FUTURE = Color(0xFF243B54)
 private val GUIDE_PAST = Color(0x990E1216)
-private val GUIDE_PAST_TEXT = Color(0xFF76838F)
+private val GUIDE_PAST_TEXT = Color(0xFF8E9AA6)
 
 private fun Int.sp() = androidx.compose.ui.unit.TextUnit(this.toFloat(), androidx.compose.ui.unit.TextUnitType.Sp)
 
