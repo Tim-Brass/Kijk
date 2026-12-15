@@ -100,6 +100,7 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
     var ended by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var retries by remember { mutableIntStateOf(0) }
+    var waitHls by remember { mutableStateOf(false) }
     var tracks by remember { mutableStateOf(Tracks.EMPTY) }
     var controls by remember { mutableStateOf(true) }
     var tick by remember { mutableIntStateOf(0) }
@@ -272,7 +273,15 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
     }
     // Verbinding weg (servers sluiten terugkijk-streams vaak na een paar minuten): op dezelfde plek verder.
     LaunchedEffect(error) {
-        if (error == null) return@LaunchedEffect
+        if (error == null) { waitHls = false; return@LaunchedEffect }
+        // net live gekeken in stukjes (HLS): de aanbieder telt die sessie nog even mee → wachten en opnieuw proberen
+        if (HlsSession.recentlyEnded()) {
+            waitHls = true
+            delay(5_000)
+            load(position.coerceAtLeast(0L))
+            return@LaunchedEffect
+        }
+        waitHls = false
         if (retries >= 8) { error = "Afspelen mislukt. Druk op Terug en probeer het opnieuw."; return@LaunchedEffect }
         delay(1200); retries++
         load(position.coerceAtLeast(0L))
@@ -362,7 +371,7 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
     ) {
         VideoSurface(player, vm.subStyle, controls)
 
-        if ((buffering && !playing) || error != null) StatusBubble(error?.let { if (retries < 8) "Verbinding verbroken, opnieuw verbinden…" else it } ?: "Laden…", Modifier.align(Alignment.Center))
+        if ((buffering && !playing) || error != null) StatusBubble(error?.let { if (waitHls) "Vorige stream wordt nog afgesloten…" else if (retries < 8) "Verbinding verbroken, opnieuw verbinden…" else it } ?: "Laden…", Modifier.align(Alignment.Center))
         else if (!playing && countdown == null && !ended && scrub == null) {
             Box(Modifier.align(Alignment.Center).size(96.dp).background(Color(0x99000000), CircleShape), contentAlignment = Alignment.Center) {
                 Label("❚❚", size = 26.5.sp, weight = Kijk.Bold, color = Color.White)

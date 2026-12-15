@@ -110,6 +110,17 @@ fun buildPlayer(ctx: Context, softAudio: Boolean = true): ExoPlayer {
  */
 private val hlsFailedKeys = mutableSetOf<String>()
 
+/**
+ * Wanneer de laatste HLS-livestream stopte. Bij HLS is er geen verbinding om te sluiten: de aanbieder ziet de sessie
+ * pas na ±30–60 s als beëindigd. Met maar één stream tegelijk kan een film vlak daarna geweigerd worden; de
+ * filmspeler wacht dan even en probeert het opnieuw.
+ */
+object HlsSession {
+    @Volatile var lastEnd = 0L
+    const val GRACE = 75_000L
+    fun recentlyEnded() = lastEnd > 0 && System.currentTimeMillis() - lastEnd < GRACE
+}
+
 fun hlsUrl(url: String): String {
     if (url.contains(".m3u8", ignoreCase = true)) return url
     val m = Regex("""^(https?://[^/]+)/(?:live/)?([^/]+)/([^/]+)/(\d+)(?:\.ts)?(\?.*)?$""").find(url) ?: return url
@@ -279,7 +290,7 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
     DisposableEffect(lifecycle, player) {
         val o = androidx.lifecycle.LifecycleEventObserver { _, ev ->
             when (ev) {
-                androidx.lifecycle.Lifecycle.Event.ON_STOP -> player.stop()
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> { if (hlsNow) HlsSession.lastEnd = System.currentTimeMillis(); player.stop() }
                 androidx.lifecycle.Lifecycle.Event.ON_START -> if (player.mediaItemCount > 0 && player.playbackState == Player.STATE_IDLE) { player.prepare(); player.playWhenReady = true }
                 else -> {}
             }
@@ -296,7 +307,7 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
             override fun onPlayerError(e: PlaybackException) { error = "Deze zender speelt niet af (${e.errorCodeName})."; errTick++ }
         }
         player.addListener(l)
-        onDispose { player.removeListener(l); player.release(); if (vm.playing?.first?.startsWith("live:") == true) vm.playing = null }
+        onDispose { if (hlsNow) HlsSession.lastEnd = System.currentTimeMillis(); player.removeListener(l); player.release(); if (vm.playing?.first?.startsWith("live:") == true) vm.playing = null }
     }
     LaunchedEffect(vm.subStyle) { applyPreferences(player, vm.subStyle) }
     var claimed by remember { mutableStateOf(false) }
