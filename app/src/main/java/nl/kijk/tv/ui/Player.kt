@@ -274,6 +274,9 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
     var showOptions by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf(false) }   // ▶: alleen de gids, halfdoorzichtig over de zender
     var showMenu by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }    // Terug: hoofdmenu over de zender (blijft open na een film/detailpagina)
+    var menuTab by remember { mutableIntStateOf(TAB_LIVE) }
+    val liveOff = showMenu && !keepsLive(menuTab)
+    val liveOffNow = androidx.compose.runtime.rememberUpdatedState(liveOff)
     var tracks by remember { mutableStateOf(Tracks.EMPTY) }
     var buffering by remember { mutableStateOf(true) }
     var hlsNow by remember { mutableStateOf(false) }
@@ -291,7 +294,7 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
         val o = androidx.lifecycle.LifecycleEventObserver { _, ev ->
             when (ev) {
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> { if (hlsNow) HlsSession.lastEnd = System.currentTimeMillis(); player.stop() }
-                androidx.lifecycle.Lifecycle.Event.ON_START -> if (player.mediaItemCount > 0 && player.playbackState == Player.STATE_IDLE) { player.prepare(); player.playWhenReady = true }
+                androidx.lifecycle.Lifecycle.Event.ON_START -> if (!liveOffNow.value && player.mediaItemCount > 0 && player.playbackState == Player.STATE_IDLE) { player.prepare(); player.playWhenReady = true }
                 else -> {}
             }
         }
@@ -448,10 +451,16 @@ fun LivePlayer(vm: AppViewModel, nav: Nav, startList: List<Channel>, startIndex:
         // Terug: het hoofdmenu halfdoorzichtig over de zender, selectie op de tabbalk.
         // Na de eerste keer blijft het opgebouwd (onzichtbaar), zodat het daarna meteen verschijnt.
         var menuBuilt by remember { mutableStateOf(false) }
+        // menu over de zender: buiten Live en Gids de stream stoppen, zodat een film meteen kan starten; terug = weer starten
+        LaunchedEffect(liveOff) {
+            if (liveOff) {
+                if (player.playbackState != Player.STATE_IDLE) { if (hlsNow) HlsSession.lastEnd = System.currentTimeMillis(); player.stop() }
+            } else if (player.mediaItemCount > 0 && player.playbackState == Player.STATE_IDLE) { error = null; player.prepare(); player.playWhenReady = true }
+        }
         LaunchedEffect(showMenu) { if (!showMenu) nl.kijk.tv.data.PerfMeter.screen = "Zender kijken" }
         if (showMenu) menuBuilt = true
         if (menuBuilt) Box(Modifier.fillMaxSize().keptHidden(!showMenu)) {
-            HomeScreen(vm, nav, HomeOverlay(channel, onPlay = switchFromOverlay, onClose = { showMenu = false }, onBeforeCatchup = { player.stop() }), visible = showMenu)
+            HomeScreen(vm, nav, HomeOverlay(channel, onPlay = switchFromOverlay, onClose = { showMenu = false }, onBeforeCatchup = { player.stop() }, onTab = { menuTab = it }), visible = showMenu)
         }
         AnimatedVisibility(showOptions, enter = slideInHorizontally { it } + fadeIn(), exit = slideOutHorizontally { it } + fadeOut(), modifier = Modifier.align(Alignment.CenterEnd)) {
             val subs = trackOptions(tracks, C.TRACK_TYPE_TEXT)

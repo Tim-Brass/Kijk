@@ -101,6 +101,7 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
     var error by remember { mutableStateOf<String?>(null) }
     var retries by remember { mutableIntStateOf(0) }
     var waitHls by remember { mutableStateOf(false) }
+    var everPlayed by remember { mutableStateOf(false) }
     var tracks by remember { mutableStateOf(Tracks.EMPTY) }
     var controls by remember { mutableStateOf(true) }
     var tick by remember { mutableIntStateOf(0) }
@@ -188,7 +189,7 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
     }
     DisposableEffect(player) {
         val l = object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying; if (isPlaying) everPlayed = true }
             override fun onTracksChanged(t: Tracks) { tracks = t }
             override fun onPlaybackStateChanged(state: Int) {
                 buffering = state == Player.STATE_BUFFERING
@@ -282,8 +283,9 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
             return@LaunchedEffect
         }
         waitHls = false
-        if (retries >= 8) { error = "Afspelen mislukt. Druk op Terug en probeer het opnieuw."; return@LaunchedEffect }
-        delay(1200); retries++
+        if (retries >= VOD_RETRY.size) { error = "Afspelen mislukt. Druk op Terug en probeer het opnieuw."; return@LaunchedEffect }
+        // geduldig opnieuw proberen (samen ±50 s): de aanbieder ziet een vorige stream soms pas na een tijdje als gestopt
+        delay(VOD_RETRY[retries]); retries++
         load(position.coerceAtLeast(0L))
     }
     LaunchedEffect(playing) { if (playing) { delay(60_000); retries = 0 } }   // een minuut goed = teller opnieuw
@@ -371,7 +373,7 @@ fun VodPlayer(vm: AppViewModel, nav: Nav, items: List<Playable>, startIndex: Int
     ) {
         VideoSurface(player, vm.subStyle, controls)
 
-        if ((buffering && !playing) || error != null) StatusBubble(error?.let { if (waitHls) "Vorige stream wordt nog afgesloten…" else if (retries < 8) "Verbinding verbroken, opnieuw verbinden…" else it } ?: "Laden…", Modifier.align(Alignment.Center))
+        if ((buffering && !playing) || error != null) StatusBubble(error?.let { if (waitHls || (!everPlayed && retries < VOD_RETRY.size)) "Film wordt gestart, even geduld…" else if (retries < VOD_RETRY.size) "Verbinding verbroken, opnieuw verbinden…" else it } ?: "Laden…", Modifier.align(Alignment.Center))
         else if (!playing && countdown == null && !ended && scrub == null) {
             Box(Modifier.align(Alignment.Center).size(96.dp).background(Color(0x99000000), CircleShape), contentAlignment = Alignment.Center) {
                 Label("❚❚", size = 26.5.sp, weight = Kijk.Bold, color = Color.White)
@@ -494,3 +496,6 @@ private fun Timeline(pos: Long, dur: Long, scrub: Long?, focused: Boolean) {
         }
     }
 }
+
+/** Wachttijden tussen pogingen als een film/aflevering niet start of wegvalt (oplopend, samen ±50 s). */
+private val VOD_RETRY = longArrayOf(2_000, 3_000, 4_000, 5_000, 6_000, 8_000, 10_000, 12_000)

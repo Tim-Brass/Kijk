@@ -90,7 +90,11 @@ fun groupLabel(g: String) = when (g) {
 }
 
 /** Het menu als laag over een zender: Terug sluit hem, een zender kiezen wisselt in de speler. */
-class HomeOverlay(val channel: Channel, val onPlay: (List<Channel>, Int) -> Unit, val onClose: () -> Unit, val onBeforeCatchup: (() -> Unit)? = null)
+class HomeOverlay(val channel: Channel, val onPlay: (List<Channel>, Int) -> Unit, val onClose: () -> Unit, val onBeforeCatchup: (() -> Unit)? = null,
+                  val onTab: ((Int) -> Unit)? = null)
+
+/** Over een zender blijft de stream alleen in Live en Gids doorspelen; elders stopt hij (je aanbieder staat maar één stream toe). */
+fun keepsLive(tab: Int) = tab == TAB_LIVE || tab == TAB_GUIDE
 
 @Composable
 fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible: Boolean = true) {
@@ -105,6 +109,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible
     var digits by remember { mutableStateOf("") }
     // over een zender: de gids pakt zelf de selectie (op de huidige zender)
     LaunchedEffect(visible) { if (visible) runCatching { tabFocus[hs.tab].requestFocus() } }
+    LaunchedEffect(hs.tab) { overlay?.onTab?.invoke(hs.tab) }
     // prestatiemeter: welk tabblad staat in beeld
     LaunchedEffect(hs.tab, visible) {
         if (visible) nl.kijk.tv.data.PerfMeter.screen = (if (overlay != null) "Menu over zender · " else "") +
@@ -151,7 +156,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible
     }
 
     Box(
-        Modifier.fillMaxSize().background(if (overlay != null && hs.tab != TAB_HOME) Color(0xD9050A10) else Orbit.Background)   // Thuis altijd dicht (eigen achtergrond), ook over een zender
+        Modifier.fillMaxSize().background(if (overlay != null && keepsLive(hs.tab)) Color(0xD9050A10) else Orbit.Background)   // alleen Live/Gids doorzichtig over de zender; elders is de stream gestopt
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown || hs.tab >= TAB_SEARCH) return@onPreviewKeyEvent false  // in zoeken/instellingen zijn cijfers tekst
                 val d = digitOf(e) ?: return@onPreviewKeyEvent false
@@ -166,7 +171,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav, overlay: HomeOverlay? = null, visible
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop, alignment = Alignment.TopEnd)
         }
         // Films/Series: grote achtergrondfoto van het gekozen item
-        if (overlay == null && (hs.tab == TAB_FILMS || hs.tab == TAB_SERIES)) VodBackdrop(hs.backdrop)
+        if (hs.tab == TAB_FILMS || hs.tab == TAB_SERIES) VodBackdrop(hs.backdrop)
         fun askQuit() = nav.confirm("Afsluiten?", "De app wordt helemaal gesloten. De volgende keer start hij opnieuw op.", yes = "Afsluiten") { quitApp(activity, vm) }
         Column(Modifier.fillMaxSize()) {
             // menubalk: logo links, tabbladen, rechts zoeken/instellingen/afsluiten en de klok. Wisselen pas bij OK.
